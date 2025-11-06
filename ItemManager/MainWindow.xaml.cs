@@ -1,24 +1,46 @@
-﻿using System.Text;
+﻿using System;
+using System.IO;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace ItemManager
 {
     /// <summary>
-    /// Interaction logic for MainWindow.xaml
+    /// MainWindow code-behind partial class.
+    ///
+    /// This file contains the primary constructor for the main window and wires up
+    /// initial application state such as loading camera devices, ensuring the data
+    /// folders and Excel file exist, and populating UI elements with existing data.
+    /// The implementation is split across partial classes: Actions, Data, and Webcam
+    /// to keep concerns separated (UI actions, data access, and webcam handling).
     /// </summary>
     public partial class MainWindow : Window
     {
+        /// <summary>
+        /// Initializes a new instance of the <see cref="MainWindow"/> class.
+        /// The constructor performs startup tasks:
+        /// - Initialize UI components (XAML)
+        /// - Detect available camera devices and populate the camera ComboBox
+        /// - Ensure data folders and the Inventory Excel file exist
+        /// - Load known categories and existing inventory records into the grid
+        /// - Register a handler to stop the webcam on window close
+        /// </summary>
         public MainWindow()
         {
             InitializeComponent();
+
+            // Initialize camera list and UI
+            LoadCameraDevices();
+
+            // Ensure data directories and files exist
+            Directory.CreateDirectory(_imagesPath);
+            InitializeExcelFile();
+
+            // Load existing data
+            LoadCategories();
+            LoadItemsToGrid();
+
+            // Ensure any running webcam is stopped when the window closes
+            this.Closing += MainWindow_Closing;
         }
     }
 }

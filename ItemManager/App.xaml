@@ -4,6 +4,102 @@
              xmlns:local="clr-namespace:ItemManager"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-         
+        <!--
+        Application-level resource dictionary.
+        This file defines color and brush resources for the dark blue / light blue
+        theme used by the application, plus simple default styles for common controls.
+
+        Notes:
+         - Colors are declared first and then consumed by SolidColorBrush resources.
+         - Styles are intentionally simple so they apply application-wide without
+           interfering with control templates. Modify styles here to change look-and-feel.
+        -->
+
+        <!-- Dark blue / Light blue color scheme -->
+
+        <!-- WindowBackgroundColor: very dark background for the main window -->
+        <Color x:Key="WindowBackgroundColor">#FF062A4E</Color>
+        <!-- PanelBackgroundColor: medium blue used for panels like TabControl background -->
+        <Color x:Key="PanelBackgroundColor">#FF1E4E9A</Color>
+        <!-- AccentColor: lighter blue used for accents (e.g. primary action button) -->
+        <Color x:Key="AccentColor">#FF69A7FF</Color>
+        <!-- ControlBackgroundColor: background used for editable controls like TextBox/ComboBox -->
+        <Color x:Key="ControlBackgroundColor">#FF123A6A</Color>
+        <!-- ControlBorderColor: border color for inputs and panels -->
+        <Color x:Key="ControlBorderColor">#FF2E6FB5</Color>
+        <!-- ForegroundColor: text color used on dark backgrounds for readability -->
+        <Color x:Key="ForegroundColor">#FFF3F9FF</Color>
+        <!-- DataGrid row colors (primary and alternating) -->
+        <Color x:Key="DataGridRowColor">#FF0E365F</Color>
+        <Color x:Key="DataGridAltRowColor">#FF153E6E</Color>
+
+
+        <!-- Brushes created from the color resources for convenience and reuse -->
+        <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{StaticResource WindowBackgroundColor}"/>
+        <SolidColorBrush x:Key="PanelBackgroundBrush" Color="{StaticResource PanelBackgroundColor}"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
+        <SolidColorBrush x:Key="ControlBackgroundBrush" Color="{StaticResource ControlBackgroundColor}"/>
+        <SolidColorBrush x:Key="ControlBorderBrush" Color="{StaticResource ControlBorderColor}"/>
+        <SolidColorBrush x:Key="ForegroundBrush" Color="{StaticResource ForegroundColor}"/>
+        <SolidColorBrush x:Key="DataGridRowBrush" Color="{StaticResource DataGridRowColor}"/>
+        <SolidColorBrush x:Key="DataGridAltRowBrush" Color="{StaticResource DataGridAltRowColor}"/>
+
+        <!-- Default Window style is handled by setting the Window Background and Foreground in XAML. -->
+
+        <!-- Button style: a simple, consistent appearance for all buttons in the app. -->
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource PanelBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource ForegroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}"/>
+            <Setter Property="Padding" Value="6,3"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <!-- TextBox style: used for editable text controls to improve contrast on dark background. -->
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource ControlBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource ForegroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}"/>
+        </Style>
+
+        <!-- ComboBox style: similar to TextBox so dropdowns match the app theme.
+             Also sets the displayed/selected text to black as requested. For editable
+             ComboBoxes the inner TextBox is overridden via the Resources setter so
+             the text shown in the editable area is also black. -->
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="{StaticResource ControlBackgroundBrush}"/>
+            <!-- Set the ComboBox displayed text (selected item) to black -->
+            <Setter Property="Foreground" Value="Black"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}"/>
+            <!-- Provide a local TextBox style for any editable ComboBox to ensure
+                 the editable text is black as well. This Resource dictionary is applied
+                 only within the ComboBox scope so other TextBoxes keep the app default. -->
+            <Style.Resources>
+                <Style TargetType="TextBox">
+                    <Setter Property="Foreground" Value="Black"/>
+                    <Setter Property="Background" Value="{StaticResource ControlBackgroundBrush}"/>
+                </Style>
+            </Style.Resources>
+        </Style>
+
+        <!-- Set ComboBoxItem Foreground to Black so dropdown menu text appears black as requested. -->
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="Black"/>
+        </Style>
+
+        <!-- Label default foreground: ensures labels are readable on the dark background. -->
+        <Style TargetType="Label">
+            <Setter Property="Foreground" Value="{StaticResource ForegroundBrush}"/>
+        </Style>
+
+        <!-- DataGrid style: basic row coloring and text color to match the theme. -->
+        <Style TargetType="DataGrid">
+            <Setter Property="RowBackground" Value="{StaticResource DataGridRowBrush}"/>
+            <Setter Property="AlternatingRowBackground" Value="{StaticResource DataGridAltRowBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource ForegroundBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="GridLinesVisibility" Value="None"/>
+        </Style>
+
     </Application.Resources>
 </Application>
