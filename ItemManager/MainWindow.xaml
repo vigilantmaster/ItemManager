@@ -1,12 +1,101 @@
 ﻿<Window x:Class="ItemManager.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:ItemManager"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="Item Manager" Height="600" Width="800"
+        Icon="pack://application:,,,/Resources/museum.ico"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource ForegroundBrush}">
     <Grid>
+        <!-- TabControl uses the PanelBackgroundBrush for panel areas -->
+        <TabControl Background="{DynamicResource PanelBackgroundBrush}" Foreground="{DynamicResource ForegroundBrush}">
+            <TabItem Header="Submit New Item">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <!-- Image preview sits inside a Border so we can set border/background colors -->
+                        <Border BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Height="300" Background="{DynamicResource ControlBackgroundBrush}">
+                            <Image x:Name="ImgPreview" Stretch="Uniform" />
+                        </Border>
+
+                        <Grid Margin="0,10,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Label Content="Select Camera:" Grid.Row="0" Grid.Column="0" VerticalAlignment="Bottom"/>
+                            <ComboBox x:Name="CboCameras" Grid.Row="0" Grid.Column="1" Margin="5,0,0,0"/>
+
+                            <Button x:Name="BtnCaptureWebcam" Grid.Row="1" Grid.Column="0" Content="Start Webcam" Click="BtnCaptureWebcam_Click" Margin="0,10,5,0" Height="30"/>
+                            <Button x:Name="BtnChooseFile" Grid.Row="1" Grid.Column="1" Content="Choose Image File" Click="BtnChooseFile_Click" Margin="5,10,0,0" Height="30"/>
+
+                            <Button x:Name="BtnFreezeCapture" 
+                                    Grid.Row="2" 
+                                    Grid.Column="0" 
+                                    Grid.ColumnSpan="2" 
+                                    Content="Take Picture" 
+                                    Click="BtnFreezeCapture_Click" 
+                                    Margin="0,10,0,0" 
+                                    Height="30"
+                                    Visibility="Collapsed"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1">
+                        <Label Content="Category" FontWeight="Bold"/>
+                        <ComboBox x:Name="CmbCategory" IsEditable="True" Margin="0,0,0,10"/>
+
+                        <!-- Added Item Name field under Category -->
+                        <Label Content="Name" FontWeight="Bold"/>
+                        <TextBox x:Name="TxtName" Margin="0,0,0,10"/>
+
+                        <Label Content="Description" FontWeight="Bold"/>
+                        <TextBox x:Name="TxtDescription" Height="100" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10"/>
+
+                        <Label Content="Value (Price)" FontWeight="Bold"/>
+                        <TextBox x:Name="TxtValue" Margin="0,0,0,20"/>
+
+                        <!-- Submit button uses AccentBrush for prominence -->
+                        <Button x:Name="BtnSubmit" Content="Submit Item" FontWeight="Bold" Height="40" Click="BtnSubmit_Click" Background="{DynamicResource AccentBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="View Items" Name="ViewTab" GotFocus="ViewTab_GotFocus">
+                <DockPanel Margin="10">
+                    <!-- Search box filters the DataGrid items -->
+                    <TextBox x:Name="TxtSearch" DockPanel.Dock="Top" Margin="0,0,0,10" TextChanged="TxtSearch_TextChanged" />
+                    <DataGrid x:Name="ItemsDataGrid" IsReadOnly="True" AutoGenerateColumns="False" Background="Transparent">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" Binding="{Binding ID}" Width="*"/>
+                            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="*"/>
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="2*"/>
+                            <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*"/>
+                            <DataGridTextColumn Header="Image Path" Binding="{Binding ImagePath}" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+
+        <!-- Lower-right overlay image (uses application resource). Set IsHitTestVisible to false so it doesn't block UI interactions. -->
+        <Image Source="pack://application:,,,/Resources/museum.ico"
+               Width="96" Height="96"
+               HorizontalAlignment="Right" VerticalAlignment="Bottom"
+               Margin="12"
+               Opacity="0.9"
+               Stretch="Uniform"
+               IsHitTestVisible="False"/>
     </Grid>
 </Window>
