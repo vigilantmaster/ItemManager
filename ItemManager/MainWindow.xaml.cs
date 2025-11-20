@@ -174,5 +174,10 @@ namespace ItemManager
                     MessageBoxImage.Error);
             }
         }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            InitializeCropOverlay();
+        }
     }
 }

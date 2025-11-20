@@ -5,19 +5,20 @@
         Title="Item Manager" Height="650" Width="900"
         Icon="pack://application:,,,/Resources/museum.ico"
         Background="{DynamicResource WindowBackgroundBrush}"
-        Foreground="{DynamicResource ForegroundBrush}">
+        Foreground="{DynamicResource ForegroundBrush}"
+        Loaded="Window_Loaded">
     <Window.Resources>
  <local:ImagePathToThumbnailConverter x:Key="ThumbConverter"/>
 
- <!-- Centralized tooltip texts -->
- <local:ToolTipInfo x:Key="TipCategory" Title="Category" Description="Select or type a category for this item. Categories organize images into folders."/>
- <local:ToolTipInfo x:Key="TipName" Title="Name" Description="The item's name. You can scan the image to suggest a name."/>
- <local:ToolTipInfo x:Key="TipCompany" Title="Company" Description="Optional: manufacturer or company that produced the item."/>
- <local:ToolTipInfo x:Key="TipLocation" Title="Location" Description="Optional: where the item is stored (shelf, room, etc.)."/>
- <local:ToolTipInfo x:Key="TipDescription" Title="Description" Description="Any additional details about the item (notes, condition, etc.)."/>
- <local:ToolTipInfo x:Key="TipValue" Title="Value" Description="Numeric value or estimated price. Enter as a decimal (e.g.1234.56)."/>
- <local:ToolTipInfo x:Key="TipScan" Title="Scan Image" Description="Scan the current image for text and suggest a name using OCR."/>
- <local:ToolTipInfo x:Key="TipSubmit" Title="Submit" Description="Save the item to the inventory (image will be stored in the category folder and Excel updated)."/>
+ <!-- Centralized tooltip texts using LocalizedStrings -->
+ <local:ToolTipInfo x:Key="TipCategory" Title="{x:Static local:LocalizedStrings.CategoryTitle}" Description="{x:Static local:LocalizedStrings.CategoryDesc}"/>
+ <local:ToolTipInfo x:Key="TipName" Title="{x:Static local:LocalizedStrings.NameTitle}" Description="{x:Static local:LocalizedStrings.NameDesc}"/>
+ <local:ToolTipInfo x:Key="TipCompany" Title="{x:Static local:LocalizedStrings.CompanyTitle}" Description="{x:Static local:LocalizedStrings.CompanyDesc}"/>
+ <local:ToolTipInfo x:Key="TipLocation" Title="{x:Static local:LocalizedStrings.LocationTitle}" Description="{x:Static local:LocalizedStrings.LocationDesc}"/>
+ <local:ToolTipInfo x:Key="TipDescription" Title="{x:Static local:LocalizedStrings.DescriptionTitle}" Description="{x:Static local:LocalizedStrings.DescriptionDesc}"/>
+ <local:ToolTipInfo x:Key="TipValue" Title="{x:Static local:LocalizedStrings.ValueTitle}" Description="{x:Static local:LocalizedStrings.ValueDesc}"/>
+ <local:ToolTipInfo x:Key="TipScan" Title="{x:Static local:LocalizedStrings.ScanTitle}" Description="{x:Static local:LocalizedStrings.ScanDesc}"/>
+ <local:ToolTipInfo x:Key="TipSubmit" Title="{x:Static local:LocalizedStrings.SubmitTitle}" Description="{x:Static local:LocalizedStrings.SubmitDesc}"/>
 
  <!-- DataTemplate applied to ToolTipInfo objects to render rich tooltip UI -->
  <DataTemplate DataType="{x:Type local:ToolTipInfo}">
@@ -276,6 +277,7 @@ VerticalAlignment="Center"
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <!-- Image preview with Canvas for cropping overlay -->
                         <Border BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Height="300" Background="{DynamicResource ControlBackgroundBrush}">
+                            <StackPanel>
                             <Canvas x:Name="ImageCanvas" ClipToBounds="True">
                                 <Image x:Name="ImgPreview" Stretch="Uniform" 
                                        MouseLeftButtonDown="ImgPreview_MouseLeftButtonDown"
@@ -285,9 +287,12 @@ VerticalAlignment="Center"
                                 <Rectangle x:Name="CropRectangle" 
                                            Stroke="Red" 
                                            StrokeThickness="2" 
-                                           StrokeDashArray="4 2"
+                                           StrokeDashArray="44"
                                            Visibility="Collapsed"/>
                             </Canvas>
+                            <!-- Status hint below image -->
+                            <TextBlock x:Name="StatusHint" Foreground="{DynamicResource ForegroundBrush}" Margin="6,4,6,0" FontSize="12" TextWrapping="Wrap"/>
+                            </StackPanel>
                         </Border>
 
                         <Grid Margin="0,10,0,0">
@@ -341,7 +346,7 @@ VerticalAlignment="Center"
 
                     <StackPanel Grid.Column="1">
                         <Label Content="Category" FontWeight="Bold"/>
-                        <ComboBox x:Name="CmbCategory" IsEditable="True" Margin="0,0,0,10" Height="32" TabIndex="0" ToolTip="Select or type a category for this item. Categories organize images into folders."/>
+                        <ComboBox x:Name="CmbCategory" IsEditable="True" Margin="0,0,0,10" Height="32" TabIndex="0" ToolTip="{StaticResource TipCategory}"/>
 
                         <Label Content="Name" FontWeight="Bold"/>
 <Grid Margin="0,0,0,10">
@@ -349,25 +354,25 @@ VerticalAlignment="Center"
           <ColumnDefinition Width="*"/>
     <ColumnDefinition Width="Auto"/>
    </Grid.ColumnDefinitions>
-  <TextBox x:Name="TxtName" Grid.Column="0" Height="32" TabIndex="1" Margin="0,0,5,0" ToolTip="The item's name. You can scan the image to suggest a name."/>
+  <TextBox x:Name="TxtName" Grid.Column="0" Height="32" TabIndex="1" Margin="0,0,5,0" ToolTip="{StaticResource TipName}"/>
  <Button x:Name="BtnScanName" Grid.Column="1" Content="🔍 Scan" Width="70" Height="32" 
-      Click="BtnScanName_Click" ToolTip="Scan image for product name using OCR"/>
+      Click="BtnScanName_Click" ToolTip="{StaticResource TipScan}"/>
      </Grid>
 
                         <Label Content="Company" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtCompany" Margin="0,0,0,10" Height="32" TabIndex="2" ToolTip="Optional: manufacturer or company that produced the item."/>
+                        <TextBox x:Name="TxtCompany" Margin="0,0,0,10" Height="32" TabIndex="2" ToolTip="{StaticResource TipCompany}"/>
 
                         <Label Content="Location" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtLocation" Margin="0,0,0,10" Height="32" TabIndex="3" ToolTip="Optional: where the item is stored (shelf, room, etc.)."/>
+                        <TextBox x:Name="TxtLocation" Margin="0,0,0,10" Height="32" TabIndex="3" ToolTip="{StaticResource TipLocation}"/>
 
                         <Label Content="Description" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtDescription" Height="80" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10" TabIndex="4" ToolTip="Any additional details about the item (notes, condition, etc.)."/>
+                        <TextBox x:Name="TxtDescription" Height="80" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10" TabIndex="4" ToolTip="{StaticResource TipDescription}"/>
 
                         <Label Content="Value (Price)" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtValue" Margin="0,0,0,20" Height="32" TabIndex="5" ToolTip="Numeric value or estimated price. Enter as a decimal (e.g.1234.56)."/>
+                        <TextBox x:Name="TxtValue" Margin="0,0,0,20" Height="32" TabIndex="5" ToolTip="{StaticResource TipValue}"/>
 
                         <!-- Submit/Update button uses AccentBrush for prominence -->
-                        <Button x:Name="BtnSubmit" Content="Submit Item" FontWeight="Bold" Height="40" Click="BtnSubmit_Click" Background="{DynamicResource AccentBrush}" TabIndex="6" ToolTip="Save the item to the inventory (image will be stored in the category folder and Excel updated)."/>
+                        <Button x:Name="BtnSubmit" Content="Submit Item" FontWeight="Bold" Height="40" Click="BtnSubmit_Click" Background="{DynamicResource AccentBrush}" TabIndex="6" ToolTip="{StaticResource TipSubmit}"/>
                         
                        <!-- Cancel Edit button (hidden by default) -->
                       <Button x:Name="BtnCancelEdit" Content="Cancel Edit" Height="40" Margin="0,10,0,0" Click="BtnCancelEdit_Click" Visibility="Collapsed" TabIndex="7"/>

@@ -1,4 +1,4 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using System;
 using System.IO;
 using System.Linq;
@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Net.Http;
+using System.Windows.Media.Animation;
 
 namespace ItemManager
 {
@@ -788,13 +789,19 @@ namespace ItemManager
 
  _isCropping = true;
  _cropStartPoint = e.GetPosition(ImageCanvas);
- CropRectangle.Visibility = Visibility.Visible;
+ //CropRectangle.Visibility = Visibility.Visible;
  Canvas.SetLeft(CropRectangle, _cropStartPoint.X);
  Canvas.SetTop(CropRectangle, _cropStartPoint.Y);
- CropRectangle.Width = 0;
- CropRectangle.Height = 0;
+ CropRectangle.Width =0;
+ CropRectangle.Height =0;
  
  ImgPreview.CaptureMouse();
+
+ // Show starting hint
+ var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
+ if (status != null) status.Text = LocalizedStrings.CropHintStart;
+
+ ActivateCropMode();
  }
 
  /// <summary>
@@ -815,6 +822,10 @@ namespace ItemManager
  Canvas.SetTop(CropRectangle, y);
  CropRectangle.Width = width;
  CropRectangle.Height = height;
+
+ // Update dragging hint
+ var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
+ if (status != null) status.Text = LocalizedStrings.CropHintDragging;
  }
 
  /// <summary>
@@ -833,6 +844,10 @@ namespace ItemManager
  Canvas.GetTop(CropRectangle),
  CropRectangle.Width,
  CropRectangle.Height);
+
+ // Update ready hint
+ var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
+ if (status != null) status.Text = LocalizedStrings.CropHintReady;
  }
 
  /// <summary>
@@ -840,7 +855,7 @@ namespace ItemManager
  /// </summary>
  private void BtnCropImage_Click(object sender, RoutedEventArgs e)
  {
- if (ImgPreview.Source == null || _cropRect.Width == 0 || _cropRect.Height == 0)
+ if (ImgPreview.Source == null || _cropRect.Width ==0 || _cropRect.Height ==0)
  {
  MessageBox.Show("Please draw a crop area first by clicking and dragging on the image.", "No Crop Area", MessageBoxButton.OK, MessageBoxImage.Information);
  return;
@@ -888,6 +903,11 @@ namespace ItemManager
  CropRectangle.Visibility = Visibility.Collapsed;
  BtnResetCrop.Visibility = Visibility.Visible;
  BtnCropImage.Visibility = Visibility.Collapsed;
+
+ // clear status
+ var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
+ if (status != null) status.Text = string.Empty;
+ DeactivateCropMode();
  }
 
  /// <summary>
@@ -905,6 +925,10 @@ namespace ItemManager
  BtnCropImage.Visibility = Visibility.Visible;
  BtnResetCrop.Visibility = Visibility.Collapsed;
  _cropRect = Rect.Empty;
+
+ var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
+ if (status != null) status.Text = string.Empty;
+ DeactivateCropMode();
  }
  
  /// <summary>
@@ -1002,5 +1026,6 @@ namespace ItemManager
  MessageBox.Show($"An error occurred while scanning the image:\n\n{ex.Message}", "Scan Error", MessageBoxButton.OK, MessageBoxImage.Error);
  }
  }
- }
+}
+
 }
