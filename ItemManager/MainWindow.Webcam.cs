@@ -73,8 +73,9 @@ namespace ItemManager
  /// Freezes the current frame, stores it in `_frozenImage` and stops the
  /// webcam stream. The frozen image is then used as the image source for
  /// subsequent submit/save operations.
+ /// Automatically triggers OCR to scan for product name.
  /// </summary>
- private void BtnFreezeCapture_Click(object sender, RoutedEventArgs e)
+ private async void BtnFreezeCapture_Click(object sender, RoutedEventArgs e)
  {
  if (_writableBitmap == null || !_isWebcamRunning) return;
 
@@ -100,6 +101,9 @@ namespace ItemManager
  //6. Show crop button
  BtnCropImage.Visibility = Visibility.Visible;
  BtnResetCrop.Visibility = Visibility.Collapsed;
+
+ //7. Automatically trigger OCR scan
+ await TriggerOcrScanAsync();
  }
 
  /// <summary>

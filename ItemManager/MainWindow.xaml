@@ -1,6 +1,7 @@
 ﻿<Window x:Class="ItemManager.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ItemManager"
         Title="Item Manager" Height="650" Width="900"
         Icon="pack://application:,,,/Resources/museum.ico"
         Background="{DynamicResource WindowBackgroundBrush}"
@@ -324,7 +325,15 @@ VerticalAlignment="Center"
                         <ComboBox x:Name="CmbCategory" IsEditable="True" Margin="0,0,0,10" Height="32" TabIndex="0"/>
 
                         <Label Content="Name" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtName" Margin="0,0,0,10" Height="32" TabIndex="1"/>
+<Grid Margin="0,0,0,10">
+       <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+    <ColumnDefinition Width="Auto"/>
+   </Grid.ColumnDefinitions>
+  <TextBox x:Name="TxtName" Grid.Column="0" Height="32" TabIndex="1" Margin="0,0,5,0"/>
+ <Button x:Name="BtnScanName" Grid.Column="1" Content="🔍 Scan" Width="70" Height="32" 
+      Click="BtnScanName_Click" ToolTip="Scan image for product name using OCR"/>
+     </Grid>
 
                         <Label Content="Company" FontWeight="Bold"/>
                         <TextBox x:Name="TxtCompany" Margin="0,0,0,10" Height="32" TabIndex="2"/>
@@ -385,7 +394,11 @@ VerticalAlignment="Center"
                               AutoGenerateColumns="False" 
                               Background="Transparent"
                               RowHeight="80"
-                              SelectionChanged="ItemsDataGrid_SelectionChanged">
+                              SelectionChanged="ItemsDataGrid_SelectionChanged"
+                              EnableRowVirtualization="True"
+                              EnableColumnVirtualization="True"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling">
                         <DataGrid.Columns>
                             <!-- Image thumbnail column -->
                             <DataGridTemplateColumn Header="Image" Width="100">
@@ -395,7 +408,7 @@ VerticalAlignment="Center"
                                                 BorderThickness="1" 
                                                 Margin="2"
                                                 Background="{DynamicResource ControlBackgroundBrush}">
-                                            <Image Source="{Binding ImagePath}" 
+                                            <Image Source="{Binding ImagePath, Converter={StaticResource ThumbConverter}}" 
                                                    Stretch="Uniform" 
                                                    Width="70" 
                                                    Height="70"/>

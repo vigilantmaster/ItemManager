@@ -1,8 +1,10 @@
 using ClosedXML.Excel;
 using System;
+using System.Collections.ObjectModel;
 using System.Data;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 
 namespace ItemManager
@@ -32,6 +34,9 @@ namespace ItemManager
  private readonly string _errorLogPath = Path.Combine(
  Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
  "Item manager", "ErrorLog.txt");
+
+ // Observable collection used as DataGrid ItemsSource
+ public ObservableCollection<ItemRow> ItemsCollection { get; } = new ObservableCollection<ItemRow>();
 
  /// <summary>
  /// Logs an error message to the error log file with timestamp.
@@ -203,56 +208,56 @@ namespace ItemManager
  /// remaining rows into DataTable rows for easy DataGrid consumption.
  /// Also calculates and updates the running total of all item values.
  /// </summary>
- private void LoadItemsToGrid()
+ private async void LoadItemsToGrid()
  {
+ // Clear existing collection
+ ItemsCollection.Clear();
+
  if (!File.Exists(_excelFilePath)) return;
 
  try
  {
- DataTable dt = new DataTable();
- decimal totalValue = 0;
+ decimal totalValue =0;
 
+ await Task.Run(() =>
+ {
  using (var workbook = new XLWorkbook(_excelFilePath))
  {
  var worksheet = workbook.Worksheet("Inventory");
  if (worksheet.IsEmpty()) return;
 
- var firstRow = worksheet.FirstRowUsed();
- foreach (var cell in firstRow.Cells())
+ foreach (var row in worksheet.RowsUsed().Skip(1))
  {
- dt.Columns.Add(cell.Value.ToString());
+ try
+ {
+ var item = new ItemRow
+ {
+ ID = row.Cell(1).GetString(),
+ Category = row.Cell(2).GetString(),
+ Name = row.Cell(3).GetString(),
+ Company = row.Cell(4).GetString(),
+ Location = row.Cell(5).GetString(),
+ Description = row.Cell(6).GetString(),
+ Value = row.Cell(7).GetString(),
+ ImagePath = row.Cell(8).GetString()
+ };
+
+ // Accumulate total
+ if (decimal.TryParse(row.Cell(7).GetString(), out decimal val))
+ {
+ totalValue += val;
  }
 
- foreach (var row in worksheet.RowsUsed().Skip(1)) // Skip header row
- {
- var dataRow = dt.NewRow();
- for (int i =0; i < dt.Columns.Count; i++)
- {
- var cellValue = row.Cell(i + 1).Value;
- 
- // For the Value column (index 6), format as currency
- if (i == 6 && decimal.TryParse(cellValue.ToString(), out decimal numericValue))
- {
- dataRow[i] = numericValue.ToString("C2"); // Format as currency
+ // Add to collection on UI thread
+ Application.Current.Dispatcher.Invoke(() => ItemsCollection.Add(item));
  }
- else
- {
- dataRow[i] = cellValue;
+ catch { /* skip bad rows */ }
  }
  }
- dt.Rows.Add(dataRow);
+ });
 
- // Calculate running total from the Value column (column 7 in Excel)
- var valueCell = row.Cell(7).Value;
- if (decimal.TryParse(valueCell.ToString(), out decimal itemValue))
- {
- totalValue += itemValue;
- }
- }
- }
- ItemsDataGrid.ItemsSource = dt.DefaultView;
-
- // Update the total value label
+ // Update UI binding
+ ItemsDataGrid.ItemsSource = ItemsCollection;
  UpdateTotalValue(totalValue);
  }
  catch (Exception ex)
@@ -308,4 +313,17 @@ namespace ItemManager
  }
  }
  }
+}
+
+// Lightweight POCO for binding
+public class ItemRow
+{
+ public string ID { get; set; } = string.Empty;
+ public string Category { get; set; } = string.Empty;
+ public string Name { get; set; } = string.Empty;
+ public string Company { get; set; } = string.Empty;
+ public string Location { get; set; } = string.Empty;
+ public string Description { get; set; } = string.Empty;
+ public string Value { get; set; } = string.Empty;
+ public string ImagePath { get; set; } = string.Empty;
 }

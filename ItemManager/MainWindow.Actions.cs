@@ -2,11 +2,13 @@ using Microsoft.Win32;
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Net.Http;
 
 namespace ItemManager
 {
@@ -32,6 +34,153 @@ namespace ItemManager
  private string? _lastUsedCategory = null;
  private int _lastUsedCameraIndex = -1;
  private bool _wasWebcamRunning = false;
+
+ // OCR helper
+ private OcrHelper? _ocrHelper;
+
+ /// <summary>
+ /// Triggers OCR scanning on the current image to extract product name.
+ /// This method can be called automatically after taking a picture or manually via the Scan button.
+ /// </summary>
+ private async Task TriggerOcrScanAsync()
+ {
+ Window? progressWindow = null;
+ try
+ {
+ // Check if there's an image to scan
+ if (ImgPreview.Source == null)
+ {
+ return; // Silently return if no image
+ }
+
+ // Initialize OCR helper if not already done
+ if (_ocrHelper == null)
+ {
+ if (!OcrHelper.IsOcrAvailable())
+ {
+ // Don't show error on automatic scan, just skip
+ return;
+ }
+
+ _ocrHelper = new OcrHelper();
+ }
+
+ // Show simple progress window on UI thread
+ progressWindow = new Window
+ {
+ Title = "Scanning...",
+ Width =360,
+ Height =120,
+ WindowStartupLocation = WindowStartupLocation.CenterOwner,
+ Owner = this,
+ ResizeMode = ResizeMode.NoResize,
+ Content = new StackPanel
+ {
+ Margin = new Thickness(12),
+ Children =
+ {
+ new TextBlock { Text = "Scanning image for product name...", Margin = new Thickness(0,0,0,8) },
+ new ProgressBar { IsIndeterminate = true, Height =18 }
+ }
+ }
+ };
+ progressWindow.Show();
+
+ // Perform OCR on a background thread
+ var resultText = await Task.Run(() =>
+ {
+ try
+ {
+ // Determine image to scan. If a crop rectangle exists, try to use it.
+ BitmapSource bitmapSource = ImgPreview.Source as BitmapSource ?? _originalImage as BitmapSource;
+ if (bitmapSource == null) return string.Empty;
+
+ BitmapSource scanSource = bitmapSource;
+
+ // If a crop rectangle exists and original image is present, attempt to crop
+ try
+ {
+ if (_cropRect.Width >0 && _originalImage != null)
+ {
+ // Attempt to crop using integer pixel coordinates. Clamp values.
+ int sx = Math.Max(0, (int)_cropRect.X);
+ int sy = Math.Max(0, (int)_cropRect.Y);
+ int sw = Math.Max(1, (int)_cropRect.Width);
+ int sh = Math.Max(1, (int)_cropRect.Height);
+
+ // Ensure we don't exceed pixel bounds
+ sx = Math.Min(sx, bitmapSource.PixelWidth -1);
+ sy = Math.Min(sy, bitmapSource.PixelHeight -1);
+ if (sx + sw > bitmapSource.PixelWidth) sw = bitmapSource.PixelWidth - sx;
+ if (sy + sh > bitmapSource.PixelHeight) sh = bitmapSource.PixelHeight - sy;
+
+ var cb = new CroppedBitmap(bitmapSource, new Int32Rect(sx, sy, sw, sh));
+ scanSource = cb;
+ }
+ }
+ catch
+ {
+ // If cropping fails, fallback to full image
+ scanSource = bitmapSource;
+ }
+
+ // Use the OCR helper to extract text
+ var text = _ocrHelper.ExtractTextFromImage(scanSource).GetAwaiter().GetResult();
+ return text ?? string.Empty;
+ }
+ catch (Exception ex)
+ {
+ // Return an error marker
+ return $"[ERROR: {ex.Message}]";
+ }
+ });
+
+ // Close progress window before interacting with user
+ progressWindow.Close();
+ progressWindow = null;
+
+ if (string.IsNullOrWhiteSpace(resultText))
+ {
+ return;
+ }
+
+ if (resultText.StartsWith("[ERROR:"))
+ {
+ // silently ignore automation errors
+ return;
+ }
+
+ // Extract the most likely product name
+ string productName = _ocrHelper.ExtractProductName(resultText);
+ if (string.IsNullOrWhiteSpace(productName)) return;
+
+ // Ask user if they want to use the detected name
+ var scanResult = MessageBox.Show(
+ $"Product name detected:\n\n\"{productName}\"\n\n" +
+ "Would you like to use this as the item name?",
+ "Product Name Found",
+ MessageBoxButton.YesNo,
+ MessageBoxImage.Question);
+
+ if (scanResult == MessageBoxResult.Yes)
+ {
+ TxtName.Text = productName;
+ TxtName.Focus();
+ TxtName.SelectAll();
+ }
+ }
+ catch (Exception ex)
+ {
+ LogError("OCR scan failed", ex);
+ }
+ finally
+ {
+ if (progressWindow != null)
+ {
+ try { progressWindow.Close(); } catch { }
+ }
+ }
+ }
 
  /// <summary>
  /// Gets the next sequential ID from the Excel file.
@@ -756,6 +905,102 @@ namespace ItemManager
  BtnCropImage.Visibility = Visibility.Visible;
  BtnResetCrop.Visibility = Visibility.Collapsed;
  _cropRect = Rect.Empty;
+ }
+ 
+ /// <summary>
+ /// Handles the Scan Name button click event.
+ /// Performs OCR on the current image to extract potential product name.
+ /// Provides option to download tessdata automatically if missing.
+ /// </summary>
+ private async void BtnScanName_Click(object sender, RoutedEventArgs e)
+ {
+ try
+ {
+ // Check if there's an image to scan
+ if (ImgPreview.Source == null)
+ {
+ MessageBox.Show(
+ "Please capture or select an image first before scanning for a name.",
+ "No Image",
+ MessageBoxButton.OK,
+ MessageBoxImage.Information);
+ return;
+ }
+
+ // Ensure tessdata present
+ if (!OcrHelper.IsOcrAvailable())
+ {
+ var dlg = MessageBox.Show(
+ "OCR (text recognition) requires the Tesseract 'eng.traineddata' file.\n\n" +
+ $"It should be placed in: {OcrHelper.GetTessDataPath()}\n\n" +
+ "Would you like the app to download it for you now?",
+ "Tesseract Data Required",
+ MessageBoxButton.YesNo,
+ MessageBoxImage.Question);
+
+ if (dlg == MessageBoxResult.Yes)
+ {
+ try
+ {
+ Directory.CreateDirectory(OcrHelper.GetTessDataPath());
+ string url = "https://github.com/tesseract-ocr/tessdata/raw/main/eng.traineddata";
+ string dest = Path.Combine(OcrHelper.GetTessDataPath(), "eng.traineddata");
+
+ // Show download progress window
+ var downloadWindow = new Window
+ {
+ Title = "Downloading language data...",
+ Width =420,
+ Height =140,
+ WindowStartupLocation = WindowStartupLocation.CenterOwner,
+ Owner = this,
+ ResizeMode = ResizeMode.NoResize,
+ Content = new StackPanel
+ {
+ Margin = new Thickness(12),
+ Children =
+ {
+ new TextBlock { Text = "Downloading eng.traineddata...", Margin = new Thickness(0,0,0,8) },
+ new ProgressBar { IsIndeterminate = true, Height =18 }
+ }
+ }
+ };
+ downloadWindow.Show();
+
+ using (var http = new HttpClient())
+ {
+ using (var resp = await http.GetAsync(url))
+ {
+ resp.EnsureSuccessStatusCode();
+ using (var fs = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None))
+ {
+ await resp.Content.CopyToAsync(fs);
+ }
+ }
+ }
+ downloadWindow.Close();
+ MessageBox.Show("Download complete. You can scan now.", "Download Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+ }
+ catch (Exception ex)
+ {
+ MessageBox.Show($"Download failed: {ex.Message}", "Download Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
+ else
+ {
+ // user chose not to download
+ return;
+ }
+ }
+
+ // Perform the scan (this will show a progress window)
+ await TriggerOcrScanAsync();
+ }
+ catch (Exception ex)
+ {
+ LogError("OCR scan failed", ex);
+ MessageBox.Show($"An error occurred while scanning the image:\n\n{ex.Message}", "Scan Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
  }
  }
 }
