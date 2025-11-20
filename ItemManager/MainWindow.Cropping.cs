@@ -10,10 +10,12 @@ namespace ItemManager
  {
  private Border? _overlayPanel;
  private Storyboard? _dashAnimation;
+ private bool _isCropModeActive = false;
+ private Border? _cropActiveBorder;
 
  private void InitializeCropOverlay()
  {
- // Create overlay panel dynamically and add to ImageCanvas's parent stackpanel
+ // Create overlay and active border elements
  var parentPanel = ImageCanvas.Parent as Panel;
  if (parentPanel == null) return;
 
@@ -33,18 +35,29 @@ namespace ItemManager
  }
  };
 
- // Place overlay after canvas in the same panel
+ _cropActiveBorder = new Border
+ {
+ BorderBrush = new SolidColorBrush(Colors.Orange),
+ BorderThickness = new Thickness(2),
+ CornerRadius = new CornerRadius(6),
+ Opacity =0.0,
+ Visibility = Visibility.Collapsed,
+ IsHitTestVisible = false
+ };
+
  int index = parentPanel.Children.IndexOf(ImageCanvas);
  if (index >=0)
  {
  parentPanel.Children.Insert(index +1, _overlayPanel);
+ parentPanel.Children.Insert(index +2, _cropActiveBorder);
  }
  else
  {
  parentPanel.Children.Add(_overlayPanel);
+ parentPanel.Children.Add(_cropActiveBorder);
  }
 
- // Prepare dash animation for CropRectangle stroke
+ // Prepare dash animation for CropRectangle stroke offset
  DoubleAnimation dashAnim = new DoubleAnimation
  {
  From =0,
@@ -54,38 +67,73 @@ namespace ItemManager
  };
  _dashAnimation = new Storyboard();
  _dashAnimation.Children.Add(dashAnim);
- Storyboard.SetTarget(dashAnim, CropRectangle);
+ // When Storyboard.Target is set at runtime we must use SetTarget later
  Storyboard.SetTargetProperty(dashAnim, new PropertyPath("StrokeDashOffset"));
  }
 
- private void ActivateCropMode()
+ private void EnterCropMode()
  {
- if (StatusHint != null) StatusHint.Text = LocalizedStrings.CropHintStart;
+ if (_isCropModeActive) return;
+ _isCropModeActive = true;
+ StatusHint.Text = LocalizedStrings.CropHintStart;
  if (_overlayPanel != null) _overlayPanel.Visibility = Visibility.Visible;
- CropRectangle.StrokeDashArray = new DoubleCollection() {4,4 };
+ if (_cropActiveBorder != null)
+ {
+ // Position the border around the ImageCanvas container
+ _cropActiveBorder.Visibility = Visibility.Visible;
+ _cropActiveBorder.Opacity =0.9;
+ // Stretch to parent
+ _cropActiveBorder.HorizontalAlignment = HorizontalAlignment.Stretch;
+ _cropActiveBorder.VerticalAlignment = VerticalAlignment.Stretch;
+ }
+ // Show dashed rectangle to indicate crop mode is on
+ CropRectangle.StrokeDashArray = new DoubleCollection() {6,4 };
  CropRectangle.Visibility = Visibility.Visible;
- _dashAnimation?.Begin();
+ // Start dash animation and bind target
+ if (_dashAnimation != null && _dashAnimation.Children.Count >0)
+ {
+ var anim = _dashAnimation.Children[0];
+ Storyboard.SetTarget(anim, CropRectangle);
+ _dashAnimation.Begin();
+ }
+ // Register ESC key handler
  this.PreviewKeyDown += MainWindow_PreviewKeyDown_CancelCrop;
+ // Update enter/exit button content if present
+ var btn = this.FindName("BtnEnterCropMode") as Button;
+ if (btn != null) btn.Content = "Disable Crop";
  }
 
- private void DeactivateCropMode()
+ private void ExitCropMode()
  {
- if (StatusHint != null) StatusHint.Text = string.Empty;
+ if (!_isCropModeActive) return;
+ _isCropModeActive = false;
+ StatusHint.Text = string.Empty;
  if (_overlayPanel != null) _overlayPanel.Visibility = Visibility.Collapsed;
+ if (_cropActiveBorder != null)
+ {
+ _cropActiveBorder.Visibility = Visibility.Collapsed;
+ _cropActiveBorder.Opacity =0.0;
+ }
  CropRectangle.Visibility = Visibility.Collapsed;
  _dashAnimation?.Stop();
  this.PreviewKeyDown -= MainWindow_PreviewKeyDown_CancelCrop;
+ var btn = this.FindName("BtnEnterCropMode") as Button;
+ if (btn != null) btn.Content = "Enable Crop";
  }
 
  private void MainWindow_PreviewKeyDown_CancelCrop(object? sender, System.Windows.Input.KeyEventArgs e)
  {
- if (e.Key == System.Windows.Input.Key.Escape && _isCropping)
+ if (e.Key == System.Windows.Input.Key.Escape)
  {
+ if (_isCropping)
+ {
+ // If actively dragging, cancel that selection
  _isCropping = false;
  ImgPreview.ReleaseMouseCapture();
- CropRectangle.Visibility = Visibility.Collapsed;
  _cropRect = Rect.Empty;
- if (StatusHint != null) StatusHint.Text = string.Empty;
+ }
+ // Always exit crop mode when Esc pressed
+ ExitCropMode();
  e.Handled = true;
  }
  }

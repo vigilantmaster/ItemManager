@@ -314,31 +314,31 @@ VerticalAlignment="Center"
                             <Button x:Name="BtnCaptureWebcam" Grid.Row="1" Grid.Column="0" Content="Start Webcam" Click="BtnCaptureWebcam_Click" Margin="0,10,5,0" Height="30"/>
                             <Button x:Name="BtnChooseFile" Grid.Row="1" Grid.Column="1" Content="Choose Image File" Click="BtnChooseFile_Click" Margin="5,10,0,0" Height="30"/>
 
+                            <Button x:Name="BtnEnterCropMode" Grid.Row="2" Grid.Column="0" Content="Enable Crop" Click="BtnEnterCropMode_Click" Margin="0,10,5,0" Height="30"/>
                             <Button x:Name="BtnFreezeCapture" 
                                     Grid.Row="2" 
-                                    Grid.Column="0" 
+                                    Grid.Column="1" 
                                     Content="Take Picture" 
                                     Click="BtnFreezeCapture_Click" 
-                                    Margin="0,10,5,0" 
+                                    Margin="5,10,0,0" 
                                     Height="30"
                                     Visibility="Collapsed"/>
                             
                             <Button x:Name="BtnCropImage" 
-                                    Grid.Row="2" 
-                                    Grid.Column="1" 
+                                    Grid.Row="3" 
+                                    Grid.Column="0" 
                                     Content="Crop Image" 
                                     Click="BtnCropImage_Click" 
-                                    Margin="5,10,0,0" 
+                                    Margin="0,10,5,0" 
                                     Height="30"
                                     Visibility="Collapsed"/>
                         
                             <Button x:Name="BtnResetCrop" 
                                     Grid.Row="3" 
-                                    Grid.Column="0" 
-                                    Grid.ColumnSpan="2"
+                                    Grid.Column="1" 
                                     Content="Reset Crop" 
                                     Click="BtnResetCrop_Click" 
-                                    Margin="0,10,0,0" 
+                                    Margin="5,10,0,0" 
                                     Height="30"
                                     Visibility="Collapsed"/>
                         </Grid>

@@ -789,7 +789,6 @@ namespace ItemManager
 
  _isCropping = true;
  _cropStartPoint = e.GetPosition(ImageCanvas);
- //CropRectangle.Visibility = Visibility.Visible;
  Canvas.SetLeft(CropRectangle, _cropStartPoint.X);
  Canvas.SetTop(CropRectangle, _cropStartPoint.Y);
  CropRectangle.Width =0;
@@ -797,11 +796,11 @@ namespace ItemManager
  
  ImgPreview.CaptureMouse();
 
- // Show starting hint
  var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
  if (status != null) status.Text = LocalizedStrings.CropHintStart;
 
- ActivateCropMode();
+ // Use EnterCropMode instead of ActivateCropMode
+ EnterCropMode();
  }
 
  /// <summary>
@@ -838,14 +837,12 @@ namespace ItemManager
  _isCropping = false;
  ImgPreview.ReleaseMouseCapture();
 
- // Store the crop rectangle for later use
  _cropRect = new Rect(
  Canvas.GetLeft(CropRectangle),
  Canvas.GetTop(CropRectangle),
  CropRectangle.Width,
  CropRectangle.Height);
 
- // Update ready hint
  var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
  if (status != null) status.Text = LocalizedStrings.CropHintReady;
  }
@@ -907,7 +904,8 @@ namespace ItemManager
  // clear status
  var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
  if (status != null) status.Text = string.Empty;
- DeactivateCropMode();
+ // Use ExitCropMode instead of DeactivateCropMode
+ ExitCropMode();
  }
 
  /// <summary>
@@ -928,7 +926,8 @@ namespace ItemManager
 
  var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
  if (status != null) status.Text = string.Empty;
- DeactivateCropMode();
+ // Use ExitCropMode instead of DeactivateCropMode
+ ExitCropMode();
  }
  
  /// <summary>
@@ -1024,6 +1023,18 @@ namespace ItemManager
  {
  LogError("OCR scan failed", ex);
  MessageBox.Show($"An error occurred while scanning the image:\n\n{ex.Message}", "Scan Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
+
+ private void BtnEnterCropMode_Click(object sender, RoutedEventArgs e)
+ {
+ if (_isCropModeActive)
+ {
+ ExitCropMode();
+ }
+ else
+ {
+ EnterCropMode();
  }
  }
 }
