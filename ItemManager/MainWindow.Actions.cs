@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace ItemManager
@@ -14,6 +16,80 @@ namespace ItemManager
  // the app's images folder when the user submits the item. When a webcam
  // capture is used instead, this field is cleared.
  private string? _selectedImagePath;
+
+ // Cropping state
+ private Point _cropStartPoint;
+ private bool _isCropping = false;
+ private BitmapSource? _originalImage; // Store original before cropping
+ private Rect _cropRect;
+
+ // Edit mode tracking
+ private bool _isEditMode = false;
+ private string? _editingItemId = null;
+ private int _editingRowNumber = -1;
+
+ // Remember last used settings
+ private string? _lastUsedCategory = null;
+ private int _lastUsedCameraIndex = -1;
+ private bool _wasWebcamRunning = false;
+
+ /// <summary>
+ /// Gets the next sequential ID from the Excel file.
+ /// Uses 4-digit format (0001-9999) by default, but will dynamically
+ /// expand to accommodate larger numbers if needed.
+ /// </summary>
+ private string GetNextItemId()
+ {
+ if (!File.Exists(_excelFilePath))
+ {
+ return "0001";
+ }
+
+ using (var workbook = new ClosedXML.Excel.XLWorkbook(_excelFilePath))
+ {
+ var worksheet = workbook.Worksheet("Inventory");
+ if (worksheet.IsEmpty())
+ {
+ return "0001";
+ }
+
+ var lastRow = worksheet.LastRowUsed();
+ if (lastRow == null || lastRow.RowNumber() <= 1) // Only header or empty
+ {
+ return "0001";
+ }
+
+ // Get all IDs and find the highest number
+ int maxId = 0;
+ int maxDigits = 4; // Default to 4 digits
+ 
+ foreach (var row in worksheet.RowsUsed().Skip(1)) // Skip header
+ {
+ var idValue = row.Cell(1).Value.ToString();
+ if (int.TryParse(idValue, out int numericId))
+ {
+ if (numericId > maxId)
+ {
+ maxId = numericId;
+ }
+ // Track the maximum number of digits we've seen
+ if (idValue.Length > maxDigits)
+ {
+ maxDigits = idValue.Length;
+ }
+ }
+ }
+
+ // Calculate next ID
+ int nextId = maxId + 1;
+ 
+ // Determine how many digits we need
+ int requiredDigits = Math.Max(4, nextId.ToString().Length);
+ 
+ // Return next ID with appropriate zero padding
+ return nextId.ToString($"D{requiredDigits}");
+ }
+ }
 
  /// <summary>
  /// Opens a file picker allowing the user to select an image file from disk.
@@ -38,20 +114,24 @@ namespace ItemManager
  if (openFileDialog.ShowDialog() == true)
  {
  _selectedImagePath = openFileDialog.FileName;
- ImgPreview.Source = new BitmapImage(new Uri(_selectedImagePath));
+ var bitmap = new BitmapImage(new Uri(_selectedImagePath));
+ ImgPreview.Source = bitmap;
+ _originalImage = bitmap;
+ BtnCropImage.Visibility = Visibility.Visible;
+ BtnResetCrop.Visibility = Visibility.Collapsed;
  }
  }
 
  /// <summary>
  /// Validates the form, saves the selected/captured image into the proper
- /// category folder, and appends a new row to the Inventory.xlsx file. The
- /// method uses a GUID for the item's ID and an extension based on whether
- /// the source was a webcam capture (.jpg) or a copied file (preserve ext).
+ /// category folder, and appends a new row to the Inventory.xlsx file. 
+ /// If in edit mode, updates the existing row instead.
  /// </summary>
  private void BtnSubmit_Click(object sender, RoutedEventArgs e)
  {
  //1. Validate Input
- if (ImgPreview.Source == null || string.IsNullOrWhiteSpace(CmbCategory.Text) || string.IsNullOrWhiteSpace(TxtValue.Text) || string.IsNullOrWhiteSpace(TxtName.Text))
+ if (ImgPreview.Source == null || string.IsNullOrWhiteSpace(CmbCategory.Text) || 
+ string.IsNullOrWhiteSpace(TxtValue.Text) || string.IsNullOrWhiteSpace(TxtName.Text))
  {
  MessageBox.Show("Please provide an image, category, name, and value.", "Input Missing", MessageBoxButton.OK, MessageBoxImage.Warning);
  return;
@@ -68,8 +148,23 @@ namespace ItemManager
  string categoryPath = Path.Combine(_imagesPath, category);
  Directory.CreateDirectory(categoryPath); // Create folder if it doesn't exist
 
- string newItemId = Guid.NewGuid().ToString();
+ string itemId;
+ string destinationPath;
+ 
+ if (_isEditMode && !string.IsNullOrEmpty(_editingItemId))
+ {
+ // Edit mode: use existing ID
+ itemId = _editingItemId;
+ }
+ else
+ {
+ // New item: get next sequential ID
+ itemId = GetNextItemId();
+ }
+
  string itemName = TxtName.Text.Trim();
+ string company = TxtCompany.Text.Trim();
+ string location = TxtLocation.Text.Trim();
 
  // Determine file extension based on frozen image or selected path
  string fileExtension;
@@ -81,80 +176,351 @@ namespace ItemManager
  {
  fileExtension = Path.GetExtension(_selectedImagePath);
  }
+ else if (_isEditMode)
+ {
+ // In edit mode, keep existing image if no new one provided
+ fileExtension = ".jpg"; // Default, will be determined from existing path
+ }
  else
  {
- // Should be caught by validation, but good to have
  MessageBox.Show("No valid image source found.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
  return;
  }
 
- string newFileName = $"{newItemId}{fileExtension}";
- string destinationPath = Path.Combine(categoryPath, newFileName);
+ string newFileName = $"{itemId}{fileExtension}";
+ destinationPath = Path.Combine(categoryPath, newFileName);
 
- //3. Save Image
- if (_frozenImage != null)
+ //3. Save Image (only if image changed or new item)
+ if (ImgPreview.Source != null && (_selectedImagePath != null || _frozenImage != null || !_isEditMode))
  {
- // Save the frozen webcam image by encoding it as JPEG
- BitmapSource bmpSource = _frozenImage;
- JpegBitmapEncoder encoder = new JpegBitmapEncoder();
- encoder.Frames.Add(BitmapFrame.Create(bmpSource));
+ BitmapSource imageToSave = ImgPreview.Source as BitmapSource;
+ if (imageToSave != null)
+ {
+ // Save as JPEG or PNG depending on extension
+ BitmapEncoder encoder;
+ if (fileExtension.ToLower() == ".png")
+ {
+ encoder = new PngBitmapEncoder();
+ }
+ else
+ {
+ encoder = new JpegBitmapEncoder();
+ }
+ 
+ encoder.Frames.Add(BitmapFrame.Create(imageToSave));
  using (FileStream fs = new FileStream(destinationPath, FileMode.Create))
  {
  encoder.Save(fs);
  }
  }
- else if (_selectedImagePath != null)
- {
- // Copy selected file
- File.Copy(_selectedImagePath, destinationPath, true);
  }
 
  //4. Save to Excel
+ // Check if Excel file is available (not open in another application)
+ if (!EnsureExcelFileIsAvailable())
+ {
+ return; // User cancelled or file is still locked
+ }
+
+ try
+ {
  using (var workbook = new ClosedXML.Excel.XLWorkbook(_excelFilePath))
  {
  var worksheet = workbook.Worksheet("Inventory");
- int lastRow = worksheet.LastRowUsed()?.RowNumber() ??1;
+ 
+ if (_isEditMode && _editingRowNumber > 0)
+ {
+ // Update existing row
+ worksheet.Cell(_editingRowNumber, 1).Value = itemId;
+ worksheet.Cell(_editingRowNumber, 2).Value = CmbCategory.Text.Trim();
+ worksheet.Cell(_editingRowNumber, 3).Value = itemName;
+ worksheet.Cell(_editingRowNumber, 4).Value = company;
+ worksheet.Cell(_editingRowNumber, 5).Value = location;
+ worksheet.Cell(_editingRowNumber, 6).Value = TxtDescription.Text.Trim();
+ worksheet.Cell(_editingRowNumber, 7).Value = value;
+ worksheet.Cell(_editingRowNumber, 8).Value = destinationPath;
+ }
+ else
+ {
+ // Add new row
+ int lastRow = worksheet.LastRowUsed()?.RowNumber() ?? 1;
+ worksheet.Cell(lastRow + 1, 1).Value = itemId;
+ worksheet.Cell(lastRow + 1, 2).Value = CmbCategory.Text.Trim();
+ worksheet.Cell(lastRow + 1, 3).Value = itemName;
+ worksheet.Cell(lastRow + 1, 4).Value = company;
+ worksheet.Cell(lastRow + 1, 5).Value = location;
+ worksheet.Cell(lastRow + 1, 6).Value = TxtDescription.Text.Trim();
+ worksheet.Cell(lastRow + 1, 7).Value = value;
+ worksheet.Cell(lastRow + 1, 8).Value = destinationPath;
+ }
 
- // Column order in workbook: ID, Category, Name, Description, Value, ImagePath
- worksheet.Cell(lastRow +1,1).Value = newItemId;
- worksheet.Cell(lastRow +1,2).Value = CmbCategory.Text.Trim();
- worksheet.Cell(lastRow +1,3).Value = itemName;
- worksheet.Cell(lastRow +1,4).Value = TxtDescription.Text.Trim();
- worksheet.Cell(lastRow +1,5).Value = value;
- worksheet.Cell(lastRow +1,6).Value = destinationPath;
+ // Apply currency formatting to Value column
+ ApplyCurrencyFormatToValueColumn(worksheet);
 
  workbook.Save();
  }
+ }
+ catch (Exception ex)
+ {
+ LogError("Failed to save item to Excel", ex);
+ MessageBox.Show(
+ "Saving was not possible due to an unexpected error.\n\n" +
+ "Please restart the application and try again.\n\n" +
+ $"Error details have been logged to:\n{_errorLogPath}",
+ "Save Error",
+ MessageBoxButton.OK,
+ MessageBoxImage.Error);
+ return; // Exit without resetting form or showing success message
+ }
+
+ // Remember settings before reset (only if not in edit mode)
+ if (!_isEditMode)
+ {
+ _lastUsedCategory = CmbCategory.Text.Trim();
+ _lastUsedCameraIndex = CboCameras.SelectedIndex;
+ _wasWebcamRunning = _isWebcamRunning;
+ }
 
  //5. Reset UI and provide feedback
- MessageBox.Show("Item successfully saved!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+ string message = _isEditMode ? "Item successfully updated!" : $"Item successfully saved with ID: {itemId}";
+ MessageBox.Show(message, "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+ 
  ResetForm();
  LoadCategories(); // Refresh category list
+ 
+ // Refresh the view tab if it's visible
+ LoadItemsToGrid();
  }
 
  /// <summary>
  /// Resets the input form to its default state so the user may enter another item.
  /// Stops the webcam if it was running and clears all preview and text fields.
+ /// Preserves category and restarts webcam if they were in use.
  /// </summary>
  private void ResetForm()
  {
  ImgPreview.Source = null;
+ 
+ // Preserve category if not in edit mode
+ if (!_isEditMode && !string.IsNullOrEmpty(_lastUsedCategory))
+ {
+ CmbCategory.Text = _lastUsedCategory;
+ }
+ else
+ {
  CmbCategory.Text = "";
+ }
+ 
  TxtName.Text = "";
+ TxtCompany.Text = "";
+ TxtLocation.Text = "";
  TxtDescription.Text = "";
  TxtValue.Text = "";
  _selectedImagePath = null;
+ _originalImage = null;
 
  // Clear frozen image fields
  _frozenImage = null;
  _isImageFrozen = false;
 
+ // Hide crop buttons
+ BtnCropImage.Visibility = Visibility.Collapsed;
+ BtnResetCrop.Visibility = Visibility.Collapsed;
+ CropRectangle.Visibility = Visibility.Collapsed;
+
+ // Reset edit mode
+ bool wasInEditMode = _isEditMode;
+ _isEditMode = false;
+ _editingItemId = null;
+ _editingRowNumber = -1;
+ BtnSubmit.Content = "Submit Item";
+ BtnCancelEdit.Visibility = Visibility.Collapsed;
+
  StopWebcam();
+ 
+ // Restore camera selection and restart webcam if it was running (only if not coming from edit mode)
+ if (!wasInEditMode && _wasWebcamRunning && _lastUsedCameraIndex >= 0 && _lastUsedCameraIndex < CboCameras.Items.Count)
+ {
+ CboCameras.SelectedIndex = _lastUsedCameraIndex;
+ // Small delay to ensure UI is ready
+ Dispatcher.BeginInvoke(new Action(() =>
+ {
+ StartWebcam();
+ }), System.Windows.Threading.DispatcherPriority.Background);
+ }
+ else if (!wasInEditMode && _lastUsedCameraIndex >= 0 && _lastUsedCameraIndex < CboCameras.Items.Count)
+ {
+ // Just restore camera selection without starting
+ CboCameras.SelectedIndex = _lastUsedCameraIndex;
+ }
+ }
+
+ /// <summary>
+ /// Handles the Edit Item button click
+ /// </summary>
+ private void BtnEditItem_Click(object sender, RoutedEventArgs e)
+ {
+ if (ItemsDataGrid.SelectedItem is System.Data.DataRowView rowView)
+ {
+ try
+ {
+ // Extract data from selected row
+ string id = rowView["ID"]?.ToString() ?? "";
+ string category = rowView["Category"]?.ToString() ?? "";
+ string name = rowView["Name"]?.ToString() ?? "";
+ string company = rowView["Company"]?.ToString() ?? "";
+ string location = rowView["Location"]?.ToString() ?? "";
+ string description = rowView["Description"]?.ToString() ?? "";
+ string value = rowView["Value"]?.ToString() ?? "";
+ string imagePath = rowView["ImagePath"]?.ToString() ?? "";
+
+ // Find the row number in Excel
+ using (var workbook = new ClosedXML.Excel.XLWorkbook(_excelFilePath))
+ {
+ var worksheet = workbook.Worksheet("Inventory");
+ var rows = worksheet.RowsUsed().Skip(1); // Skip header
+ int rowNumber = 2; // Start from row 2 (after header)
+ 
+ foreach (var row in rows)
+ {
+ if (row.Cell(1).Value.ToString() == id)
+ {
+ _editingRowNumber = rowNumber;
+ break;
+ }
+ rowNumber++;
+ }
+ }
+
+ // Switch to Submit tab
+ var tabControl = this.FindName("ViewTab") as TabItem;
+ if (tabControl?.Parent is TabControl tc)
+ {
+ tc.SelectedIndex = 0; // Switch to Submit tab
+ }
+
+ // Enter edit mode
+ _isEditMode = true;
+ _editingItemId = id;
+
+ // Populate form fields
+ CmbCategory.Text = category;
+ TxtName.Text = name;
+ TxtCompany.Text = company;
+ TxtLocation.Text = location;
+ TxtDescription.Text = description;
+ TxtValue.Text = value;
+
+ // Load image
+ if (File.Exists(imagePath))
+ {
+ BitmapImage bitmap = new BitmapImage();
+ bitmap.BeginInit();
+ bitmap.CacheOption = BitmapCacheOption.OnLoad;
+ bitmap.UriSource = new Uri(imagePath);
+ bitmap.EndInit();
+ ImgPreview.Source = bitmap;
+ _originalImage = bitmap;
+ _selectedImagePath = imagePath;
+ }
+
+ // Update UI for edit mode
+ BtnSubmit.Content = "Update Item";
+ BtnCancelEdit.Visibility = Visibility.Visible;
+ BtnCropImage.Visibility = Visibility.Visible;
+
+ MessageBox.Show("Item loaded for editing. Make your changes and click 'Update Item'.", "Edit Mode", MessageBoxButton.OK, MessageBoxImage.Information);
+ }
+ catch (Exception ex)
+ {
+ MessageBox.Show($"Error loading item for edit: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
+ }
+
+ /// <summary>
+ /// Handles the Delete Item button click
+ /// </summary>
+ private void BtnDeleteItem_Click(object sender, RoutedEventArgs e)
+ {
+ if (ItemsDataGrid.SelectedItem is System.Data.DataRowView rowView)
+ {
+ string name = rowView["Name"]?.ToString() ?? "this item";
+ string id = rowView["ID"]?.ToString() ?? "";
+ string imagePath = rowView["ImagePath"]?.ToString() ?? "";
+
+ var result = MessageBox.Show(
+ $"Are you sure you want to delete '{name}' (ID: {id})?\n\nThis will permanently delete the item and its image file.",
+ "Confirm Delete",
+ MessageBoxButton.YesNo,
+ MessageBoxImage.Warning);
+
+ if (result == MessageBoxResult.Yes)
+ {
+ try
+ {
+ // Delete from Excel
+ using (var workbook = new ClosedXML.Excel.XLWorkbook(_excelFilePath))
+ {
+ var worksheet = workbook.Worksheet("Inventory");
+ var rows = worksheet.RowsUsed().Skip(1); // Skip header
+ int rowNumber = 2;
+
+ foreach (var row in rows)
+ {
+ if (row.Cell(1).Value.ToString() == id)
+ {
+ row.Delete();
+ break;
+ }
+ rowNumber++;
+ }
+
+ workbook.Save();
+ }
+
+ // Delete image file
+ if (File.Exists(imagePath))
+ {
+ File.Delete(imagePath);
+ }
+
+ MessageBox.Show("Item deleted successfully.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+ 
+ // Refresh the grid
+ LoadItemsToGrid();
+ 
+ // Hide preview panel
+ PreviewPanel.Visibility = Visibility.Collapsed;
+ }
+ catch (Exception ex)
+ {
+ MessageBox.Show($"Error deleting item: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
+ }
+ }
+
+ /// <summary>
+ /// Handles the Cancel Edit button click
+ /// </summary>
+ private void BtnCancelEdit_Click(object sender, RoutedEventArgs e)
+ {
+ var result = MessageBox.Show(
+ "Are you sure you want to cancel editing? Any unsaved changes will be lost.",
+ "Cancel Edit",
+ MessageBoxButton.YesNo,
+ MessageBoxImage.Question);
+
+ if (result == MessageBoxResult.Yes)
+ {
+ ResetForm();
+ }
  }
 
  /// <summary>
  /// Filters the ItemsDataGrid using a DataView.RowFilter expression based on
- /// the search text. Matches against ID, Category, Name, and Description columns.
+ /// the search text. Matches against ID, Category, Name, Company, Location, and Description columns.
  /// </summary>
  private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
  {
@@ -167,20 +533,82 @@ namespace ItemManager
  }
  else
  {
- // Creates a filter query like: "Category LIKE '%search%' OR Description LIKE '%search%'"
- dataView.RowFilter = $"ID LIKE '%{filter}%' OR Category LIKE '%{filter}%' OR Name LIKE '%{filter}%' OR Description LIKE '%{filter}%';";
+ // Creates a filter query
+ dataView.RowFilter = $"ID LIKE '%{filter}%' OR Category LIKE '%{filter}%' OR Name LIKE '%{filter}%' OR Company LIKE '%{filter}%' OR Location LIKE '%{filter}%' OR Description LIKE '%{filter}%'";
+
  }
  }
  }
 
  /// <summary>
- /// When the View tab receives focus, reload the grid data to ensure the
- /// most recent inventory rows are displayed (for example after submitting
+ /// When the View tab receives focus, reload the
+ /// the most recent inventory rows are displayed (for example after submitting
  /// a new item).
  /// </summary>
  private void ViewTab_GotFocus(object sender, RoutedEventArgs e)
  {
  LoadItemsToGrid();
+ }
+
+ /// <summary>
+ /// Handles selection change in the DataGrid to show large preview of selected item
+ /// </summary>
+ private void ItemsDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+ {
+ if (ItemsDataGrid.SelectedItem is System.Data.DataRowView rowView)
+ {
+ try
+ {
+ string imagePath = rowView["ImagePath"]?.ToString() ?? "";
+ 
+ if (File.Exists(imagePath))
+ {
+ // Load and display the image
+ BitmapImage bitmap = new BitmapImage();
+ bitmap.BeginInit();
+ bitmap.CacheOption = BitmapCacheOption.OnLoad;
+ bitmap.UriSource = new Uri(imagePath);
+ bitmap.EndInit();
+ PreviewImage.Source = bitmap;
+
+ // Build details text
+ string id = rowView["ID"]?.ToString() ?? "";
+ string category = rowView["Category"]?.ToString() ?? "";
+ string name = rowView["Name"]?.ToString() ?? "";
+ string company = rowView["Company"]?.ToString() ?? "";
+ string location = rowView["Location"]?.ToString() ?? "";
+ string description = rowView["Description"]?.ToString() ?? "";
+ string value = rowView["Value"]?.ToString() ?? "";
+
+ PreviewDetails.Text = $"ID: {id}\n" +
+ $"Category: {category}\n" +
+ $"Name: {name}\n" +
+ $"Company: {company}\n" +
+ $"Location: {location}\n" +
+ $"Description: {description}\n" +
+ $"Value: ${value}\n" +
+ $"Path: {imagePath}";
+
+ PreviewPanel.Visibility = Visibility.Visible;
+ }
+ else
+ {
+ PreviewImage.Source = null;
+ PreviewDetails.Text = "Image file not found.";
+ PreviewPanel.Visibility = Visibility.Visible;
+ }
+ }
+ catch (Exception ex)
+ {
+ PreviewImage.Source = null;
+ PreviewDetails.Text = $"Error loading image: {ex.Message}";
+ PreviewPanel.Visibility = Visibility.Visible;
+ }
+ }
+ else
+ {
+ PreviewPanel.Visibility = Visibility.Collapsed;
+ }
  }
 
  /// <summary>
@@ -198,6 +626,136 @@ namespace ItemManager
  private string SanitizeFileName(string name)
  {
  return Path.GetInvalidFileNameChars().Aggregate(name, (current, c) => current.Replace(c.ToString(), string.Empty));
+ }
+
+ // ===== IMAGE CROPPING FUNCTIONALITY =====
+
+ /// <summary>
+ /// Mouse down handler to start drawing crop rectangle
+ /// </summary>
+ private void ImgPreview_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+ {
+ if (ImgPreview.Source == null || BtnCropImage.Visibility != Visibility.Visible) return;
+
+ _isCropping = true;
+ _cropStartPoint = e.GetPosition(ImageCanvas);
+ CropRectangle.Visibility = Visibility.Visible;
+ Canvas.SetLeft(CropRectangle, _cropStartPoint.X);
+ Canvas.SetTop(CropRectangle, _cropStartPoint.Y);
+ CropRectangle.Width = 0;
+ CropRectangle.Height = 0;
+ 
+ ImgPreview.CaptureMouse();
+ }
+
+ /// <summary>
+ /// Mouse move handler to draw crop rectangle
+ /// </summary>
+ private void ImgPreview_MouseMove(object sender, MouseEventArgs e)
+ {
+ if (!_isCropping) return;
+
+ Point currentPoint = e.GetPosition(ImageCanvas);
+ 
+ double x = Math.Min(_cropStartPoint.X, currentPoint.X);
+ double y = Math.Min(_cropStartPoint.Y, currentPoint.Y);
+ double width = Math.Abs(currentPoint.X - _cropStartPoint.X);
+ double height = Math.Abs(currentPoint.Y - _cropStartPoint.Y);
+
+ Canvas.SetLeft(CropRectangle, x);
+ Canvas.SetTop(CropRectangle, y);
+ CropRectangle.Width = width;
+ CropRectangle.Height = height;
+ }
+
+ /// <summary>
+ /// Mouse up handler to finish drawing crop rectangle
+ /// </summary>
+ private void ImgPreview_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+ {
+ if (!_isCropping) return;
+
+ _isCropping = false;
+ ImgPreview.ReleaseMouseCapture();
+
+ // Store the crop rectangle for later use
+ _cropRect = new Rect(
+ Canvas.GetLeft(CropRectangle),
+ Canvas.GetTop(CropRectangle),
+ CropRectangle.Width,
+ CropRectangle.Height);
+ }
+
+ /// <summary>
+ /// Crops the image based on the drawn rectangle
+ /// </summary>
+ private void BtnCropImage_Click(object sender, RoutedEventArgs e)
+ {
+ if (ImgPreview.Source == null || _cropRect.Width == 0 || _cropRect.Height == 0)
+ {
+ MessageBox.Show("Please draw a crop area first by clicking and dragging on the image.", "No Crop Area", MessageBoxButton.OK, MessageBoxImage.Information);
+ return;
+ }
+
+ BitmapSource source = ImgPreview.Source as BitmapSource;
+ if (source == null) return;
+
+ // Calculate scaling factor between displayed image and actual image
+ double scaleX = source.PixelWidth / ImgPreview.ActualWidth;
+ double scaleY = source.PixelHeight / ImgPreview.ActualHeight;
+
+ // Convert canvas coordinates to image coordinates
+ Int32Rect cropArea = new Int32Rect(
+ (int)(_cropRect.X * scaleX),
+ (int)(_cropRect.Y * scaleY),
+ (int)(_cropRect.Width * scaleX),
+ (int)(_cropRect.Height * scaleY));
+
+ // Validate crop area
+ cropArea.X = Math.Max(0, Math.Min(cropArea.X, source.PixelWidth - 1));
+ cropArea.Y = Math.Max(0, Math.Min(cropArea.Y, source.PixelHeight - 1));
+ cropArea.Width = Math.Min(cropArea.Width, source.PixelWidth - cropArea.X);
+ cropArea.Height = Math.Min(cropArea.Height, source.PixelHeight - cropArea.Y);
+
+ if (cropArea.Width <= 0 || cropArea.Height <= 0)
+ {
+ MessageBox.Show("Invalid crop area.", "Crop Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ return;
+ }
+
+ // Perform the crop
+ CroppedBitmap croppedBitmap = new CroppedBitmap(source, cropArea);
+ 
+ // Update the preview
+ ImgPreview.Source = croppedBitmap;
+ 
+ // If this is from a file, update the frozen image
+ if (_selectedImagePath != null)
+ {
+ _frozenImage = croppedBitmap;
+ }
+
+ // Hide crop rectangle and show reset button
+ CropRectangle.Visibility = Visibility.Collapsed;
+ BtnResetCrop.Visibility = Visibility.Visible;
+ BtnCropImage.Visibility = Visibility.Collapsed;
+ }
+
+ /// <summary>
+ /// Resets the image to original (un-cropped) state
+ /// </summary>
+ private void BtnResetCrop_Click(object sender, RoutedEventArgs e)
+ {
+ if (_originalImage != null)
+ {
+ ImgPreview.Source = _originalImage;
+ _frozenImage = _originalImage;
+ }
+
+ CropRectangle.Visibility = Visibility.Collapsed;
+ BtnCropImage.Visibility = Visibility.Visible;
+ BtnResetCrop.Visibility = Visibility.Collapsed;
+ _cropRect = Rect.Empty;
  }
  }
 }

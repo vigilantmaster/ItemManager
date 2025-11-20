@@ -87,12 +87,19 @@ namespace ItemManager
 
  //3. Set the Image preview to the frozen image
  ImgPreview.Source = _frozenImage;
+ 
+ // Store as original for cropping
+ _originalImage = _frozenImage;
 
  //4. Clear the file path (we are using webcam)
  _selectedImagePath = null;
 
  //5. Stop the webcam stream
  StopWebcam();
+ 
+ //6. Show crop button
+ BtnCropImage.Visibility = Visibility.Visible;
+ BtnResetCrop.Visibility = Visibility.Collapsed;
  }
 
  /// <summary>
@@ -116,6 +123,12 @@ namespace ItemManager
  _isImageFrozen = false;
  _frozenImage = null;
  _selectedImagePath = null; // Clear file path
+ _originalImage = null;
+ 
+ // Hide crop buttons
+ BtnCropImage.Visibility = Visibility.Collapsed;
+ BtnResetCrop.Visibility = Visibility.Collapsed;
+ CropRectangle.Visibility = Visibility.Collapsed;
 
  //3. Get the selected device
  int selectedDeviceIndex = CboCameras.SelectedIndex;
