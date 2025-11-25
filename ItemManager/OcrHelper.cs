@@ -22,14 +22,30 @@ namespace ItemManager
         /// </summary>
         public OcrHelper()
         {
-            // Tesseract data files path
-            _tessDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, TessDataFolder);
+            // Try data folder first (Pictures\Item manager\tessdata)
+            string dataPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+                "Item manager",
+                TessDataFolder);
+            
+            // Check if tessdata exists in data folder
+            if (Directory.Exists(dataPath) && File.Exists(Path.Combine(dataPath, "eng.traineddata")))
+            {
+                _tessDataPath = dataPath;
+            }
+            else
+            {
+                // Fall back to app directory
+                _tessDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, TessDataFolder);
+            }
 
             // Check if tessdata folder exists, if not, provide guidance
             if (!Directory.Exists(_tessDataPath))
             {
                 Directory.CreateDirectory(_tessDataPath);
             }
+            
+            System.Diagnostics.Debug.WriteLine($"[OCR] Using tessdata path: {_tessDataPath}");
         }
 
         /// <summary>
@@ -165,6 +181,19 @@ namespace ItemManager
         {
             try
             {
+                // Check data folder first (Pictures\Item manager\tessdata)
+                string dataPath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+                    "Item manager",
+                    TessDataFolder);
+                string engTrainedDataInData = Path.Combine(dataPath, "eng.traineddata");
+                
+                if (File.Exists(engTrainedDataInData))
+                {
+                    return true;
+                }
+                
+                // Fall back to app directory
                 string tessDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, TessDataFolder);
                 string engTrainedData = Path.Combine(tessDataPath, "eng.traineddata");
                 return File.Exists(engTrainedData);
@@ -177,9 +206,22 @@ namespace ItemManager
 
         /// <summary>
         /// Gets the path where Tesseract data files should be placed.
+        /// Returns the data folder path if it exists, otherwise app directory.
         /// </summary>
         public static string GetTessDataPath()
         {
+            // Check data folder first
+            string dataPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+                "Item manager",
+                TessDataFolder);
+            
+            if (Directory.Exists(dataPath))
+            {
+                return dataPath;
+            }
+            
+            // Fall back to app directory
             return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, TessDataFolder);
         }
     }

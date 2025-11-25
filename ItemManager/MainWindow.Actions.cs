@@ -1,6 +1,6 @@
-﻿using Microsoft.Win32;
-using System;
+﻿using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -9,64 +9,40 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Net.Http;
-using System.Windows.Media.Animation;
 
 namespace ItemManager
 {
  public partial class MainWindow
  {
- // Holds the path to an image selected from disk. This will be copied into
- // the app's images folder when the user submits the item. When a webcam
- // capture is used instead, this field is cleared.
+ // Lightweight fields referenced across partials
  private string? _selectedImagePath;
-
- // Cropping state
  private Point _cropStartPoint;
  private bool _isCropping = false;
- private BitmapSource? _originalImage; // Store original before cropping
+ private BitmapSource? _originalImage;
  private Rect _cropRect;
 
- // Edit mode tracking
  private bool _isEditMode = false;
  private string? _editingItemId = null;
  private int _editingRowNumber = -1;
 
- // Remember last used settings
  private string? _lastUsedCategory = null;
  private int _lastUsedCameraIndex = -1;
  private bool _wasWebcamRunning = false;
 
- // OCR helper
  private OcrHelper? _ocrHelper;
 
- /// <summary>
- /// Triggers OCR scanning on the current image to extract product name.
- /// This method can be called automatically after taking a picture or manually via the Scan button.
- /// </summary>
  private async Task TriggerOcrScanAsync()
  {
  Window? progressWindow = null;
  try
  {
- // Check if there's an image to scan
- if (ImgPreview.Source == null)
- {
- return; // Silently return if no image
- }
-
- // Initialize OCR helper if not already done
+ if (ImgPreview.Source == null) return;
  if (_ocrHelper == null)
  {
- if (!OcrHelper.IsOcrAvailable())
- {
- // Don't show error on automatic scan, just skip
- return;
- }
-
+ if (!OcrHelper.IsOcrAvailable()) return;
  _ocrHelper = new OcrHelper();
  }
 
- // Show simple progress window on UI thread
  progressWindow = new Window
  {
  Title = "Scanning...",
@@ -85,31 +61,26 @@ namespace ItemManager
  }
  }
  };
+
  progressWindow.Show();
 
- // Perform OCR on a background thread
  var resultText = await Task.Run(() =>
  {
  try
  {
- // Determine image to scan. If a crop rectangle exists, try to use it.
  BitmapSource bitmapSource = ImgPreview.Source as BitmapSource ?? _originalImage as BitmapSource;
  if (bitmapSource == null) return string.Empty;
 
  BitmapSource scanSource = bitmapSource;
-
- // If a crop rectangle exists and original image is present, attempt to crop
  try
  {
  if (_cropRect.Width >0 && _originalImage != null)
  {
- // Attempt to crop using integer pixel coordinates. Clamp values.
  int sx = Math.Max(0, (int)_cropRect.X);
  int sy = Math.Max(0, (int)_cropRect.Y);
  int sw = Math.Max(1, (int)_cropRect.Width);
  int sh = Math.Max(1, (int)_cropRect.Height);
 
- // Ensure we don't exceed pixel bounds
  sx = Math.Min(sx, bitmapSource.PixelWidth -1);
  sy = Math.Min(sy, bitmapSource.PixelHeight -1);
  if (sx + sw > bitmapSource.PixelWidth) sw = bitmapSource.PixelWidth - sx;
@@ -119,50 +90,27 @@ namespace ItemManager
  scanSource = cb;
  }
  }
- catch
- {
- // If cropping fails, fallback to full image
- scanSource = bitmapSource;
- }
+ catch { scanSource = bitmapSource; }
 
- // Use the OCR helper to extract text
- var text = _ocrHelper.ExtractTextFromImage(scanSource).GetAwaiter().GetResult();
+ var text = _ocrHelper!.ExtractTextFromImage(scanSource).GetAwaiter().GetResult();
  return text ?? string.Empty;
  }
  catch (Exception ex)
  {
- // Return an error marker
  return $"[ERROR: {ex.Message}]";
  }
  });
 
- // Close progress window before interacting with user
  progressWindow.Close();
  progressWindow = null;
 
- if (string.IsNullOrWhiteSpace(resultText))
- {
- return;
- }
+ if (string.IsNullOrWhiteSpace(resultText)) return;
+ if (resultText.StartsWith("[ERROR:")) return;
 
- if (resultText.StartsWith("[ERROR:"))
- {
- // silently ignore automation errors
- return;
- }
-
- // Extract the most likely product name
- string productName = _ocrHelper.ExtractProductName(resultText);
+ string productName = _ocrHelper!.ExtractProductName(resultText);
  if (string.IsNullOrWhiteSpace(productName)) return;
 
- // Ask user if they want to use the detected name
- var scanResult = MessageBox.Show(
- $"Product name detected:\n\n\"{productName}\"\n\n" +
- "Would you like to use this as the item name?",
- "Product Name Found",
- MessageBoxButton.YesNo,
- MessageBoxImage.Question);
-
+ var scanResult = MessageBox.Show($"Product name detected:\n\n\"{productName}\"\n\nWould you like to use this as the item name?", "Product Name Found", MessageBoxButton.YesNo, MessageBoxImage.Question);
  if (scanResult == MessageBoxResult.Yes)
  {
  TxtName.Text = productName;
@@ -176,112 +124,85 @@ namespace ItemManager
  }
  finally
  {
- if (progressWindow != null)
- {
- try { progressWindow.Close(); } catch { }
- }
+ try { progressWindow?.Close(); } catch { }
  }
  }
 
- /// <summary>
- /// Gets the next sequential ID from the Excel file.
- /// Uses 4-digit format (0001-9999) by default, but will dynamically
- /// expand to accommodate larger numbers if needed.
- /// </summary>
  private string GetNextItemId()
  {
- if (!File.Exists(_excelFilePath))
- {
- return "0001";
- }
-
+ if (!File.Exists(_excelFilePath)) return "0001";
  using (var workbook = new ClosedXML.Excel.XLWorkbook(_excelFilePath))
  {
  var worksheet = workbook.Worksheet("Inventory");
- if (worksheet.IsEmpty())
+ if (worksheet.IsEmpty()) return "0001";
+
+ int maxId =0;
+ foreach (var row in worksheet.RowsUsed().Skip(1))
  {
- return "0001";
+ var idValue = row.Cell(1).GetString();
+ if (int.TryParse(idValue, out int numericId) && numericId > maxId) maxId = numericId;
  }
 
- var lastRow = worksheet.LastRowUsed();
- if (lastRow == null || lastRow.RowNumber() <= 1) // Only header or empty
- {
- return "0001";
- }
-
- // Get all IDs and find the highest number
- int maxId = 0;
- int maxDigits = 4; // Default to 4 digits
- 
- foreach (var row in worksheet.RowsUsed().Skip(1)) // Skip header
- {
- var idValue = row.Cell(1).Value.ToString();
- if (int.TryParse(idValue, out int numericId))
- {
- if (numericId > maxId)
- {
- maxId = numericId;
- }
- // Track the maximum number of digits we've seen
- if (idValue.Length > maxDigits)
- {
- maxDigits = idValue.Length;
- }
+ int nextId = maxId +1;
+ int digits = Math.Max(4, nextId.ToString().Length);
+ return nextId.ToString($"D{digits}");
  }
  }
 
- // Calculate next ID
- int nextId = maxId + 1;
- 
- // Determine how many digits we need
- int requiredDigits = Math.Max(4, nextId.ToString().Length);
- 
- // Return next ID with appropriate zero padding
- return nextId.ToString($"D{requiredDigits}");
- }
- }
-
- /// <summary>
- /// Opens a file picker allowing the user to select an image file from disk.
- /// If a webcam stream is active it will be stopped (we don't want both
- /// sources active simultaneously). The selected image is rendered into the
- /// preview image control so the user can confirm before submitting.
- /// </summary>
  private void BtnChooseFile_Click(object sender, RoutedEventArgs e)
  {
- StopWebcam(); // Stop webcam if it's running
-
- // Clear the frozen image
+ StopWebcam();
  _frozenImage = null;
  _isImageFrozen = false;
 
- OpenFileDialog openFileDialog = new OpenFileDialog
+ var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Image files (*.png;*.jpeg;*.jpg)|*.png;*.jpeg;*.jpg|All files (*.*)|*.*" };
+ if (dlg.ShowDialog() == true)
  {
- // Accept common image formats
- Filter = "Image files (*.png;*.jpeg;*.jpg)|*.png;*.jpeg;*.jpg|All files (*.*)|*.*"
- };
-
- if (openFileDialog.ShowDialog() == true)
- {
- _selectedImagePath = openFileDialog.FileName;
+ _selectedImagePath = dlg.FileName;
  var bitmap = new BitmapImage(new Uri(_selectedImagePath));
  ImgPreview.Source = bitmap;
  _originalImage = bitmap;
- BtnCropImage.Visibility = Visibility.Visible;
- BtnResetCrop.Visibility = Visibility.Collapsed;
+ 
+ // Size Canvas and Image to fit the Border while maintaining aspect ratio
+ Dispatcher.BeginInvoke(new Action(() =>
+ {
+      if (bitmap.PixelWidth > 0 && bitmap.PixelHeight > 0)
+      {
+          double maxWidth = 800;
+          double maxHeight = 550;
+          double scale = Math.Min(maxWidth / bitmap.PixelWidth, maxHeight / bitmap.PixelHeight);
+          
+          double displayWidth = bitmap.PixelWidth * scale;
+          double displayHeight = bitmap.PixelHeight * scale;
+          
+          ImageCanvas.Width = displayWidth;
+          ImageCanvas.Height = displayHeight;
+          ImgPreview.Width = displayWidth;
+          ImgPreview.Height = displayHeight;
+          
+          System.Diagnostics.Debug.WriteLine($"[Image] Loaded: {bitmap.PixelWidth}x{bitmap.PixelHeight}, Display: {displayWidth:F0}x{displayHeight:F0}");
+      }
+  }), System.Windows.Threading.DispatcherPriority.Loaded);
+  
+  BtnCropImage.Visibility = Visibility.Visible;
+  BtnCropImage.IsEnabled = false;  // Disabled until selection is made
+  BtnResetCrop.Visibility = Visibility.Collapsed;
+  
+  if (BtnClearSelection != null)
+  {
+      BtnClearSelection.Visibility = Visibility.Collapsed;
+  }
+  
+  // Enter crop mode automatically so user can start drawing
+  EnterCropMode();
+  
+  System.Diagnostics.Debug.WriteLine("[Image] Loaded, Crop mode active, ready to draw");
  }
  }
 
- /// <summary>
- /// Validates the form, saves the selected/captured image into the proper
- /// category folder, and appends a new row to the Inventory.xlsx file. 
- /// If in edit mode, updates the existing row instead.
- /// </summary>
  private void BtnSubmit_Click(object sender, RoutedEventArgs e)
  {
- //1. Validate Input
- if (ImgPreview.Source == null || string.IsNullOrWhiteSpace(CmbCategory.Text) || 
- string.IsNullOrWhiteSpace(TxtValue.Text) || string.IsNullOrWhiteSpace(TxtName.Text))
+ if (ImgPreview.Source == null || string.IsNullOrWhiteSpace(CmbCategory.Text) || string.IsNullOrWhiteSpace(TxtValue.Text) || string.IsNullOrWhiteSpace(TxtName.Text))
  {
  MessageBox.Show("Please provide an image, category, name, and value.", "Input Missing", MessageBoxButton.OK, MessageBoxImage.Warning);
  return;
@@ -293,137 +214,68 @@ namespace ItemManager
  return;
  }
 
- //2. Prepare Data
  string category = SanitizeFileName(CmbCategory.Text.Trim());
  string categoryPath = Path.Combine(_imagesPath, category);
- Directory.CreateDirectory(categoryPath); // Create folder if it doesn't exist
+ Directory.CreateDirectory(categoryPath);
 
- string itemId;
- string destinationPath;
- 
- if (_isEditMode && !string.IsNullOrEmpty(_editingItemId))
- {
- // Edit mode: use existing ID
- itemId = _editingItemId;
- }
- else
- {
- // New item: get next sequential ID
- itemId = GetNextItemId();
- }
-
- string itemName = TxtName.Text.Trim();
- string company = TxtCompany.Text.Trim();
- string location = TxtLocation.Text.Trim();
-
- // Determine file extension based on frozen image or selected path
- string fileExtension;
- if (_frozenImage != null)
- {
- fileExtension = ".jpg";
- }
- else if (_selectedImagePath != null)
- {
- fileExtension = Path.GetExtension(_selectedImagePath);
- }
- else if (_isEditMode)
- {
- // In edit mode, keep existing image if no new one provided
- fileExtension = ".jpg"; // Default, will be determined from existing path
- }
- else
- {
- MessageBox.Show("No valid image source found.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
- return;
- }
-
+ string itemId = _isEditMode && !string.IsNullOrEmpty(_editingItemId) ? _editingItemId! : GetNextItemId();
+ string fileExtension = _frozenImage != null ? ".jpg" : (!string.IsNullOrEmpty(_selectedImagePath) ? Path.GetExtension(_selectedImagePath!) : ".jpg");
  string newFileName = $"{itemId}{fileExtension}";
- destinationPath = Path.Combine(categoryPath, newFileName);
+ string destinationPath = Path.Combine(categoryPath, newFileName);
 
- //3. Save Image (only if image changed or new item)
  if (ImgPreview.Source != null && (_selectedImagePath != null || _frozenImage != null || !_isEditMode))
  {
- BitmapSource imageToSave = ImgPreview.Source as BitmapSource;
+ BitmapSource imageToSave = ImgPreview.Source as BitmapSource ?? _frozenImage!;
  if (imageToSave != null)
  {
- // Save as JPEG or PNG depending on extension
- BitmapEncoder encoder;
- if (fileExtension.ToLower() == ".png")
- {
- encoder = new PngBitmapEncoder();
- }
- else
- {
- encoder = new JpegBitmapEncoder();
- }
- 
+ BitmapEncoder encoder = fileExtension.ToLower() == ".png" ? (BitmapEncoder)new PngBitmapEncoder() : new JpegBitmapEncoder();
  encoder.Frames.Add(BitmapFrame.Create(imageToSave));
- using (FileStream fs = new FileStream(destinationPath, FileMode.Create))
- {
- encoder.Save(fs);
- }
+ using (FileStream fs = new FileStream(destinationPath, FileMode.Create)) encoder.Save(fs);
  }
  }
 
- //4. Save to Excel
- // Check if Excel file is available (not open in another application)
- if (!EnsureExcelFileIsAvailable())
- {
- return; // User cancelled or file is still locked
- }
+ if (!EnsureExcelFileIsAvailable()) return;
 
  try
  {
  using (var workbook = new ClosedXML.Excel.XLWorkbook(_excelFilePath))
  {
  var worksheet = workbook.Worksheet("Inventory");
- 
- if (_isEditMode && _editingRowNumber > 0)
+ if (_isEditMode && _editingRowNumber >0)
  {
- // Update existing row
- worksheet.Cell(_editingRowNumber, 1).Value = itemId;
- worksheet.Cell(_editingRowNumber, 2).Value = CmbCategory.Text.Trim();
- worksheet.Cell(_editingRowNumber, 3).Value = itemName;
- worksheet.Cell(_editingRowNumber, 4).Value = company;
- worksheet.Cell(_editingRowNumber, 5).Value = location;
- worksheet.Cell(_editingRowNumber, 6).Value = TxtDescription.Text.Trim();
- worksheet.Cell(_editingRowNumber, 7).Value = value;
- worksheet.Cell(_editingRowNumber, 8).Value = destinationPath;
+ worksheet.Cell(_editingRowNumber,1).Value = itemId;
+ worksheet.Cell(_editingRowNumber,2).Value = CmbCategory.Text.Trim();
+ worksheet.Cell(_editingRowNumber,3).Value = TxtName.Text.Trim();
+ worksheet.Cell(_editingRowNumber,4).Value = TxtCompany.Text.Trim();
+ worksheet.Cell(_editingRowNumber,5).Value = TxtLocation.Text.Trim();
+ worksheet.Cell(_editingRowNumber,6).Value = TxtDescription.Text.Trim();
+ worksheet.Cell(_editingRowNumber,7).Value = value;
+ worksheet.Cell(_editingRowNumber,8).Value = destinationPath;
  }
  else
  {
- // Add new row
- int lastRow = worksheet.LastRowUsed()?.RowNumber() ?? 1;
- worksheet.Cell(lastRow + 1, 1).Value = itemId;
- worksheet.Cell(lastRow + 1, 2).Value = CmbCategory.Text.Trim();
- worksheet.Cell(lastRow + 1, 3).Value = itemName;
- worksheet.Cell(lastRow + 1, 4).Value = company;
- worksheet.Cell(lastRow + 1, 5).Value = location;
- worksheet.Cell(lastRow + 1, 6).Value = TxtDescription.Text.Trim();
- worksheet.Cell(lastRow + 1, 7).Value = value;
- worksheet.Cell(lastRow + 1, 8).Value = destinationPath;
+ int lastRow = worksheet.LastRowUsed()?.RowNumber() ??1;
+ worksheet.Cell(lastRow +1,1).Value = itemId;
+ worksheet.Cell(lastRow +1,2).Value = CmbCategory.Text.Trim();
+ worksheet.Cell(lastRow +1,3).Value = TxtName.Text.Trim();
+ worksheet.Cell(lastRow +1,4).Value = TxtCompany.Text.Trim();
+ worksheet.Cell(lastRow +1,5).Value = TxtLocation.Text.Trim();
+ worksheet.Cell(lastRow +1,6).Value = TxtDescription.Text.Trim();
+ worksheet.Cell(lastRow +1,7).Value = value;
+ worksheet.Cell(lastRow +1,8).Value = destinationPath;
  }
 
- // Apply currency formatting to Value column
  ApplyCurrencyFormatToValueColumn(worksheet);
-
  workbook.Save();
  }
  }
  catch (Exception ex)
  {
  LogError("Failed to save item to Excel", ex);
- MessageBox.Show(
- "Saving was not possible due to an unexpected error.\n\n" +
- "Please restart the application and try again.\n\n" +
- $"Error details have been logged to:\n{_errorLogPath}",
- "Save Error",
- MessageBoxButton.OK,
- MessageBoxImage.Error);
- return; // Exit without resetting form or showing success message
+ MessageBox.Show("Saving was not possible due to an unexpected error.\n\nPlease restart the application and try again.\n\nError details have been logged.", "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ return;
  }
 
- // Remember settings before reset (only if not in edit mode)
  if (!_isEditMode)
  {
  _lastUsedCategory = CmbCategory.Text.Trim();
@@ -431,54 +283,28 @@ namespace ItemManager
  _wasWebcamRunning = _isWebcamRunning;
  }
 
- //5. Reset UI and provide feedback
  string message = _isEditMode ? "Item successfully updated!" : $"Item successfully saved with ID: {itemId}";
  MessageBox.Show(message, "Success", MessageBoxButton.OK, MessageBoxImage.Information);
- 
+
  ResetForm();
- LoadCategories(); // Refresh category list
- 
- // Refresh the view tab if it's visible
+ LoadCategories();
  LoadItemsToGrid();
  }
 
- /// <summary>
- /// Resets the input form to its default state so the user may enter another item.
- /// Stops the webcam if it was running and clears all preview and text fields.
- /// Preserves category and restarts webcam if they were in use.
- /// </summary>
+ // Reset form, restore camera if needed
  private void ResetForm()
  {
  ImgPreview.Source = null;
- 
- // Preserve category if not in edit mode
- if (!_isEditMode && !string.IsNullOrEmpty(_lastUsedCategory))
- {
- CmbCategory.Text = _lastUsedCategory;
- }
- else
- {
- CmbCategory.Text = "";
- }
- 
- TxtName.Text = "";
- TxtCompany.Text = "";
- TxtLocation.Text = "";
- TxtDescription.Text = "";
- TxtValue.Text = "";
+ CmbCategory.Text = !_isEditMode && !string.IsNullOrEmpty(_lastUsedCategory) ? _lastUsedCategory : string.Empty;
+ TxtName.Text = TxtCompany.Text = TxtLocation.Text = TxtDescription.Text = TxtValue.Text = string.Empty;
  _selectedImagePath = null;
  _originalImage = null;
-
- // Clear frozen image fields
  _frozenImage = null;
  _isImageFrozen = false;
-
- // Hide crop buttons
  BtnCropImage.Visibility = Visibility.Collapsed;
  BtnResetCrop.Visibility = Visibility.Collapsed;
  CropRectangle.Visibility = Visibility.Collapsed;
 
- // Reset edit mode
  bool wasInEditMode = _isEditMode;
  _isEditMode = false;
  _editingItemId = null;
@@ -487,53 +313,206 @@ namespace ItemManager
  BtnCancelEdit.Visibility = Visibility.Collapsed;
 
  StopWebcam();
- 
- // Restore camera selection and restart webcam if it was running (only if not coming from edit mode)
- if (!wasInEditMode && _wasWebcamRunning && _lastUsedCameraIndex >= 0 && _lastUsedCameraIndex < CboCameras.Items.Count)
+ if (!wasInEditMode && _wasWebcamRunning && _lastUsedCameraIndex >=0 && _lastUsedCameraIndex < CboCameras.Items.Count)
  {
  CboCameras.SelectedIndex = _lastUsedCameraIndex;
- // Small delay to ensure UI is ready
- Dispatcher.BeginInvoke(new Action(() =>
- {
- StartWebcam();
- }), System.Windows.Threading.DispatcherPriority.Background);
+ Dispatcher.BeginInvoke(new Action(() => StartWebcam()), System.Windows.Threading.DispatcherPriority.Background);
  }
- else if (!wasInEditMode && _lastUsedCameraIndex >= 0 && _lastUsedCameraIndex < CboCameras.Items.Count)
+ else if (!wasInEditMode && _lastUsedCameraIndex >=0 && _lastUsedCameraIndex < CboCameras.Items.Count)
  {
- // Just restore camera selection without starting
  CboCameras.SelectedIndex = _lastUsedCameraIndex;
  }
  }
 
- /// <summary>
- /// Handles the Edit Item button click
- /// </summary>
+ // Edit / Delete / Preview handlers
  private void BtnEditItem_Click(object sender, RoutedEventArgs e)
- {
- if (ItemsDataGrid.SelectedItem is System.Data.DataRowView rowView)
  {
  try
  {
- // Extract data from selected row
- string id = rowView["ID"]?.ToString() ?? "";
- string category = rowView["Category"]?.ToString() ?? "";
- string name = rowView["Name"]?.ToString() ?? "";
- string company = rowView["Company"]?.ToString() ?? "";
- string location = rowView["Location"]?.ToString() ?? "";
- string description = rowView["Description"]?.ToString() ?? "";
- string value = rowView["Value"]?.ToString() ?? "";
- string imagePath = rowView["ImagePath"]?.ToString() ?? "";
+ // Prevent editing during load
+ if (_isLoadingItems)
+ {
+ MessageBox.Show("Please wait for items to finish loading before editing.", "Loading", MessageBoxButton.OK, MessageBoxImage.Information);
+ return;
+ }
+ 
+ if (ItemsDataGrid == null)
+ {
+ LogError("Button edit: DataGrid is null", new NullReferenceException("ItemsDataGrid is null"));
+ return;
+ }
+ 
+ if (ItemsDataGrid.SelectedItem is ItemRow item)
+ {
+ EditSelectedItem(item);
+ }
+ else
+ {
+ MessageBox.Show("Please select an item to edit.", "No Selection", MessageBoxButton.OK, MessageBoxImage.Information);
+ }
+ }
+ catch (Exception ex)
+ {
+ LogError("Button edit click failed", ex);
+ MessageBox.Show($"Error accessing edit function: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
 
+ // Context menu handler for Edit
+ private void ContextMenu_EditItem_Click(object sender, RoutedEventArgs e)
+ {
+ try
+ {
+ if (ItemsDataGrid == null)
+ {
+ LogError("Context menu edit: DataGrid is null", new NullReferenceException("ItemsDataGrid is null"));
+ return;
+ }
+ 
+ if (ItemsDataGrid.SelectedItem is ItemRow item)
+ {
+ System.Diagnostics.Debug.WriteLine($"[ContextMenu Edit] Editing item: {item.ID}");
+ EditSelectedItem(item);
+ }
+ else
+ {
+ MessageBox.Show("Please select an item to edit.", "No Selection", MessageBoxButton.OK, MessageBoxImage.Information);
+ }
+ }
+ catch (Exception ex)
+ {
+ LogError("Context menu edit click failed", ex);
+ MessageBox.Show($"Error accessing edit function: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
+
+ // Context menu handler for Delete
+ private void ContextMenu_DeleteItem_Click(object sender, RoutedEventArgs e)
+ {
+ try
+ {
+ if (ItemsDataGrid == null)
+ {
+ LogError("Context menu delete: DataGrid is null", new NullReferenceException("ItemsDataGrid is null"));
+ return;
+ }
+ 
+ if (ItemsDataGrid.SelectedItem is ItemRow item)
+ {
+ System.Diagnostics.Debug.WriteLine($"[ContextMenu Delete] Deleting item: {item.ID}");
+ DeleteSelectedItem(item);
+ }
+ else
+ {
+ MessageBox.Show("Please select an item to delete.", "No Selection", MessageBoxButton.OK, MessageBoxImage.Information);
+ }
+ }
+ catch (Exception ex)
+ {
+ LogError("Context menu delete click failed", ex);
+ MessageBox.Show($"Error accessing delete function: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
+
+ // Context menu handler for Refresh
+ private void ContextMenu_RefreshList_Click(object sender, RoutedEventArgs e)
+ {
+ try
+ {
+ LoadItemsToGrid();
+ MessageBox.Show("Item list refreshed successfully.", "Refreshed", MessageBoxButton.OK, MessageBoxImage.Information);
+ }
+ catch (Exception ex)
+ {
+ LogError("Context menu refresh failed", ex);
+ MessageBox.Show($"Error refreshing list: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
+
+ // Double-click handler to edit item
+ private void ItemsDataGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+ {
+ try
+ {
+ // Check if we actually clicked on a row (not header or empty space)
+ var row = ItemHelpers.FindAncestor<DataGridRow>((DependencyObject)e.OriginalSource);
+ if (row == null)
+ {
+ System.Diagnostics.Debug.WriteLine("[DoubleClick] Not clicked on a row, ignoring");
+ return;
+ }
+ 
+ if (ItemsDataGrid == null)
+ {
+ LogError("Double-click edit: DataGrid is null", new NullReferenceException("ItemsDataGrid is null"));
+ return;
+ }
+ 
+ if (ItemsDataGrid.SelectedItem is ItemRow item)
+ {
+ System.Diagnostics.Debug.WriteLine($"[DoubleClick] Editing item: {item.ID}");
+ EditSelectedItem(item);
+ }
+ else
+ {
+ System.Diagnostics.Debug.WriteLine("[DoubleClick] No item selected");
+ }
+ }
+ catch (Exception ex)
+ {
+ LogError("Double-click edit failed", ex);
+ MessageBox.Show($"Error accessing edit function: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
+
+ // Helper class for finding visual tree ancestors
+ internal static class ItemHelpers
+{
+ public static T? FindAncestor<T>(DependencyObject current) where T : DependencyObject
+ {
+ do
+ {
+ if (current is T ancestor)
+ {
+ return ancestor;
+ }
+ current = VisualTreeHelper.GetParent(current);
+ }
+ while (current != null);
+ return null;
+ }
+}
+
+// Extracted edit logic to reuse
+ private void EditSelectedItem(ItemRow item)
+ {
+ try
+ {
+ if (item == null)
+ {
+ MessageBox.Show("Item is null. Cannot edit.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ return;
+ }
+ 
+ string id = item.ID ?? string.Empty;
+ string imagePath = item.ImagePath ?? string.Empty;
+ 
+ if (string.IsNullOrEmpty(id))
+ {
+ MessageBox.Show("Item ID is missing. Cannot edit this item.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ return;
+ }
+ 
  // Find the row number in Excel
+ _editingRowNumber = -1;
  using (var workbook = new ClosedXML.Excel.XLWorkbook(_excelFilePath))
  {
  var worksheet = workbook.Worksheet("Inventory");
- var rows = worksheet.RowsUsed().Skip(1); // Skip header
- int rowNumber = 2; // Start from row 2 (after header)
- 
+ var rows = worksheet.RowsUsed().Skip(1);
+ int rowNumber = 2;
  foreach (var row in rows)
  {
- if (row.Cell(1).Value.ToString() == id)
+ if (row.Cell(1).GetString() == id)
  {
  _editingRowNumber = rowNumber;
  break;
@@ -541,107 +520,158 @@ namespace ItemManager
  rowNumber++;
  }
  }
+ 
+ if (_editingRowNumber == -1)
+ {
+ MessageBox.Show($"Could not find item with ID {id} in Excel file.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ return;
+ }
 
- // Switch to Submit tab
+ // Switch to Submit New Item tab
  var tabControl = this.FindName("ViewTab") as TabItem;
  if (tabControl?.Parent is TabControl tc)
  {
- tc.SelectedIndex = 0; // Switch to Submit tab
+ tc.SelectedIndex = 0;
  }
 
- // Enter edit mode
+ // Set edit mode
  _isEditMode = true;
  _editingItemId = id;
 
- // Populate form fields
- CmbCategory.Text = category;
- TxtName.Text = name;
- TxtCompany.Text = company;
- TxtLocation.Text = location;
- TxtDescription.Text = description;
- TxtValue.Text = value;
+ // Load item data into form controls
+ CmbCategory.Text = item.Category ?? string.Empty;
+ TxtName.Text = item.Name ?? string.Empty;
+ TxtCompany.Text = item.Company ?? string.Empty;
+ TxtLocation.Text = item.Location ?? string.Empty;
+ TxtDescription.Text = item.Description ?? string.Empty;
+ TxtValue.Text = item.Value ?? string.Empty;
 
- // Load image
- if (File.Exists(imagePath))
+ // Load image if it exists
+ if (!string.IsNullOrEmpty(imagePath) && File.Exists(imagePath))
+ {
+ try
  {
  BitmapImage bitmap = new BitmapImage();
  bitmap.BeginInit();
  bitmap.CacheOption = BitmapCacheOption.OnLoad;
- bitmap.UriSource = new Uri(imagePath);
+ bitmap.UriSource = new Uri(imagePath, UriKind.Absolute);
  bitmap.EndInit();
  ImgPreview.Source = bitmap;
  _originalImage = bitmap;
  _selectedImagePath = imagePath;
+ 
+ // Size Canvas and Image to fit properly (like in BtnChooseFile_Click)
+ Dispatcher.BeginInvoke(new Action(() =>
+ {
+     if (bitmap.PixelWidth > 0 && bitmap.PixelHeight > 0)
+     {
+         double maxWidth = 800;
+         double maxHeight = 550;
+         double scale = Math.Min(maxWidth / bitmap.PixelWidth, maxHeight / bitmap.PixelHeight);
+         
+         double displayWidth = bitmap.PixelWidth * scale;
+         double displayHeight = bitmap.PixelHeight * scale;
+         
+         ImageCanvas.Width = displayWidth;
+         ImageCanvas.Height = displayHeight;
+         ImgPreview.Width = displayWidth;
+         ImgPreview.Height = displayHeight;
+         
+         System.Diagnostics.Debug.WriteLine($"[Edit] Image loaded: {bitmap.PixelWidth}x{bitmap.PixelHeight}, Display: {displayWidth:F0}x{displayHeight:F0}");
+     }
+ }), System.Windows.Threading.DispatcherPriority.Loaded);
+ }
+ catch (Exception imgEx)
+ {
+ LogError($"Failed to load image for editing: {imagePath}", imgEx);
+ // Continue without image - not critical
+ }
  }
 
  // Update UI for edit mode
  BtnSubmit.Content = "Update Item";
  BtnCancelEdit.Visibility = Visibility.Visible;
  BtnCropImage.Visibility = Visibility.Visible;
+ BtnCropImage.IsEnabled = false;  // Disabled until selection is made
+ BtnResetCrop.Visibility = Visibility.Collapsed;
+ 
+ if (BtnClearSelection != null)
+ {
+     BtnClearSelection.Visibility = Visibility.Collapsed;
+ }
+ 
+ // Note: Don't auto-enter crop mode - image might already be cropped
+ // User can enable crop mode manually if they want to crop
 
  MessageBox.Show("Item loaded for editing. Make your changes and click 'Update Item'.", "Edit Mode", MessageBoxButton.OK, MessageBoxImage.Information);
  }
  catch (Exception ex)
  {
- MessageBox.Show($"Error loading item for edit: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
- }
+ LogError("Failed to load item for editing", ex);
+ MessageBox.Show($"Error loading item for edit: {ex.Message}\n\nDetails have been logged.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
  }
  }
 
- /// <summary>
- /// Handles the Delete Item button click
- /// </summary>
+ // Delete button click handler
  private void BtnDeleteItem_Click(object sender, RoutedEventArgs e)
  {
- if (ItemsDataGrid.SelectedItem is System.Data.DataRowView rowView)
+ try
  {
- string name = rowView["Name"]?.ToString() ?? "this item";
- string id = rowView["ID"]?.ToString() ?? "";
- string imagePath = rowView["ImagePath"]?.ToString() ?? "";
+ // Prevent deletion during load
+ if (_isLoadingItems)
+ {
+ MessageBox.Show("Please wait for items to finish loading before deleting.", "Loading", MessageBoxButton.OK, MessageBoxImage.Information);
+ return;
+ }
+ 
+ if (ItemsDataGrid == null)
+ {
+ LogError("Button delete: DataGrid is null", new NullReferenceException("ItemsDataGrid is null"));
+ return;
+ }
+ 
+ if (ItemsDataGrid.SelectedItem is ItemRow item)
+ {
+ DeleteSelectedItem(item);
+ }
+ else
+ {
+ MessageBox.Show("Please select an item to delete.", "No Selection", MessageBoxButton.OK, MessageBoxImage.Information);
+ }
+ }
+ catch (Exception ex)
+ {
+ LogError("Button delete click failed", ex);
+ MessageBox.Show($"Error accessing delete function: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
 
- var result = MessageBox.Show(
- $"Are you sure you want to delete '{name}' (ID: {id})?\n\nThis will permanently delete the item and its image file.",
- "Confirm Delete",
- MessageBoxButton.YesNo,
- MessageBoxImage.Warning);
+ // Extracted delete logic to reuse
+ private void DeleteSelectedItem(ItemRow item)
+ {
+ string name = string.IsNullOrEmpty(item.Name) ? "this item" : item.Name;
+ string id = item.ID ?? string.Empty;
+ string imagePath = item.ImagePath ?? string.Empty;
 
+ var result = MessageBox.Show($"Are you sure you want to delete '{name}' (ID: {id})?\n\nThis will permanently delete the item and its image file.", "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning);
  if (result == MessageBoxResult.Yes)
  {
  try
  {
- // Delete from Excel
  using (var workbook = new ClosedXML.Excel.XLWorkbook(_excelFilePath))
  {
  var worksheet = workbook.Worksheet("Inventory");
- var rows = worksheet.RowsUsed().Skip(1); // Skip header
- int rowNumber = 2;
-
+ var rows = worksheet.RowsUsed().Skip(1);
  foreach (var row in rows)
  {
- if (row.Cell(1).Value.ToString() == id)
- {
- row.Delete();
- break;
+ if (row.Cell(1).GetString() == id) { row.Delete(); break; }
  }
- rowNumber++;
- }
-
  workbook.Save();
  }
 
- // Delete image file
- if (File.Exists(imagePath))
- {
- File.Delete(imagePath);
- }
-
- MessageBox.Show("Item deleted successfully.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
- 
- // Refresh the grid
+ if (!string.IsNullOrEmpty(imagePath) && File.Exists(imagePath)) { try { File.Delete(imagePath); } catch { } }
  LoadItemsToGrid();
- 
- // Hide preview panel
- PreviewPanel.Visibility = Visibility.Collapsed;
+ MessageBox.Show("Item deleted successfully.", "Deleted", MessageBoxButton.OK, MessageBoxImage.Information);
  }
  catch (Exception ex)
  {
@@ -649,332 +679,422 @@ namespace ItemManager
  }
  }
  }
- }
 
- /// <summary>
- /// Handles the Cancel Edit button click
- /// </summary>
  private void BtnCancelEdit_Click(object sender, RoutedEventArgs e)
  {
- var result = MessageBox.Show(
- "Are you sure you want to cancel editing? Any unsaved changes will be lost.",
- "Cancel Edit",
- MessageBoxButton.YesNo,
- MessageBoxImage.Question);
-
- if (result == MessageBoxResult.Yes)
- {
- ResetForm();
- }
+ var result = MessageBox.Show("Are you sure you want to cancel editing? Any unsaved changes will be lost.", "Cancel Edit", MessageBoxButton.YesNo, MessageBoxImage.Question);
+ if (result == MessageBoxResult.Yes) ResetForm();
  }
 
- /// <summary>
- /// Filters the ItemsDataGrid using a DataView.RowFilter expression based on
- /// the search text. Matches against ID, Category, Name, Company, Location, and Description columns.
- /// </summary>
  private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
  {
- if (ItemsDataGrid.ItemsSource is System.Data.DataView dataView)
+ var filter = TxtSearch.Text?.Trim();
+ if (string.IsNullOrWhiteSpace(filter)) { ItemsDataGrid.ItemsSource = ItemsCollection; return; }
+ var filtered = ItemsCollection.Where(it => (it.ID + it.Category + it.Name + it.Company + it.Location + it.Description).IndexOf(filter, StringComparison.CurrentCultureIgnoreCase) >=0).ToList();
+ ItemsDataGrid.ItemsSource = filtered;
+ }
+
+ private void ViewTab_GotFocus(object sender, RoutedEventArgs e)
  {
- string filter = TxtSearch.Text;
- if (string.IsNullOrWhiteSpace(filter))
+ // Only load if collection is empty or if we're not currently loading
+ if (ItemsCollection.Count == 0 && !_isLoadingItems)
  {
- dataView.RowFilter = string.Empty;
+ System.Diagnostics.Debug.WriteLine("[ViewTab] Loading items because collection is empty");
+ LoadItemsToGrid();
  }
  else
  {
- // Creates a filter query
- dataView.RowFilter = $"ID LIKE '%{filter}%' OR Category LIKE '%{filter}%' OR Name LIKE '%{filter}%' OR Company LIKE '%{filter}%' OR Location LIKE '%{filter}%' OR Description LIKE '%{filter}%'";
-
- }
+ System.Diagnostics.Debug.WriteLine($"[ViewTab] Skipping load - Collection has {ItemsCollection.Count} items, IsLoading: {_isLoadingItems}");
  }
  }
 
- /// <summary>
- /// When the View tab receives focus, reload the
- /// the most recent inventory rows are displayed (for example after submitting
- /// a new item).
- /// </summary>
- private void ViewTab_GotFocus(object sender, RoutedEventArgs e)
- {
- LoadItemsToGrid();
- }
-
- /// <summary>
- /// Handles selection change in the DataGrid to show large preview of selected item
- /// </summary>
  private void ItemsDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
  {
- if (ItemsDataGrid.SelectedItem is System.Data.DataRowView rowView)
+ if (ItemsDataGrid.SelectedItem is ItemRow item)
  {
  try
  {
- string imagePath = rowView["ImagePath"]?.ToString() ?? "";
- 
- if (File.Exists(imagePath))
+ string imagePath = item.ImagePath ?? string.Empty;
+ if (!string.IsNullOrEmpty(imagePath) && File.Exists(imagePath))
  {
- // Load and display the image
  BitmapImage bitmap = new BitmapImage();
  bitmap.BeginInit();
  bitmap.CacheOption = BitmapCacheOption.OnLoad;
  bitmap.UriSource = new Uri(imagePath);
  bitmap.EndInit();
  PreviewImage.Source = bitmap;
-
- // Build details text
- string id = rowView["ID"]?.ToString() ?? "";
- string category = rowView["Category"]?.ToString() ?? "";
- string name = rowView["Name"]?.ToString() ?? "";
- string company = rowView["Company"]?.ToString() ?? "";
- string location = rowView["Location"]?.ToString() ?? "";
- string description = rowView["Description"]?.ToString() ?? "";
- string value = rowView["Value"]?.ToString() ?? "";
-
- PreviewDetails.Text = $"ID: {id}\n" +
- $"Category: {category}\n" +
- $"Name: {name}\n" +
- $"Company: {company}\n" +
- $"Location: {location}\n" +
- $"Description: {description}\n" +
- $"Value: ${value}\n" +
- $"Path: {imagePath}";
-
+ PreviewDetails.Text = $"ID: {item.ID}\nCategory: {item.Category}\nName: {item.Name}\nCompany: {item.Company}\nLocation: {item.Location}\nDescription: {item.Description}\nValue: ${item.Value}\nPath: {imagePath}";
  PreviewPanel.Visibility = Visibility.Visible;
  }
- else
- {
- PreviewImage.Source = null;
- PreviewDetails.Text = "Image file not found.";
- PreviewPanel.Visibility = Visibility.Visible;
+ else { PreviewImage.Source = null; PreviewDetails.Text = "Image file not found."; PreviewPanel.Visibility = Visibility.Visible; }
  }
+ catch (Exception ex) { PreviewImage.Source = null; PreviewDetails.Text = $"Error loading image: {ex.Message}"; PreviewPanel.Visibility = Visibility.Visible; }
  }
- catch (Exception ex)
- {
- PreviewImage.Source = null;
- PreviewDetails.Text = $"Error loading image: {ex.Message}";
- PreviewPanel.Visibility = Visibility.Visible;
- }
- }
- else
- {
- PreviewPanel.Visibility = Visibility.Collapsed;
- }
+ else PreviewPanel.Visibility = Visibility.Collapsed;
  }
 
- /// <summary>
- /// Window closing handler used to make sure webcam resources are released.
- /// </summary>
- private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
- {
- StopWebcam();
- }
-
- /// <summary>
- /// Removes invalid filesystem characters from a potential category name so
- /// it can safely be used as a directory name on disk. Uses Path.GetInvalidFileNameChars().
- /// </summary>
- private string SanitizeFileName(string name)
- {
- return Path.GetInvalidFileNameChars().Aggregate(name, (current, c) => current.Replace(c.ToString(), string.Empty));
- }
-
- // ===== IMAGE CROPPING FUNCTIONALITY =====
-
- /// <summary>
- /// Mouse down handler to start drawing crop rectangle
- /// </summary>
  private void ImgPreview_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
  {
- if (ImgPreview.Source == null || BtnCropImage.Visibility != Visibility.Visible) return;
-
- _isCropping = true;
- _cropStartPoint = e.GetPosition(ImageCanvas);
- Canvas.SetLeft(CropRectangle, _cropStartPoint.X);
- Canvas.SetTop(CropRectangle, _cropStartPoint.Y);
- CropRectangle.Width =0;
- CropRectangle.Height =0;
+ // Check if crop mode is active (not just if crop button is visible)
+ if (ImgPreview.Source == null || !_isCropModeActive) return;
  
+ // If there's already a selection, clear it automatically to allow redrawing
+ if (_cropRect.Width > 0 || _cropRect.Height > 0 || CropRectangle.Visibility == Visibility.Visible)
+ {
+     _cropRect = Rect.Empty;
+     
+     // Hide Clear Selection button if it was showing
+     if (BtnClearSelection != null)
+     {
+         BtnClearSelection.Visibility = Visibility.Collapsed;
+     }
+     
+     System.Diagnostics.Debug.WriteLine("[Crop] Previous selection cleared, starting new selection");
+ }
+ 
+ _isCropping = true; 
+ _cropStartPoint = e.GetPosition(ImageCanvas);
+ Canvas.SetLeft(CropRectangle, _cropStartPoint.X); 
+ Canvas.SetTop(CropRectangle, _cropStartPoint.Y); 
+ CropRectangle.Width = 0; 
+ CropRectangle.Height = 0;
+ CropRectangle.Visibility = Visibility.Visible;
  ImgPreview.CaptureMouse();
-
- var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
- if (status != null) status.Text = LocalizedStrings.CropHintStart;
-
- // Use EnterCropMode instead of ActivateCropMode
+ StatusHint.Text = LocalizedStrings.CropHintStart;
+ 
+ // Disable Crop button while drawing
+ BtnCropImage.IsEnabled = false;
+ 
  EnterCropMode();
  }
 
- /// <summary>
- /// Mouse move handler to draw crop rectangle
- /// </summary>
  private void ImgPreview_MouseMove(object sender, MouseEventArgs e)
  {
  if (!_isCropping) return;
-
  Point currentPoint = e.GetPosition(ImageCanvas);
- 
- double x = Math.Min(_cropStartPoint.X, currentPoint.X);
+ double x = Math.Min(_cropStartPoint.X, currentPoint.X); 
  double y = Math.Min(_cropStartPoint.Y, currentPoint.Y);
- double width = Math.Abs(currentPoint.X - _cropStartPoint.X);
+ double width = Math.Abs(currentPoint.X - _cropStartPoint.X); 
  double height = Math.Abs(currentPoint.Y - _cropStartPoint.Y);
-
- Canvas.SetLeft(CropRectangle, x);
- Canvas.SetTop(CropRectangle, y);
- CropRectangle.Width = width;
+ Canvas.SetLeft(CropRectangle, x); 
+ Canvas.SetTop(CropRectangle, y); 
+ CropRectangle.Width = width; 
  CropRectangle.Height = height;
-
- // Update dragging hint
- var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
- if (status != null) status.Text = LocalizedStrings.CropHintDragging;
+ StatusHint.Text = LocalizedStrings.CropHintDragging;
  }
 
- /// <summary>
- /// Mouse up handler to finish drawing crop rectangle
- /// </summary>
  private void ImgPreview_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
  {
- if (!_isCropping) return;
-
- _isCropping = false;
- ImgPreview.ReleaseMouseCapture();
-
- _cropRect = new Rect(
- Canvas.GetLeft(CropRectangle),
- Canvas.GetTop(CropRectangle),
- CropRectangle.Width,
- CropRectangle.Height);
-
- var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
- if (status != null) status.Text = LocalizedStrings.CropHintReady;
+ if (!_isCropping) return; 
+ 
+ _isCropping = false; 
+ ImgPreview.ReleaseMouseCapture(); 
+ 
+ _cropRect = new Rect(Canvas.GetLeft(CropRectangle), Canvas.GetTop(CropRectangle), CropRectangle.Width, CropRectangle.Height);
+ 
+ // Show Clear Selection button and enable Crop button if crop area is valid
+ if (_cropRect.Width > 5 && _cropRect.Height > 5)
+ {
+     BtnCropImage.IsEnabled = true;
+     
+     if (BtnClearSelection != null)
+     {
+         BtnClearSelection.Visibility = Visibility.Visible;
+     }
+     
+     StatusHint.Text = "Selection ready. Click 'Crop' to apply, or 'Clear Selection' to redraw.";
+     
+     System.Diagnostics.Debug.WriteLine($"[Crop] Selection made: {_cropRect.Width:F0}x{_cropRect.Height:F0}, Clear button visibility: {BtnClearSelection?.Visibility}");
+ }
+ else
+ {
+     // Selection too small, disable crop and clear the rectangle
+     BtnCropImage.IsEnabled = false;
+     CropRectangle.Visibility = Visibility.Collapsed;
+     _cropRect = Rect.Empty;
+     StatusHint.Text = "Selection too small. Draw a larger crop area.";
+ }
  }
 
- /// <summary>
- /// Crops the image based on the drawn rectangle
- /// </summary>
  private void BtnCropImage_Click(object sender, RoutedEventArgs e)
  {
- if (ImgPreview.Source == null || _cropRect.Width ==0 || _cropRect.Height ==0)
- {
- MessageBox.Show("Please draw a crop area first by clicking and dragging on the image.", "No Crop Area", MessageBoxButton.OK, MessageBoxImage.Information);
- return;
+     if (ImgPreview.Source == null || _cropRect.Width == 0 || _cropRect.Height == 0)
+     {
+         MessageBox.Show(
+             "Please draw a crop area first by clicking and dragging on the image.",
+             "No Crop Area",
+             MessageBoxButton.OK,
+             MessageBoxImage.Information);
+         return;
+     }
+
+     BitmapSource source = ImgPreview.Source as BitmapSource ?? _originalImage;
+     if (source == null) return;
+
+     // Calculate scale factors between display and actual image
+     double scaleX = source.PixelWidth / ImgPreview.ActualWidth;
+     double scaleY = source.PixelHeight / ImgPreview.ActualHeight;
+
+     // Convert crop rectangle from canvas coordinates to image coordinates
+     Int32Rect cropArea = new Int32Rect(
+         (int)(_cropRect.X * scaleX),
+         (int)(_cropRect.Y * scaleY),
+         (int)(_cropRect.Width * scaleX),
+         (int)(_cropRect.Height * scaleY));
+
+     // Ensure crop area is within image bounds
+     cropArea.X = Math.Max(0, Math.Min(cropArea.X, source.PixelWidth - 1));
+     cropArea.Y = Math.Max(0, Math.Min(cropArea.Y, source.PixelHeight - 1));
+     cropArea.Width = Math.Min(cropArea.Width, source.PixelWidth - cropArea.X);
+     cropArea.Height = Math.Min(cropArea.Height, source.PixelHeight - cropArea.Y);
+
+     if (cropArea.Width <= 0 || cropArea.Height <= 0)
+     {
+         MessageBox.Show("Invalid crop area.", "Crop Error", MessageBoxButton.OK, MessageBoxImage.Error);
+         return;
+     }
+
+     // Perform the crop
+     var cropped = new CroppedBitmap(source, cropArea);
+     ImgPreview.Source = cropped;
+     
+     // Update frozen image if from file
+     if (_selectedImagePath != null)
+     {
+         _frozenImage = cropped;
+     }
+
+     // Update UI state
+     CropRectangle.Visibility = Visibility.Collapsed;
+     BtnCropImage.Visibility = Visibility.Collapsed;
+     BtnClearSelection.Visibility = Visibility.Collapsed;
+     BtnResetCrop.Visibility = Visibility.Visible;
+     StatusHint.Text = "Image cropped. Click 'Reset Crop' to restore original.";
+     
+     ExitCropMode();
+     
+     System.Diagnostics.Debug.WriteLine($"[Crop] Image cropped to {cropArea.Width}x{cropArea.Height}");
  }
 
- BitmapSource source = ImgPreview.Source as BitmapSource;
- if (source == null) return;
-
- // Calculate scaling factor between displayed image and actual image
- double scaleX = source.PixelWidth / ImgPreview.ActualWidth;
- double scaleY = source.PixelHeight / ImgPreview.ActualHeight;
-
- // Convert canvas coordinates to image coordinates
- Int32Rect cropArea = new Int32Rect(
- (int)(_cropRect.X * scaleX),
- (int)(_cropRect.Y * scaleY),
- (int)(_cropRect.Width * scaleX),
- (int)(_cropRect.Height * scaleY));
-
- // Validate crop area
- cropArea.X = Math.Max(0, Math.Min(cropArea.X, source.PixelWidth - 1));
- cropArea.Y = Math.Max(0, Math.Min(cropArea.Y, source.PixelHeight - 1));
- cropArea.Width = Math.Min(cropArea.Width, source.PixelWidth - cropArea.X);
- cropArea.Height = Math.Min(cropArea.Height, source.PixelHeight - cropArea.Y);
-
- if (cropArea.Width <= 0 || cropArea.Height <= 0)
- {
- MessageBox.Show("Invalid crop area.", "Crop Error", MessageBoxButton.OK, MessageBoxImage.Error);
- return;
- }
-
- // Perform the crop
- CroppedBitmap croppedBitmap = new CroppedBitmap(source, cropArea);
- 
- // Update the preview
- ImgPreview.Source = croppedBitmap;
- 
- // If this is from a file, update the frozen image
- if (_selectedImagePath != null)
- {
- _frozenImage = croppedBitmap;
- }
-
- // Hide crop rectangle and show reset button
- CropRectangle.Visibility = Visibility.Collapsed;
- BtnResetCrop.Visibility = Visibility.Visible;
- BtnCropImage.Visibility = Visibility.Collapsed;
-
- // clear status
- var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
- if (status != null) status.Text = string.Empty;
- // Use ExitCropMode instead of DeactivateCropMode
- ExitCropMode();
- }
-
- /// <summary>
- /// Resets the image to original (un-cropped) state
- /// </summary>
  private void BtnResetCrop_Click(object sender, RoutedEventArgs e)
  {
- if (_originalImage != null)
+     if (_originalImage != null)
+     {
+         ImgPreview.Source = _originalImage;
+         _frozenImage = _originalImage;
+     }
+     
+     // Reset crop state
+     CropRectangle.Visibility = Visibility.Collapsed;
+     BtnCropImage.Visibility = Visibility.Visible;
+     BtnCropImage.IsEnabled = false;  // Disabled until new selection
+     BtnResetCrop.Visibility = Visibility.Collapsed;
+     
+     if (BtnClearSelection != null)
+     {
+         BtnClearSelection.Visibility = Visibility.Collapsed;
+     }
+     
+     _cropRect = Rect.Empty;
+     
+     // Re-enter crop mode so user can draw new selection
+     EnterCropMode();
+     
+     StatusHint.Text = "Original image restored. Click and drag to draw a crop area.";
+     
+     System.Diagnostics.Debug.WriteLine("[Crop] Reset to original image, Crop mode active");
+ }
+
+ private void BtnClearSelection_Click(object sender, RoutedEventArgs e)
  {
- ImgPreview.Source = _originalImage;
- _frozenImage = _originalImage;
+     // Clear the crop selection rectangle
+     CropRectangle.Visibility = Visibility.Collapsed;
+     _cropRect = Rect.Empty;
+     
+     if (BtnClearSelection != null)
+     {
+         BtnClearSelection.Visibility = Visibility.Collapsed;
+     }
+     
+     // Disable Crop button until new selection is made
+     BtnCropImage.IsEnabled = false;
+     
+     // Keep crop mode active so user can draw again immediately
+     if (!_isCropModeActive)
+     {
+         EnterCropMode();
+     }
+     
+     StatusHint.Text = "Selection cleared. Click and drag on the image to draw a new crop area.";
+     
+     System.Diagnostics.Debug.WriteLine("[Crop] Selection cleared, ready to draw new selection");
  }
 
- CropRectangle.Visibility = Visibility.Collapsed;
- BtnCropImage.Visibility = Visibility.Visible;
- BtnResetCrop.Visibility = Visibility.Collapsed;
- _cropRect = Rect.Empty;
-
- var status = this.FindName("StatusHint") as System.Windows.Controls.TextBlock;
- if (status != null) status.Text = string.Empty;
- // Use ExitCropMode instead of DeactivateCropMode
- ExitCropMode();
- }
- 
- /// <summary>
- /// Handles the Scan Name button click event.
- /// Performs OCR on the current image to extract potential product name.
- /// Provides option to download tessdata automatically if missing.
- /// </summary>
  private async void BtnScanName_Click(object sender, RoutedEventArgs e)
  {
  try
  {
- // Check if there's an image to scan
- if (ImgPreview.Source == null)
+ // Check if we have an image to scan
+ if (ImgPreview.Source == null && _originalImage == null)
  {
  MessageBox.Show(
- "Please capture or select an image first before scanning for a name.",
- "No Image",
+ "Please load an image first before scanning.\n\n" +
+ "You can:\n" +
+ "• Start the webcam and take a picture\n" +
+ "• Choose an image file from your computer",
+ "No Image Available",
  MessageBoxButton.OK,
  MessageBoxImage.Information);
  return;
  }
 
- // Ensure tessdata present
- if (!OcrHelper.IsOcrAvailable())
+ // Check if OCR is available
+ bool ocrAvailable = OcrHelper.IsOcrAvailable();
+ 
+ // If crop mode is not active and no area selected, offer smart detection
+ if (!_isCropModeActive && _cropRect.Width == 0)
  {
- var dlg = MessageBox.Show(
- "OCR (text recognition) requires the Tesseract 'eng.traineddata' file.\n\n" +
- $"It should be placed in: {OcrHelper.GetTessDataPath()}\n\n" +
- "Would you like the app to download it for you now?",
- "Tesseract Data Required",
- MessageBoxButton.YesNo,
- MessageBoxImage.Question);
+     string detectionMessage = "🎯 SCAN OPTIONS\n\n";
+     
+     if (ocrAvailable)
+     {
+         detectionMessage += "Would you like to automatically detect text areas?\n\n";
+         detectionMessage += "• Click YES for automatic text detection (recommended)\n";
+         detectionMessage += "  → App will find text and show a selection box\n";
+         detectionMessage += "  → You can resize the box if needed\n";
+         detectionMessage += "  → Then scan the selected area\n\n";
+     }
+     else
+     {
+         detectionMessage += "OCR is not available (missing language data).\n";
+         detectionMessage += "You can still manually select areas:\n\n";
+     }
+     
+     detectionMessage += "• Click NO to manually select the scan area\n";
+     detectionMessage += "  → Draw a box around the text\n";
+     detectionMessage += "  → Then click 'Scan Selected Area'\n\n";
+     detectionMessage += "• Click CANCEL to scan the entire image\n\n";
+     
+     if (!ocrAvailable)
+     {
+         detectionMessage += "💡 Note: Without OCR, text won't be automatically recognized,\n";
+         detectionMessage += "   but you can still select and review areas visually.";
+     }
+ 
+ var result = MessageBox.Show(
+     detectionMessage,
+     "Scan Options",
+     MessageBoxButton.YesNoCancel,
+     MessageBoxImage.Question);
 
- if (dlg == MessageBoxResult.Yes)
+ if (result == MessageBoxResult.Yes && ocrAvailable)
  {
+ // Perform automatic text detection
+ await AutoDetectTextArea();
+ return;
+ }
+ else if (result == MessageBoxResult.No)
+ {
+ // Manual selection mode
+ EnterCropMode();
+ 
+ StatusHint.Text = "🔍 Draw a box around the area you want to scan, then click 'Scan' again.";
+ BtnScanName.Content = "🔍 Scan Selected Area";
+ BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
+ 
+ MessageBox.Show(
+ "Manual Selection Mode\n\n" +
+ "📍 How to select scan area:\n" +
+ "1. Click and drag on the image to draw a selection box\n" +
+ "2. Position the box around the area you want to scan\n" +
+ "3. Release mouse button to confirm selection\n" +
+ "4. Click '🔍 Scan Selected Area' button to scan\n\n" +
+ (ocrAvailable ? "OCR will extract text from the selected area.\n\n" : "") +
+ "Press ESC to cancel selection",
+ "Manual Selection",
+ MessageBoxButton.OK,
+ MessageBoxImage.Information);
+ 
+ return;
+ }
+ // If CANCEL, continue with full image scan below
+ }
+ 
+ // If in crop mode but no area selected yet, remind user
+ if (_isCropModeActive && _cropRect.Width == 0)
+ {
+ MessageBox.Show(
+ "Please select an area to scan first.\n\n" +
+ "📍 Click and drag on the image to draw a selection box around the area.\n\n" +
+ "Press ESC if you want to cancel and scan the full image instead.",
+ "No Area Selected",
+ MessageBoxButton.OK,
+ MessageBoxImage.Information);
+ return;
+ }
+
+ // If OCR is not available, inform user but allow them to see the image
+ if (!ocrAvailable)
+ {
+     var response = MessageBox.Show(
+         "OCR text recognition is not available.\n\n" +
+         "The Tesseract 'eng.traineddata' file is missing from:\n" +
+         $"{OcrHelper.GetTessDataPath()}\n\n" +
+         "Without OCR, text cannot be automatically recognized.\n" +
+         "However, you can:\n" +
+         "• View the selected image area\n" +
+         "• Manually type the text you see\n" +
+         "• Continue with your workflow\n\n" +
+         "Would you like to continue without OCR?",
+         "OCR Not Available",
+         MessageBoxButton.YesNo,
+         MessageBoxImage.Information);
+     
+     if (response == MessageBoxResult.No)
+     {
+         return;
+     }
+     
+     // Show the selected area but don't try to run OCR
+     string infoMessage = "Selected area is ready for review.\n\n";
+     if (_cropRect.Width > 0)
+     {
+         infoMessage += $"Selection: {_cropRect.Width:F0} x {_cropRect.Height:F0} pixels\n\n";
+     }
+     infoMessage += "Please manually enter the text you see in the Name field.";
+     
+     MessageBox.Show(infoMessage, "Ready for Manual Entry", MessageBoxButton.OK, MessageBoxImage.Information);
+     
+     // Focus the name textbox for manual entry
+     TxtName.Focus();
+     return;
+ }
+ 
+ // Perform the actual OCR scan
+ await PerformOcrScanAsync();
+ }
+ catch (Exception ex)
+ {
+ LogError("OCR scan failed", ex);
+ MessageBox.Show(
+ $"An error occurred while scanning the image:\n\n{ex.Message}",
+ "Scan Error",
+ MessageBoxButton.OK,
+ MessageBoxImage.Error);
+ }
+ }
+
+ // Automatically detects text areas in the image and shows a selection box
+ private async Task AutoDetectTextArea()
+ {
+ Window? progressWindow = null;
  try
  {
- Directory.CreateDirectory(OcrHelper.GetTessDataPath());
- string url = "https://github.com/tesseract-ocr/tessdata/raw/main/eng.traineddata";
- string dest = Path.Combine(OcrHelper.GetTessDataPath(), "eng.traineddata");
-
- // Show download progress window
- var downloadWindow = new Window
+ progressWindow = new Window
  {
- Title = "Downloading language data...",
- Width =420,
- Height =140,
+ Title = "Detecting Text...",
+ Width = 360,
+ Height = 120,
  WindowStartupLocation = WindowStartupLocation.CenterOwner,
  Owner = this,
  ResizeMode = ResizeMode.NoResize,
@@ -983,60 +1103,872 @@ namespace ItemManager
  Margin = new Thickness(12),
  Children =
  {
- new TextBlock { Text = "Downloading eng.traineddata...", Margin = new Thickness(0,0,0,8) },
- new ProgressBar { IsIndeterminate = true, Height =18 }
+ new TextBlock 
+ { 
+ Text = "🔍 Analyzing image for text regions...", 
+ Margin = new Thickness(0,0,0,8),
+ TextWrapping = TextWrapping.Wrap
+ },
+ new ProgressBar { IsIndeterminate = true, Height = 18 }
  }
  }
  };
- downloadWindow.Show();
 
- using (var http = new HttpClient())
+ progressWindow.Show();
+
+ // Perform text detection in background
+ var detectedRect = await Task.Run(() =>
  {
- using (var resp = await http.GetAsync(url))
+ try
  {
- resp.EnsureSuccessStatusCode();
- using (var fs = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None))
- {
- await resp.Content.CopyToAsync(fs);
- }
- }
- }
- downloadWindow.Close();
- MessageBox.Show("Download complete. You can scan now.", "Download Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+ BitmapSource? bitmapSource = ImgPreview.Source as BitmapSource ?? _originalImage as BitmapSource;
+ if (bitmapSource == null) return Rect.Empty;
+
+ // Use simple contrast-based text detection
+ return DetectTextBoundingBox(bitmapSource);
  }
  catch (Exception ex)
  {
- MessageBox.Show($"Download failed: {ex.Message}", "Download Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+ System.Diagnostics.Debug.WriteLine($"[AutoDetect] Error: {ex.Message}");
+ return Rect.Empty;
+ }
+ });
+
+ progressWindow?.Close();
+ progressWindow = null;
+
+ if (detectedRect.IsEmpty || detectedRect.Width < 10 || detectedRect.Height < 10)
+ {
+ var fallbackResult = MessageBox.Show(
+ "❌ Could not automatically detect text area.\n\n" +
+ "The image might be:\n" +
+ "• Too uniform in color\n" +
+ "• Low contrast\n" +
+ "• Text is too small\n\n" +
+ "Would you like to manually select the scan area instead?",
+ "Auto-Detection Failed",
+ MessageBoxButton.YesNo,
+ MessageBoxImage.Warning);
+
+ if (fallbackResult == MessageBoxResult.Yes)
+ {
+ EnterCropMode();
+ StatusHint.Text = "🔍 Draw a box around the text you want to scan, then click 'Scan' again.";
+ BtnScanName.Content = "🔍 Scan Selected Area";
+ BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
+ }
+ 
+ return;
+ }
+
+ // Success! Show the detected area
+ EnterCropMode();
+ 
+ // Set the detected rectangle
+ _cropRect = detectedRect;
+ Canvas.SetLeft(CropRectangle, detectedRect.X);
+ Canvas.SetTop(CropRectangle, detectedRect.Y);
+ CropRectangle.Width = detectedRect.Width;
+ CropRectangle.Height = detectedRect.Height;
+ CropRectangle.Visibility = Visibility.Visible;
+
+ // Change button appearance
+ BtnScanName.Content = "🔍 Scan Detected Area";
+ BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
+ 
+ // Show status message
+ StatusHint.Text = "✅ Text area detected! You can resize the box by dragging corners, then click 'Scan Detected Area' to continue.";
+
+ MessageBox.Show(
+ "✅ Text Area Detected!\n\n" +
+ "A selection box has been placed around the detected text.\n\n" +
+ "📍 What you can do now:\n" +
+ "• If the box looks good → Click '🔍 Scan Detected Area'\n" +
+ "• If the box is too large → Click and drag the image to redraw it\n" +
+ "• If you want to adjust → Drag to redraw the selection\n\n" +
+ "The red dashed box shows what will be scanned.\n\n" +
+ "Press ESC to cancel and scan the full image instead.",
+ "Text Detected",
+ MessageBoxButton.OK,
+ MessageBoxImage.Information);
+ }
+ catch (Exception ex)
+ {
+ LogError("Auto-detect text area failed", ex);
+ MessageBox.Show(
+ $"Error during text detection:\n{ex.Message}\n\n" +
+ "You can try manual selection instead.",
+ "Detection Error",
+ MessageBoxButton.OK,
+ MessageBoxImage.Error);
+ }
+ finally
+ {
+ try { progressWindow?.Close(); } catch { }
+ }
+ }
+
+ // Detects text bounding box using simple contrast analysis
+ private Rect DetectTextBoundingBox(BitmapSource bitmap)
+ {
+ try
+ {
+ int width = bitmap.PixelWidth;
+ int height = bitmap.PixelHeight;
+ int stride = width * 4; // Assuming 32-bit BGRA format
+ byte[] pixels = new byte[height * stride];
+
+ // Copy pixels
+ bitmap.CopyPixels(pixels, stride, 0);
+
+ // Find bounds of high-contrast regions (likely text)
+ int minX = width, minY = height, maxX = 0, maxY = 0;
+ bool foundText = false;
+
+ // Sample every few pixels for performance
+ int step = Math.Max(1, Math.Min(width, height) / 100); // Adaptive sampling
+
+ for (int y = 0; y < height; y += step)
+ {
+ for (int x = 0; x < width; x += step)
+ {
+ int index = y * stride + x * 4;
+ if (index + 2 >= pixels.Length) continue;
+
+ byte b = pixels[index];
+ byte g = pixels[index + 1];
+ byte r = pixels[index + 2];
+
+ // Calculate luminance
+ int luminance = (int)(0.299 * r + 0.587 * g + 0.114 * b);
+
+ // Check surrounding pixels for contrast
+ bool hasContrast = false;
+ for (int dy = -step; dy <= step; dy += step)
+ {
+ for (int dx = -step; dx <= step; dx += step)
+ {
+ int ny = y + dy;
+ int nx = x + dx;
+ if (ny >= 0 && ny < height && nx >= 0 && nx < width)
+ {
+ int nIndex = ny * stride + nx * 4;
+ if (nIndex + 2 < pixels.Length)
+ {
+ byte nb = pixels[nIndex];
+ byte ng = pixels[nIndex + 1];
+ byte nr = pixels[nIndex + 2];
+ int nLuminance = (int)(0.299 * nr + 0.587 * ng + 0.114 * nb);
+
+ // High contrast suggests text edge
+ if (Math.Abs(luminance - nLuminance) > 60)
+ {
+ hasContrast = true;
+ break;
+ }
+ }
+ }
+ }
+ if (hasContrast) break;
+ }
+
+ if (hasContrast)
+ {
+ foundText = true;
+ minX = Math.Min(minX, x);
+ minY = Math.Min(minY, y);
+ maxX = Math.Max(maxX, x);
+ maxY = Math.Max(maxY, y);
+ }
+ }
+ }
+
+ if (!foundText || minX >= maxX || minY >= maxY)
+ {
+ return Rect.Empty;
+ }
+
+ // Add padding around detected region
+ int padding = Math.Max(10, Math.Min(width, height) / 20);
+ minX = Math.Max(0, minX - padding);
+ minY = Math.Max(0, minY - padding);
+ maxX = Math.Min(width, maxX + padding);
+ maxY = Math.Min(height, maxY + padding);
+
+ // Scale to canvas coordinates
+ double scaleX = ImageCanvas.ActualWidth / width;
+ double scaleY = ImageCanvas.ActualHeight / height;
+
+ double canvasX = minX * scaleX;
+ double canvasY = minY * scaleY;
+ double canvasWidth = (maxX - minX) * scaleX;
+ double canvasHeight = (maxY - minY) * scaleY;
+
+ System.Diagnostics.Debug.WriteLine($"[AutoDetect] Found text at: ({canvasX}, {canvasY}) {canvasWidth}x{canvasHeight}");
+
+ return new Rect(canvasX, canvasY, canvasWidth, canvasHeight);
+ }
+ catch (Exception ex)
+ {
+ System.Diagnostics.Debug.WriteLine($"[DetectTextBoundingBox] Error: {ex.Message}");
+ return Rect.Empty;
+ }
+ }
+
+ // Performs the actual OCR scan operation
+ private async Task PerformOcrScanAsync()
+ {
+ Window? progressWindow = null;
+ try
+ {
+ // Initialize OCR helper if needed
+ if (_ocrHelper == null)
+ {
+ _ocrHelper = new OcrHelper();
+ }
+
+ progressWindow = new Window
+ {
+ Title = "Scanning...",
+ Width = 360,
+ Height = 120,
+ WindowStartupLocation = WindowStartupLocation.CenterOwner,
+ Owner = this,
+ ResizeMode = ResizeMode.NoResize,
+ Content = new StackPanel
+ {
+ Margin = new Thickness(12),
+ Children =
+ {
+ new TextBlock
+ {
+ Text = _cropRect.Width > 0 ?
+ "🔍 Scanning selected area for text..." :
+ "🔍 Scanning entire image for text...",
+ Margin = new Thickness(0,0,0,8)
+ },
+ new ProgressBar { IsIndeterminate = true, Height = 18 }
+ }
+ }
+ };
+
+ progressWindow.Show();
+
+ // Perform OCR in background thread
+ var resultText = await Task.Run(() =>
+ {
+ try
+ {
+ BitmapSource? bitmapSource = ImgPreview.Source as BitmapSource ?? _originalImage as BitmapSource;
+ if (bitmapSource == null) return string.Empty;
+
+ BitmapSource scanSource = bitmapSource;
+
+ // If user selected a specific area, crop to that area
+ if (_cropRect.Width > 0)
+ {
+ try
+ {
+ // Scale from canvas coordinates to image coordinates
+ double scaleX = bitmapSource.PixelWidth / ImgPreview.ActualWidth;
+ double scaleY = bitmapSource.PixelHeight / ImgPreview.ActualHeight;
+
+ int sx = Math.Max(0, (int)(_cropRect.X * scaleX));
+ int sy = Math.Max(0, (int)(_cropRect.Y * scaleY));
+ int sw = Math.Max(1, (int)(_cropRect.Width * scaleX));
+ int sh = Math.Max(1, (int)(_cropRect.Height * scaleY));
+
+ // Ensure bounds are within image
+ sx = Math.Min(sx, bitmapSource.PixelWidth - 1);
+ sy = Math.Min(sy, bitmapSource.PixelHeight - 1);
+ if (sx + sw > bitmapSource.PixelWidth) sw = bitmapSource.PixelWidth - sx;
+ if (sy + sh > bitmapSource.PixelHeight) sh = bitmapSource.PixelHeight - sy;
+
+ var croppedBitmap = new CroppedBitmap(bitmapSource, new Int32Rect(sx, sy, sw, sh));
+ scanSource = croppedBitmap;
+
+ System.Diagnostics.Debug.WriteLine($"[OCR] Scanning cropped area: {sx},{sy} {sw}x{sh}");
+ }
+ catch (Exception cropEx)
+ {
+ System.Diagnostics.Debug.WriteLine($"[OCR] Crop failed, using full image: {cropEx.Message}");
+ scanSource = bitmapSource;
  }
  }
  else
  {
- // user chose not to download
- return;
- }
+ System.Diagnostics.Debug.WriteLine("[OCR] Scanning full image");
  }
 
- // Perform the scan (this will show a progress window)
- await TriggerOcrScanAsync();
+ // Perform OCR
+ var rawText = _ocrHelper!.ExtractTextFromImage(scanSource).GetAwaiter().GetResult();
+
+ if (string.IsNullOrWhiteSpace(rawText) || rawText.StartsWith("[ERROR"))
+ {
+ return rawText ?? string.Empty;
+ }
+
+ // Extract product name from OCR text
+ var productName = _ocrHelper!.ExtractProductName(rawText);
+ return productName ?? string.Empty;
  }
  catch (Exception ex)
  {
- LogError("OCR scan failed", ex);
- MessageBox.Show($"An error occurred while scanning the image:\n\n{ex.Message}", "Scan Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ System.Diagnostics.Debug.WriteLine($"[OCR] Error: {ex.Message}");
+ return $"[ERROR: {ex.Message}]";
  }
+ });
+
+ progressWindow?.Close();
+ progressWindow = null;
+
+ // Display results
+ if (string.IsNullOrWhiteSpace(resultText))
+ {
+ MessageBox.Show(
+ "No text was detected in the " +
+ (_cropRect.Width > 0 ? "selected area" : "image") + ".\n\n" +
+ "💡 Tips:\n" +
+ "• Ensure the image is clear and well-lit\n" +
+ "• Try selecting a smaller area with just the text\n" +
+ "• Make sure text is horizontal and readable",
+ "No Text Found",
+ MessageBoxButton.OK,
+ MessageBoxImage.Information);
+ }
+ else if (resultText.StartsWith("[ERROR"))
+ {
+ MessageBox.Show(
+ $"OCR scanning failed:\n{resultText}\n\n" +
+ "Please ensure Tesseract OCR is properly installed with eng.traineddata file.",
+ "OCR Error",
+ MessageBoxButton.OK,
+ MessageBoxImage.Error);
+ }
+ else
+ {
+ // Success! Insert the detected name
+ var scanResult = MessageBox.Show(
+ $"✅ Text detected successfully!\n\n" +
+ $"Found: \"{resultText.Trim()}\"\n\n" +
+ "Would you like to use this as the item name?",
+ "Product Name Found",
+ MessageBoxButton.YesNo,
+ MessageBoxImage.Question);
+
+ if (scanResult == MessageBoxResult.Yes)
+ {
+ TxtName.Text = resultText.Trim();
+
+ // Reset crop mode if active
+ if (_isCropModeActive)
+ {
+ ExitCropMode();
+ BtnScanName.Content = "🔍 Scan";
+ BtnScanName.ClearValue(BackgroundProperty);
+ _cropRect = Rect.Empty;
+ CropRectangle.Visibility = Visibility.Collapsed;
+ }
+
+ // Focus on the Name textbox so user can review/edit
+ TxtName.Focus();
+ TxtName.SelectAll();
+ }
+ }
+ }
+ catch (Exception ex)
+ {
+ LogError("OCR scan execution failed", ex);
+ throw;
+ }
+ finally
+ {
+ try { progressWindow?.Close(); } catch { }
+ }
+ }
+
+ // Helper method to sanitize filename
+ private string SanitizeFileName(string name)
+ {
+ return Path.GetInvalidFileNameChars().Aggregate(name, (current, c) => current.Replace(c.ToString(), string.Empty));
  }
 
  private void BtnEnterCropMode_Click(object sender, RoutedEventArgs e)
  {
- if (_isCropModeActive)
+     // Check if webcam is running without frozen image
+     if (_isWebcamRunning && !_isImageFrozen)
+     {
+         MessageBox.Show(
+             "Cannot enable crop mode on live webcam feed.\n\n" +
+             "Please take a picture first by clicking 'Take Picture',\n" +
+             "then you can crop the captured image.",
+             "Take Picture First",
+             MessageBoxButton.OK,
+             MessageBoxImage.Information);
+         return;
+     }
+     
+     // Check if we have an image to crop
+     if (ImgPreview.Source == null && _originalImage == null)
+     {
+         MessageBox.Show(
+             "Please load an image first before enabling crop mode.\n\n" +
+             "You can:\n" +
+             "• Start the webcam and take a picture\n" +
+             "• Choose an image file from your computer",
+             "No Image Available",
+             MessageBoxButton.OK,
+             MessageBoxImage.Information);
+         return;
+     }
+     
+     if (_isCropModeActive)
+         ExitCropMode();
+     else
+         EnterCropMode();
+}
+
+// Diagnostic helper handlers
+ private void BtnDiagnostic_Click(object sender, RoutedEventArgs e)
  {
- ExitCropMode();
+ try
+ {
+ var diagnostic = new DiagnosticHelper(_excelFilePath, _imagesPath);
+ string report = diagnostic.GenerateDiagnosticReport();
+ 
+ // Show report in a window
+ var reportWindow = new Window
+ {
+ Title = "Image Diagnostic Report",
+ Width = 700,
+ Height = 600,
+ WindowStartupLocation = WindowStartupLocation.CenterOwner,
+ Owner = this,
+ Content = new ScrollViewer
+ {
+ Content = new TextBlock
+ {
+ Text = report,
+ FontFamily = new System.Windows.Media.FontFamily("Consolas, Courier New"),
+ Padding = new Thickness(10),
+ TextWrapping = TextWrapping.NoWrap
+ }
+ }
+ };
+ reportWindow.ShowDialog();
+ }
+ catch (Exception ex)
+ {
+ MessageBox.Show($"Error generating diagnostic report: {ex.Message}", "Diagnostic Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
+
+ private void BtnFixPaths_Click(object sender, RoutedEventArgs e)
+ {
+ try
+ {
+ var confirmResult = MessageBox.Show(
+ "This will automatically update image paths in the Excel file to point to existing image files.\n\n" +
+ "A diagnostic report will run first to show you what will be fixed.\n\n" +
+ "Do you want to continue?",
+ "Fix Image Paths",
+ MessageBoxButton.YesNo,
+ MessageBoxImage.Question);
+
+ if (confirmResult == MessageBoxResult.Yes)
+ {
+ var diagnostic = new DiagnosticHelper(_excelFilePath, _imagesPath);
+ var result = diagnostic.FixImagePaths();
+ 
+ if (result.Success)
+ {
+ MessageBox.Show(result.Message, "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+ LoadItemsToGrid();
  }
  else
  {
- EnterCropMode();
+ MessageBox.Show(result.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
  }
  }
-}
+ }
+ catch (Exception ex)
+ {
+ MessageBox.Show($"Error fixing image paths: {ex.Message}", "Fix Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
 
+ private void BtnEnhancedMigration_Click(object sender, RoutedEventArgs e)
+ {
+ try
+ {
+ var confirmResult = MessageBox.Show(
+ "🔄 SMART MIGRATION\n\n" +
+ "This will:\n" +
+ "  • Convert all IDs to 4-digit format (0001, 0002, etc.)\n" +
+ "  • Scan actual image files on disk\n" +
+ "  • Intelligently match files to Excel entries\n" +
+ "  • Rename all image files to match new IDs\n" +
+ "• Update Excel with correct paths\n\n" +
+ "A complete backup will be created before migration.\n\n" +
+ "This is the BEST option if:\n" +
+ "  • Images exist but paths in Excel are wrong/empty\n" +
+ "  • You restored from backup and nothing matches\n" +
+ "  • Previous migration renamed Excel IDs but not files\n\n" +
+ "Continue with Smart Migration?",
+ "Smart Migration",
+ MessageBoxButton.YesNo,
+ MessageBoxImage.Question);
+
+ if (confirmResult == MessageBoxResult.Yes)
+ {
+ var progressWindow = new Window
+ {
+ Title = "Running Smart Migration...",
+ Width = 400,
+ Height = 150,
+ WindowStartupLocation = WindowStartupLocation.CenterOwner,
+ Owner = this,
+ ResizeMode = ResizeMode.NoResize,
+ Content = new StackPanel
+ {
+ Margin = new Thickness(12),
+ Children =
+ {
+ new TextBlock { Text = "Analyzing and migrating...", Margin = new Thickness(0,0,0,8), FontWeight = FontWeights.Bold },
+ new ProgressBar { IsIndeterminate = true, Height = 20, Margin = new Thickness(0,0,0,8) },
+ new TextBlock { Text = "Please wait. This may take a few moments.", FontSize = 11 }
+ }
+ }
+ };
+
+ progressWindow.Show();
+ System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(
+ System.Windows.Threading.DispatcherPriority.Background,
+ new Action(delegate { }));
+
+ var migrationUtility = new EnhancedMigrationUtility(_excelFilePath, _imagesPath);
+ var result = migrationUtility.PerformEnhancedMigration();
+ progressWindow.Close();
+
+ string resultMessage = result.Message;
+ 
+ if (result.Errors.Count > 0)
+ {
+ resultMessage += "\n\n⚠️ Some issues occurred:\n";
+ foreach (var error in result.Errors.Take(5))
+ {
+ resultMessage += $"  • {error}\n";
+ }
+ 
+ if (result.Errors.Count > 5)
+ {
+ resultMessage += $"  ... and {result.Errors.Count - 5} more errors.";
+ }
+ }
+
+ if (!string.IsNullOrEmpty(result.BackupPath))
+ {
+ resultMessage += $"\n\n💾 Backup saved to:\n{result.BackupPath}";
+ }
+
+ resultMessage += "\n\n🔄 Refreshing inventory...";
+
+ MessageBox.Show(
+ resultMessage,
+ result.Success ? "Migration Complete" : "Migration Issues",
+ MessageBoxButton.OK,
+ result.Success ? MessageBoxImage.Information : MessageBoxImage.Warning);
+
+ LoadItemsToGrid();
+ LoadCategories();
+ }
+ }
+ catch (Exception ex)
+ {
+ LogError("Enhanced migration failed", ex);
+ MessageBox.Show(
+ $"Migration error: {ex.Message}\n\n" +
+ $"Error details have been logged to:\n{_errorLogPath}",
+ "Migration Error",
+ MessageBoxButton.OK,
+ MessageBoxImage.Error);
+ }
+ }
+
+ private void BtnViewRawData_Click(object sender, RoutedEventArgs e)
+ {
+ try
+ {
+ var rawData = new System.Text.StringBuilder();
+ rawData.AppendLine("=== RAW EXCEL DATA ===");
+ rawData.AppendLine($"File: {_excelFilePath}");
+ rawData.AppendLine($"File Exists: {File.Exists(_excelFilePath)}");
+ rawData.AppendLine();
+
+ using (var workbook = new ClosedXML.Excel.XLWorkbook(_excelFilePath))
+ {
+ var worksheet = workbook.Worksheet("Inventory");
+ rawData.AppendLine("=== COLUMN HEADERS ===");
+ var headerRow = worksheet.Row(1);
+ for (int col = 1; col <= 8; col++)
+ {
+ rawData.AppendLine($"Column {col}: {headerRow.Cell(col).GetString()}");
+ }
+
+ rawData.AppendLine();
+ rawData.AppendLine("=== SAMPLE DATA (First 5 rows) ===");
+ 
+ int rowCount = 0;
+ foreach (var row in worksheet.RowsUsed().Skip(1).Take(5))
+ {
+ rowCount++;
+ rawData.AppendLine($"\n--- Row {row.RowNumber()} ---");
+ rawData.AppendLine($"ID: {row.Cell(1).GetString()}");
+ rawData.AppendLine($"Category: {row.Cell(2).GetString()}");
+ rawData.AppendLine($"Name: {row.Cell(3).GetString()}");
+ rawData.AppendLine($"Company: {row.Cell(4).GetString()}");
+ rawData.AppendLine($"Location: {row.Cell(5).GetString()}");
+ rawData.AppendLine($"Description: {row.Cell(6).GetString()}");
+ rawData.AppendLine($"Value: {row.Cell(7).GetString()}");
+ 
+ string imagePath = row.Cell(8).GetString();
+ rawData.AppendLine($"ImagePath: {imagePath}");
+ rawData.AppendLine($"  File Exists: {!string.IsNullOrEmpty(imagePath) && File.Exists(imagePath)}");
+ }
+
+ rawData.AppendLine();
+ rawData.AppendLine($"=== SUMMARY ===");
+ rawData.AppendLine($"Total rows (excluding header): {worksheet.RowsUsed().Count() - 1}");
+ }
+
+ var viewer = new Window
+ {
+ Title = "Raw Excel Data",
+ Width = 700,
+ Height = 600,
+ WindowStartupLocation = WindowStartupLocation.CenterOwner,
+ Owner = this,
+ Content = new ScrollViewer
+ {
+ Content = new TextBox
+ {
+ Text = rawData.ToString(),
+ FontFamily = new System.Windows.Media.FontFamily("Consolas, Courier New"),
+ Padding = new Thickness(10),
+ IsReadOnly = true,
+ TextWrapping = TextWrapping.NoWrap,
+ VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+ HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
+ }
+ }
+ };
+ viewer.ShowDialog();
+ }
+ catch (Exception ex)
+ {
+ MessageBox.Show($"Error reading Excel file: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ }
+ }
+
+ private void BtnBackupData_Click(object sender, RoutedEventArgs e)
+ {
+     try
+     {
+         // Ask user where to save the backup
+         var saveDialog = new Microsoft.Win32.SaveFileDialog
+         {
+             Title = "Save Backup As",
+             Filter = "ZIP Archive (*.zip)|*.zip",
+             FileName = $"ItemManager_Backup_{DateTime.Now:yyyyMMdd_HHmmss}.zip",
+             DefaultExt = ".zip"
+         };
+
+         if (saveDialog.ShowDialog() != true)
+         {
+             return; // User cancelled
+         }
+
+         string backupPath = saveDialog.FileName;
+
+         // Show progress window
+         var progressWindow = new Window
+         {
+             Title = "Creating Backup...",
+             Width = 400,
+             Height = 170,
+             WindowStartupLocation = WindowStartupLocation.CenterOwner,
+             Owner = this,
+             ResizeMode = ResizeMode.NoResize,
+             Content = new StackPanel
+             {
+                 Margin = new Thickness(20),
+                 Children =
+                 {
+                     new TextBlock
+                     {
+                         Text = "Creating backup archive...",
+                         FontSize = 14,
+                         FontWeight = FontWeights.Bold,
+                         TextAlignment = TextAlignment.Center,
+                         Margin = new Thickness(0, 0, 0, 10)
+                     },
+                     new ProgressBar
+                     {
+                         IsIndeterminate = true,
+                         Height = 20,
+                         Margin = new Thickness(0, 0, 0, 10)
+                     },
+                     new TextBlock
+                     {
+                         Text = "• Compressing Inventory.xlsx\n• Compressing Images folder\n• Creating ZIP archive",
+                         FontSize = 11,
+                         TextAlignment = TextAlignment.Left
+                     }
+                 }
+             }
+         };
+
+         progressWindow.Show();
+
+         // Perform backup on background thread
+         System.Threading.Tasks.Task.Run(() =>
+         {
+             try
+             {
+                 // Delete existing backup file if it exists
+                 if (File.Exists(backupPath))
+                 {
+                     File.Delete(backupPath);
+                 }
+
+                 // Create ZIP archive
+                 using (var archive = ZipFile.Open(backupPath, ZipArchiveMode.Create))
+                 {
+                     // Add Inventory.xlsx
+                     if (File.Exists(_excelFilePath))
+                     {
+                         using (var fileStream = File.OpenRead(_excelFilePath))
+                         {
+                             var entry = archive.CreateEntry("Inventory.xlsx", CompressionLevel.Optimal);
+                             using (var entryStream = entry.Open())
+                             {
+                                 fileStream.CopyTo(entryStream);
+                             }
+                         }
+                     }
+
+                     // Add all images
+                     if (Directory.Exists(_imagesPath))
+                     {
+                         AddDirectoryToZip(archive, _imagesPath, "Images");
+                     }
+
+                     // Add a readme file
+                     var readmeEntry = archive.CreateEntry("README.txt", CompressionLevel.Optimal);
+                     using (var writer = new StreamWriter(readmeEntry.Open()))
+                     {
+                         writer.WriteLine("ItemManager Backup");
+                         writer.WriteLine($"Created: {DateTime.Now}");
+                         writer.WriteLine();
+                         writer.WriteLine("This backup contains:");
+                         writer.WriteLine("- Inventory.xlsx: Your complete inventory database");
+                         writer.WriteLine("- Images folder: All item images organized by category");
+                         writer.WriteLine();
+                         writer.WriteLine("To restore:");
+                         writer.WriteLine("1. Extract this ZIP file");
+                         writer.WriteLine("2. Copy Inventory.xlsx to your data folder");
+                         writer.WriteLine("3. Copy the Images folder to your data folder");
+                         writer.WriteLine("4. Restart ItemManager");
+                     }
+                 }
+
+                 // Calculate backup size
+                 var fileInfo = new FileInfo(backupPath);
+                 string sizeStr = fileInfo.Length < 1024 * 1024 
+                     ? $"{fileInfo.Length / 1024.0:F2} KB"
+                     : $"{fileInfo.Length / (1024.0 * 1024.0):F2} MB";
+
+                 // Close progress window and show success on UI thread
+                 Dispatcher.Invoke(() =>
+                 {
+                     progressWindow.Close();
+
+                     var result = MessageBox.Show(
+                         $"✅ Backup created successfully!\n\n" +
+                         $"File: {Path.GetFileName(backupPath)}\n" +
+                         $"Size: {sizeStr}\n" +
+                         $"Location: {Path.GetDirectoryName(backupPath)}\n\n" +
+                         $"This backup includes:\n" +
+                         $"• Inventory.xlsx (your database)\n" +
+                         $"• All images organized by category\n" +
+                         $"• Instructions for restoration\n\n" +
+                         $"Would you like to open the backup folder?",
+                         "Backup Complete",
+                         MessageBoxButton.YesNo,
+                         MessageBoxImage.Information);
+
+                     if (result == MessageBoxResult.Yes)
+                     {
+                         // Open folder in Explorer
+                         System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{backupPath}\"");
+                     }
+                 });
+             }
+             catch (Exception ex)
+             {
+                 Dispatcher.Invoke(() =>
+                 {
+                     progressWindow.Close();
+                     MessageBox.Show(
+                         $"Backup failed: {ex.Message}\n\nPlease ensure you have write permissions to the selected location.",
+                         "Backup Error",
+                         MessageBoxButton.OK,
+                         MessageBoxImage.Error);
+                 });
+             }
+         });
+     }
+     catch (Exception ex)
+     {
+         MessageBox.Show($"Error starting backup: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+     }
+ }
+
+ private void AddDirectoryToZip(ZipArchive archive, string sourceDir, string entryPrefix)
+ {
+     // Add all files in this directory
+     foreach (string file in Directory.GetFiles(sourceDir))
+     {
+         string entryName = Path.Combine(entryPrefix, Path.GetFileName(file)).Replace("\\", "/");
+         
+         using (var fileStream = File.OpenRead(file))
+         {
+             var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+             using (var entryStream = entry.Open())
+             {
+                 fileStream.CopyTo(entryStream);
+             }
+         }
+     }
+
+     // Recursively add subdirectories
+     foreach (string subDir in Directory.GetDirectories(sourceDir))
+     {
+         string subDirName = Path.GetFileName(subDir);
+         string newPrefix = Path.Combine(entryPrefix, subDirName);
+         AddDirectoryToZip(archive, subDir, newPrefix);
+     }
+ }
+
+ private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+ {
+ try
+ {
+ StopWebcam();
+ }
+ catch
+ {
+ }
+ }
+ }
 }

@@ -3,41 +3,61 @@ using System.Globalization;
 using System.IO;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
+using System.Diagnostics;
 
 namespace ItemManager
 {
- public class ImagePathToThumbnailConverter : IValueConverter
- {
- // Desired thumbnail size (matches UI)
- private const int DecodePixel =70;
+    public class ImagePathToThumbnailConverter : IValueConverter
+    {
+        // Desired thumbnail size (matches UI)
+        private const int DecodePixel = 70;
 
- public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
- {
- try
- {
- var path = value as string;
- if (string.IsNullOrWhiteSpace(path)) return null;
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            try
+            {
+                var path = value as string;
+                
+                // Debug: Log what we received
+                if (string.IsNullOrWhiteSpace(path))
+                {
+                    Debug.WriteLine("[ImageConverter] ImagePath is null or empty");
+                    return null;
+                }
 
- if (!File.Exists(path)) return null;
+                // Trim any whitespace
+                path = path.Trim();
+                
+                Debug.WriteLine($"[ImageConverter] Attempting to load: {path}");
 
- var bmp = new BitmapImage();
- bmp.BeginInit();
- bmp.CacheOption = BitmapCacheOption.OnLoad; // release file handle after load
- bmp.DecodePixelWidth = DecodePixel;
- bmp.UriSource = new Uri(path);
- bmp.EndInit();
- bmp.Freeze();
- return bmp;
- }
- catch
- {
- return null;
- }
- }
+                if (!File.Exists(path))
+                {
+                    Debug.WriteLine($"[ImageConverter] File does NOT exist: {path}");
+                    return null;
+                }
 
- public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
- {
- throw new NotImplementedException();
- }
- }
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad; // release file handle after load
+                bmp.DecodePixelWidth = DecodePixel;
+                bmp.UriSource = new Uri(path, UriKind.Absolute);
+                bmp.EndInit();
+                bmp.Freeze();
+                
+                Debug.WriteLine($"[ImageConverter] Successfully loaded: {path}");
+                return bmp;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[ImageConverter] ERROR loading image: {ex.Message}");
+                Debug.WriteLine($"[ImageConverter] Path was: {value}");
+                return null;
+            }
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
+    }
 }

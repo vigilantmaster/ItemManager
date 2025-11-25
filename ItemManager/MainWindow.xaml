@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ItemManager"
         Title="Item Manager" Height="650" Width="900"
+        WindowState="Maximized"
         Icon="pack://application:,,,/Resources/museum.ico"
         Background="{DynamicResource WindowBackgroundBrush}"
         Foreground="{DynamicResource ForegroundBrush}"
@@ -246,7 +247,7 @@ VerticalAlignment="Center"
       <Trigger Property="IsSelected" Value="True">
       <Setter TargetName="Border" Property="Background" Value="{DynamicResource PanelBackgroundBrush}"/>
         <Setter TargetName="Border" Property="BorderThickness" Value="1,1,1,0"/>
-       <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+       <Setter Property="Foreground" Value="#FF000000"/>
    <Setter Property="FontWeight" Value="Bold"/>
       </Trigger>
      <Trigger Property="IsSelected" Value="False">
@@ -255,12 +256,43 @@ VerticalAlignment="Center"
       </Trigger>
        <Trigger Property="IsMouseOver" Value="True">
        <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentBrush}"/>
-<Setter TargetName="Border" Property="Opacity" Value="0.8"/>
+       <Setter Property="Foreground" Value="#FFFFFFFF"/>
            </Trigger>
      </ControlTemplate.Triggers>
      </ControlTemplate>
       </Setter.Value>
          </Setter>
+    </Style>
+    
+    <!-- DataGrid ColumnHeader style for better visibility -->
+    <Style TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+        <Setter Property="Foreground" Value="#FF000000"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Padding" Value="8,5"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,1,1"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    </Style>
+    
+    <!-- DataGrid Row style -->
+    <Style TargetType="DataGridRow">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
+    </Style>
+    
+    <!-- DataGrid Cell style -->
+    <Style TargetType="DataGridCell">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="5,0"/>
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
     </Window.Resources>
     
@@ -275,11 +307,28 @@ VerticalAlignment="Center"
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <!-- Status hint above image for better visibility -->
+                        <TextBlock x:Name="StatusHint" 
+                                  Foreground="{DynamicResource ForegroundBrush}" 
+                                  Margin="0,0,0,8" 
+                                  FontSize="13" 
+                                  TextWrapping="Wrap"
+                                  Background="{DynamicResource ControlBackgroundBrush}"
+                                  Padding="8,6"
+                                  LineHeight="20"
+                                  MaxWidth="800"
+                                  MinHeight="24"
+                                  VerticalAlignment="Center"/>
+                        
                         <!-- Image preview with Canvas for cropping overlay -->
-                        <Border BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Height="300" Background="{DynamicResource ControlBackgroundBrush}">
-                            <StackPanel>
+                        <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                BorderThickness="1" 
+                                MinHeight="400"
+                                MaxHeight="600"
+                                Background="{DynamicResource ControlBackgroundBrush}">
                             <Canvas x:Name="ImageCanvas" ClipToBounds="True">
-                                <Image x:Name="ImgPreview" Stretch="Uniform" 
+                                <Image x:Name="ImgPreview" 
+                                       Stretch="Uniform"
                                        MouseLeftButtonDown="ImgPreview_MouseLeftButtonDown"
                                        MouseMove="ImgPreview_MouseMove"
                                        MouseLeftButtonUp="ImgPreview_MouseLeftButtonUp"/>
@@ -290,14 +339,10 @@ VerticalAlignment="Center"
                                            StrokeDashArray="44"
                                            Visibility="Collapsed"/>
                             </Canvas>
-                            <!-- Status hint below image -->
-                            <TextBlock x:Name="StatusHint" Foreground="{DynamicResource ForegroundBrush}" Margin="6,4,6,0" FontSize="12" TextWrapping="Wrap"/>
-                            </StackPanel>
                         </Border>
 
                         <Grid Margin="0,10,0,0">
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
@@ -314,32 +359,15 @@ VerticalAlignment="Center"
                             <Button x:Name="BtnCaptureWebcam" Grid.Row="1" Grid.Column="0" Content="Start Webcam" Click="BtnCaptureWebcam_Click" Margin="0,10,5,0" Height="30"/>
                             <Button x:Name="BtnChooseFile" Grid.Row="1" Grid.Column="1" Content="Choose Image File" Click="BtnChooseFile_Click" Margin="5,10,0,0" Height="30"/>
 
-                            <Button x:Name="BtnEnterCropMode" Grid.Row="2" Grid.Column="0" Content="Enable Crop" Click="BtnEnterCropMode_Click" Margin="0,10,5,0" Height="30"/>
+                            <!-- Take Picture button (shown when webcam is active) -->
                             <Button x:Name="BtnFreezeCapture" 
                                     Grid.Row="2" 
-                                    Grid.Column="1" 
+                                    Grid.Column="0"
+                                    Grid.ColumnSpan="2"
                                     Content="Take Picture" 
                                     Click="BtnFreezeCapture_Click" 
-                                    Margin="5,10,0,0" 
-                                    Height="30"
-                                    Visibility="Collapsed"/>
-                            
-                            <Button x:Name="BtnCropImage" 
-                                    Grid.Row="3" 
-                                    Grid.Column="0" 
-                                    Content="Crop Image" 
-                                    Click="BtnCropImage_Click" 
-                                    Margin="0,10,5,0" 
-                                    Height="30"
-                                    Visibility="Collapsed"/>
-                        
-                            <Button x:Name="BtnResetCrop" 
-                                    Grid.Row="3" 
-                                    Grid.Column="1" 
-                                    Content="Reset Crop" 
-                                    Click="BtnResetCrop_Click" 
-                                    Margin="5,10,0,0" 
-                                    Height="30"
+                                    Margin="0,10,0,0" 
+                                    Height="32"
                                     Visibility="Collapsed"/>
                         </Grid>
                     </StackPanel>
@@ -374,8 +402,60 @@ VerticalAlignment="Center"
                         <!-- Submit/Update button uses AccentBrush for prominence -->
                         <Button x:Name="BtnSubmit" Content="Submit Item" FontWeight="Bold" Height="40" Click="BtnSubmit_Click" Background="{DynamicResource AccentBrush}" TabIndex="6" ToolTip="{StaticResource TipSubmit}"/>
                         
-                       <!-- Cancel Edit button (hidden by default) -->
-                      <Button x:Name="BtnCancelEdit" Content="Cancel Edit" Height="40" Margin="0,10,0,0" Click="BtnCancelEdit_Click" Visibility="Collapsed" TabIndex="7"/>
+                        <!-- Cancel Edit button (hidden by default) -->
+                        <Button x:Name="BtnCancelEdit" Content="Cancel Edit" Height="40" Margin="0,10,0,0" Click="BtnCancelEdit_Click" Visibility="Collapsed" TabIndex="7"/>
+                        
+                        <!-- Image Editing section with all crop controls -->
+                        <Label Content="Image Editing" FontWeight="Bold" Margin="0,20,0,5"/>
+                        
+                        <!-- Enable/Disable Crop Mode button -->
+                        <Button x:Name="BtnEnterCropMode" 
+                                Content="Enable Crop Mode" 
+                                Click="BtnEnterCropMode_Click" 
+                                Margin="0,0,0,10" 
+                                Height="36"/>
+                        
+                        <!-- Crop action buttons -->
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <!-- Clear Selection button - shows after drawing crop rectangle -->
+                            <Button x:Name="BtnClearSelection" 
+                                    Grid.Row="0"
+                                    Grid.Column="0"
+                                    Grid.ColumnSpan="2"
+                                    Content="🗙 Clear Selection" 
+                                    Click="BtnClearSelection_Click" 
+                                    Margin="0,0,0,5" 
+                                    Height="36"
+                                    Visibility="Collapsed"/>
+                            
+                            <!-- Crop and Reset buttons -->
+                            <Button x:Name="BtnCropImage" 
+                                    Grid.Row="1"
+                                    Grid.Column="0"
+                                    Content="✂️ Crop" 
+                                    Click="BtnCropImage_Click" 
+                                    Margin="0,0,5,0" 
+                                    Height="36"
+                                    Visibility="Collapsed"/>
+                            
+                            <Button x:Name="BtnResetCrop" 
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Content="🔄 Reset" 
+                                    Click="BtnResetCrop_Click" 
+                                    Margin="5,0,0,0" 
+                                    Height="36"
+                                    Visibility="Collapsed"/>
+                        </Grid>
                     </StackPanel>
                 </Grid>
             </TabItem>
@@ -500,12 +580,328 @@ VerticalAlignment="Center"
                     </Border>
                 </Grid>
             </TabItem>
+            
+            <!-- Tools Tab -->
+            <TabItem Header="Tools">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20">
+                        <TextBlock Text="🛠️ Maintenance &amp; Diagnostic Tools" 
+                                   FontSize="24" 
+                                   FontWeight="Bold" 
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   Margin="0,0,0,20"/>
+                        
+                        <TextBlock Text="These tools help you maintain and troubleshoot your inventory database." 
+                                   FontSize="13"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource ForegroundBrush}"
+                                   Margin="0,0,0,30"/>
+                        
+                        <!-- Backup Data Tool -->
+                        <Border BorderBrush="#4CAF50" 
+                                BorderThickness="2" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="💾 Backup Your Data" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="#4CAF50"
+                                           Margin="0,0,0,10"/>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10">
+                                    <Run FontWeight="Bold">When to use:</Run>
+                                    <LineBreak/>
+                                    • Before running any maintenance tools
+                                    <LineBreak/>
+                                    • Regularly to protect your data
+                                    <LineBreak/>
+                                    • Before major changes to your inventory
+                                    <LineBreak/>
+                                    • To keep offsite or cloud backups
+                                </TextBlock>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15">
+                                    <Run FontWeight="Bold">What it does:</Run>
+                                    <LineBreak/>
+                                    ✅ Creates a single ZIP file with everything
+                                    <LineBreak/>
+                                    ✅ Includes Inventory.xlsx (your database)
+                                    <LineBreak/>
+                                    ✅ Includes all images (organized by category)
+                                    <LineBreak/>
+                                    ✅ Adds restoration instructions
+                                    <LineBreak/>
+                                    ✅ You choose where to save it
+                                    <LineBreak/>
+                                    💡 Perfect for cloud storage, USB drives, or network shares
+                                </TextBlock>
+                                
+                                <Button x:Name="BtnBackupData"
+                                        Content="💾 Create Backup ZIP"
+                                        Click="BtnBackupData_Click"
+                                        Height="40"
+                                        Background="#4CAF50"
+                                        Foreground="White"
+                                        FontWeight="Bold"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Smart Migration Tool -->
+                        <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                BorderThickness="1" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="🔄 Smart Migration" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,10"/>
+                        
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10">
+                                    <Run FontWeight="Bold">When to use:</Run>
+                                    <LineBreak/>
+                                    • Converting old ID formats (GUID or 3-digit) to new 4-digit format
+                                    <LineBreak/>
+                                    • Image files exist but paths in Excel are wrong or empty
+                                    <LineBreak/>
+                                    • After restoring from backup and nothing matches
+                                    <LineBreak/>
+                                    • Previous migration renamed IDs but not the actual image files
+                                </TextBlock>
+                        
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15">
+                                    <Run FontWeight="Bold">What it does:</Run>
+                                    <LineBreak/>
+                                    ✅ Creates a complete backup before making changes
+                                    <LineBreak/>
+                                    ✅ Scans actual image files on disk
+                                    <LineBreak/>
+                                    ✅ Converts IDs to 4-digit format (0001, 0002, 0003...)
+                                    <LineBreak/>
+                                    ✅ Intelligently matches files to Excel entries
+                                    <LineBreak/>
+                                    ✅ Renames image files to match new IDs
+                                    <LineBreak/>
+                                    ✅ Updates Excel with correct paths
+                                    <LineBreak/>
+                                    ✅ Verifies all paths are correct after completion
+                                </TextBlock>
+                        
+                                <Button x:Name="BtnEnhancedMigration"
+                                        Content="🔄 Run Smart Migration"
+                                        Click="BtnEnhancedMigration_Click"
+                                        Height="40"
+                                        Background="{DynamicResource AccentBrush}"
+                                        Foreground="White"
+                                        FontWeight="Bold"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Fix Image Paths Tool -->
+                        <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                BorderThickness="1" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="🔧 Fix Image Paths" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,10"/>
+                        
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10">
+                                    <Run FontWeight="Bold">When to use:</Run>
+                                    <LineBreak/>
+                                    • Images exist but aren't showing in the grid
+                                    <LineBreak/>
+                                    • Image paths in Excel are broken or incorrect
+                                    <LineBreak/>
+                                    • After moving folders or restoring backups
+                                    <LineBreak/>
+                                    • IDs are correct but paths need updating
+                                </TextBlock>
+                        
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15">
+                                    <Run FontWeight="Bold">What it does:</Run>
+                                    <LineBreak/>
+                                    ✅ Searches for image files matching each ID
+                                    <LineBreak/>
+                                    ✅ Updates Excel paths to point to existing files
+                                    <LineBreak/>
+                                    ✅ Reports which paths were fixed
+                                    <LineBreak/>
+                                    ✅ Lists any missing images
+                                </TextBlock>
+                        
+                                <Button x:Name="BtnFixPaths"
+                                        Content="🔧 Fix Image Paths"
+                                        Click="BtnFixPaths_Click"
+                                        Height="40"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Diagnostic Report Tool -->
+                        <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                BorderThickness="1" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="📊 Diagnostic Report" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,10"/>
+                        
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10">
+                                    <Run FontWeight="Bold">When to use:</Run>
+                                    <LineBreak/>
+                                    • Troubleshooting image display issues
+                                    <LineBreak/>
+                                    • Understanding what's in your database
+                                    <LineBreak/>
+                                    • Before running migrations or fixes
+                                    <LineBreak/>
+                                    • To see which images are missing
+                                </TextBlock>
+                        
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15">
+                                    <Run FontWeight="Bold">What it shows:</Run>
+                                    <LineBreak/>
+                                    📋 Total items in database
+                                    <LineBreak/>
+                                    📋 ID format analysis (4-digit, 3-digit, GUID)
+                                    <LineBreak/>
+                                    📋 Image path status (valid, broken, missing)
+                                    <LineBreak/>
+                                    📋 File system analysis
+                                    <LineBreak/>
+                                    📋 Suggestions for fixes
+                                </TextBlock>
+                        
+                                <Button x:Name="BtnDiagnostic"
+                                        Content="📊 Generate Diagnostic Report"
+                                        Click="BtnDiagnostic_Click"
+                                        Height="40"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- View Raw Data Tool -->
+                        <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                BorderThickness="1" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="📄 View Raw Excel Data" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,10"/>
+                        
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10">
+                                    <Run FontWeight="Bold">When to use:</Run>
+                                    <LineBreak/>
+                                    • Debugging data issues
+                                    <LineBreak/>
+                                    • Checking exact Excel content
+                                    <LineBreak/>
+                                    • Verifying column structure
+                                    <LineBreak/>
+                                    • Seeing raw file paths
+                                </TextBlock>
+                        
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15">
+                                    <Run FontWeight="Bold">What it shows:</Run>
+                                    <LineBreak/>
+                                    📄 Actual Excel column headers
+                                    <LineBreak/>
+                                    📄 Sample data from first few rows
+                                    <LineBreak/>
+                                    📄 All column values (including hidden data)
+                                    <LineBreak/>
+                                    📄 File existence check for image paths
+                                </TextBlock>
+                        
+                                <Button x:Name="BtnViewRawData"
+                                        Content="📄 View Raw Excel Data"
+                                        Click="BtnViewRawData_Click"
+                                        Height="40"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Warning Note -->
+                        <Border BorderBrush="#FFA500" 
+                                BorderThickness="2" 
+                                Background="#33FFA500"
+                                Padding="15"
+                                Margin="0,20,0,0">
+                            <StackPanel>
+                                <TextBlock Text="⚠️ Important Notes" 
+                                           FontSize="16" 
+                                           FontWeight="Bold"
+                                           Foreground="#FFA500"
+                                           Margin="0,0,0,10"/>
+                        
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}">
+                                    • <Run FontWeight="Bold">Smart Migration</Run> creates automatic backups before making changes
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Fix Paths</Run> only updates the Excel file, doesn't modify images
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Diagnostic tools</Run> are read-only and safe to run anytime
+                                    <LineBreak/>
+                                    • Always check the diagnostic report before running migrations
+                                    <LineBreak/>
+                                    • Backups are stored in the Backups folder next to Inventory.xlsx
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
         </TabControl>
 
         <!-- Lower-right overlay image (uses application resource). Set IsHitTestVisible to false so it doesn't block UI interactions. -->
    <Image Source="pack://application:,,,/Resources/museum.ico"
       Width="96" Height="96"
-    HorizontalAlignment="Left" VerticalAlignment="Bottom"
+    HorizontalAlignment="Right" VerticalAlignment="Bottom"
     Margin="12"
      Opacity="0.9"
  Stretch="Uniform"

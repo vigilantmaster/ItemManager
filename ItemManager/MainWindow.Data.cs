@@ -38,6 +38,9 @@ namespace ItemManager
  // Observable collection used as DataGrid ItemsSource
  public ObservableCollection<ItemRow> ItemsCollection { get; } = new ObservableCollection<ItemRow>();
 
+ // Track loading state
+ private bool _isLoadingItems = false;
+
  /// <summary>
  /// Logs an error message to the error log file with timestamp.
  /// </summary>
@@ -210,16 +213,45 @@ namespace ItemManager
  /// </summary>
  private async void LoadItemsToGrid()
  {
- // Clear existing collection
- ItemsCollection.Clear();
-
- if (!File.Exists(_excelFilePath)) return;
-
+ // Prevent concurrent loads
+ if (_isLoadingItems)
+ {
+ System.Diagnostics.Debug.WriteLine("[LoadItems] Already loading, skipping duplicate call");
+ return;
+ }
+ 
  try
  {
- decimal totalValue =0;
+ _isLoadingItems = true;
+ 
+ // Show loading indicator
+ //if (LoadingIndicator != null)
+ //{
+ //    LoadingIndicator.Visibility = Visibility.Visible;
+ //}
+ 
+ // Disable edit/delete buttons during load
+ if (BtnEditItem != null) BtnEditItem.IsEnabled = false;
+ if (BtnDeleteItem != null) BtnDeleteItem.IsEnabled = false;
+ 
+ // Don't clear collection if we already have items (prevents flicker)
+ bool hadItems = ItemsCollection.Count > 0;
+ 
+ // Create temporary collection
+ var tempCollection = new ObservableCollection<ItemRow>();
+
+ if (!File.Exists(_excelFilePath))
+ {
+ ItemsCollection.Clear();
+ ItemsDataGrid.ItemsSource = ItemsCollection;
+ return;
+ }
+
+ decimal totalValue = 0;
 
  await Task.Run(() =>
+ {
+ try
  {
  using (var workbook = new XLWorkbook(_excelFilePath))
  {
@@ -239,7 +271,7 @@ namespace ItemManager
  Location = row.Cell(5).GetString(),
  Description = row.Cell(6).GetString(),
  Value = row.Cell(7).GetString(),
- ImagePath = row.Cell(8).GetString()
+ ImagePath = row.Cell(8).GetString().Trim()  // Trim whitespace from path
  };
 
  // Accumulate total
@@ -248,17 +280,37 @@ namespace ItemManager
  totalValue += val;
  }
 
- // Add to collection on UI thread
- Application.Current.Dispatcher.Invoke(() => ItemsCollection.Add(item));
+ // Add to temp collection on UI thread
+ Application.Current.Dispatcher.Invoke(() => tempCollection.Add(item));
  }
- catch { /* skip bad rows */ }
+ catch (Exception rowEx)
+ {
+ System.Diagnostics.Debug.WriteLine($"[LoadItems] Skipping bad row: {rowEx.Message}");
  }
+ }
+ }
+ }
+ catch (Exception ex)
+ {
+ Application.Current.Dispatcher.Invoke(() =>
+ {
+ LogError("Error during data load", ex);
+ });
  }
  });
 
+ // Update collection on UI thread
+ ItemsCollection.Clear();
+ foreach (var item in tempCollection)
+ {
+ ItemsCollection.Add(item);
+ }
+ 
  // Update UI binding
  ItemsDataGrid.ItemsSource = ItemsCollection;
  UpdateTotalValue(totalValue);
+ 
+ System.Diagnostics.Debug.WriteLine($"[LoadItems] Loaded {ItemsCollection.Count} items successfully");
  }
  catch (Exception ex)
  {
@@ -270,6 +322,23 @@ namespace ItemManager
  "Load Error",
  MessageBoxButton.OK,
  MessageBoxImage.Error);
+ }
+ finally
+ {
+ // ALWAYS reset loading state
+ _isLoadingItems = false;
+ 
+ // Hide loading indicator
+ //if (LoadingIndicator != null)
+ //{
+ //    LoadingIndicator.Visibility = Visibility.Collapsed;
+ //}
+ 
+ // Re-enable buttons
+ if (BtnEditItem != null) BtnEditItem.IsEnabled = true;
+ if (BtnDeleteItem != null) BtnDeleteItem.IsEnabled = true;
+ 
+ System.Diagnostics.Debug.WriteLine("[LoadItems] Load complete, state reset");
  }
  }
 
@@ -312,7 +381,6 @@ namespace ItemManager
  }
  }
  }
- }
 }
 
 // Lightweight POCO for binding
@@ -326,4 +394,5 @@ public class ItemRow
  public string Description { get; set; } = string.Empty;
  public string Value { get; set; } = string.Empty;
  public string ImagePath { get; set; } = string.Empty;
+}
 }

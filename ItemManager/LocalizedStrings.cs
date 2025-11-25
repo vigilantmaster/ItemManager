@@ -31,9 +31,9 @@ namespace ItemManager
  public static string SubmitTitle => ResourceManager.GetString("SubmitTitle", CultureInfo.CurrentUICulture) ?? "Submit";
  public static string SubmitDesc => ResourceManager.GetString("SubmitDesc", CultureInfo.CurrentUICulture) ?? "Save the item to the inventory (image will be stored in the category folder and Excel updated).";
 
- public static string CropHintStart => ResourceManager.GetString("CropHintStart", CultureInfo.CurrentUICulture) ?? "Click and drag on the image to draw a crop area. Release to finish selection. Then click 'Crop Image' to apply or 'Reset Crop' to cancel.";
- public static string CropHintDragging => ResourceManager.GetString("CropHintDragging", CultureInfo.CurrentUICulture) ?? "Release mouse button to finish selection.";
- public static string CropHintReady => ResourceManager.GetString("CropHintReady", CultureInfo.CurrentUICulture) ?? "Selection ready. Click 'Crop Image' to apply or 'Reset Crop' to cancel.";
- public static string CropOverlayText => ResourceManager.GetString("CropOverlayText", CultureInfo.CurrentUICulture) ?? "Crop mode active — press Esc to cancel";
+ public static string CropHintStart => ResourceManager.GetString("CropHintStart", CultureInfo.CurrentUICulture) ?? "Click and drag to draw crop area. Press ESC to cancel.";
+ public static string CropHintDragging => ResourceManager.GetString("CropHintDragging", CultureInfo.CurrentUICulture) ?? "Drag to size the crop area. Release to finish.";
+ public static string CropHintReady => ResourceManager.GetString("CropHintReady", CultureInfo.CurrentUICulture) ?? "Crop area selected. Click 'Crop Image' to apply or press ESC to cancel.";
+ public static string CropOverlayText => ResourceManager.GetString("CropOverlayText", CultureInfo.CurrentUICulture) ?? "Crop mode active - Press ESC to cancel";
  }
 }
