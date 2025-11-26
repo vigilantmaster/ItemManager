@@ -361,8 +361,26 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-# Installer output folders
+
+# Installer output folders (contain large exe/bat files)
 PortableInstaller/
 SimpleNSIS/
 InstallerTransferPackage/
+NSISInstaller/
+
+# Large prerequisite installers (all locations)
 ItemManager/Resources/Prerequisites/*.exe
+**/Prerequisites/*.exe
+**/Prerequisites/*.msi
+
+# Large OCR data files
+*.traineddata
+tessdata/
+
+# Large batch files
+*.bat.large
+ItemManager_Setup_*.bat
+
+# Exclude all installer executables
+*_Setup_*.exe
+ItemManager_Setup*.exe
