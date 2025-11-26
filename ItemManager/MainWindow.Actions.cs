@@ -21,6 +21,12 @@ namespace ItemManager
  private BitmapSource? _originalImage;
  private Rect _cropRect;
 
+ // Separate scan mode fields (for OCR text selection)
+ private Rect _scanRect;
+ private bool _isScanModeActive = false;
+ private bool _isScanDrawing = false;
+ private Point _scanStartPoint;
+
  private bool _isEditMode = false;
  private string? _editingItemId = null;
  private int _editingRowNumber = -1;
@@ -988,27 +994,27 @@ namespace ItemManager
 
  // Check if selected provider is available
  if (!selectedProvider.IsAvailable)
- {
-     var providerTestResult = MessageBox.Show(
-         $"The selected OCR provider ({selectedProvider.DisplayName}) is not available.\n\n" +
-         $"Status: {selectedProvider.StatusMessage}\n\n" +
-         "Would you like to test this provider now?",
-         "Provider Unavailable",
-         MessageBoxButton.YesNo,
-         MessageBoxImage.Warning);
-
-     if (providerTestResult == MessageBoxResult.Yes)
-     {
-         BtnTestOcr_Click(sender, e);
-     }
-     return;
- }
+  {
+      MessageBox.Show(
+          $"The selected OCR provider ({selectedProvider.DisplayName}) is not available.\n\n" +
+          $"Status: {selectedProvider.StatusMessage}\n\n" +
+          "Please select an available provider or check the configuration.",
+          "Provider Unavailable",
+          MessageBoxButton.OK,
+          MessageBoxImage.Warning);
+      return;
+  }
  
- // Check if we're already in selection mode with a selection made
- if (_isCropModeActive && _cropRect.Width > 0)
+ // Check if we're already in scan selection mode with a selection made
+ if (_isScanModeActive && _scanRect.Width > 0)
  {
      // Perform the actual OCR scan on selected area
      await PerformOcrScanAsync();
+     
+     // After scanning, exit scan mode and clear selection
+     ExitScanMode();
+     BtnScanName.Content = "?? Scan";
+     BtnScanName.Background = Brushes.Transparent;
      return;
  }
  
@@ -1053,8 +1059,8 @@ namespace ItemManager
  }
  else if (result == MessageBoxResult.No)
  {
-     // Manual selection mode
-     EnterCropMode();
+     // Manual selection mode - use SCAN mode not crop mode
+     EnterScanMode();
      
      BtnScanName.Content = "?? Scan Selected Area";
      BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
@@ -1063,11 +1069,13 @@ namespace ItemManager
      MessageBox.Show(
          "Manual Selection Mode\n\n" +
          "?? How to select text area:\n" +
-         "1. Click and drag on the image to draw a selection box\n" +
+         "1. Click and drag on the image to draw a GREEN selection box\n" +
          "2. Position the box around the text you want to scan\n" +
          "3. Release the mouse button to confirm selection\n" +
          "4. Click '?? Scan Selected Area' button to extract text\n\n" +
-         "You can redraw the selection by clicking and dragging again.",
+         "You can redraw the selection by clicking and dragging again.\n\n" +
+         "Note: Green box = OCR scan area (doesn't modify image)\n" +
+         "      Red box = Crop area (for image editing)",
          "Manual Selection",
          MessageBoxButton.OK,
          MessageBoxImage.Information);
@@ -1174,7 +1182,7 @@ namespace ItemManager
 
  if (fallbackResult == MessageBoxResult.Yes)
  {
- EnterCropMode();
+ EnterScanMode();
  BtnScanName.Content = "?? Scan Selected Area";
  BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
  StatusHint.Text = "?? Draw a box around the text, then click 'Scan Selected Area'.";
@@ -1183,27 +1191,27 @@ namespace ItemManager
  return;
  }
 
- // Success! Show the detected area
- EnterCropMode();
+ // Success! Show the detected area using SCAN rectangle (not crop)
+ EnterScanMode();
  
- // Set the detected rectangle
- _cropRect = detectedRect;
- Canvas.SetLeft(CropRectangle, detectedRect.X);
- Canvas.SetTop(CropRectangle, detectedRect.Y);
- CropRectangle.Width = detectedRect.Width;
- CropRectangle.Height = detectedRect.Height;
- CropRectangle.Visibility = Visibility.Visible;
+ // Set the detected rectangle in scan mode
+ _scanRect = detectedRect;
+ Canvas.SetLeft(ScanRectangle, detectedRect.X);
+ Canvas.SetTop(ScanRectangle, detectedRect.Y);
+ ScanRectangle.Width = detectedRect.Width;
+ ScanRectangle.Height = detectedRect.Height;
+ ScanRectangle.Visibility = Visibility.Visible;
 
  // Update status
  StatusHint.Text = "? Text area detected! Click 'Scan Selected Area' to extract text.";
 
  MessageBox.Show(
  "? Text Area Detected!\n\n" +
- "A selection box has been placed around the detected text.\n\n" +
+ "A green selection box has been placed around the detected text.\n\n" +
  "?? What to do next:\n" +
  "• If the box looks good ? Click '?? Scan Selected Area' button\n" +
  "• If you want to adjust ? Click and drag to redraw the selection\n\n" +
- "The red dashed box shows the area that will be scanned.",
+ "The green dashed box shows the area that will be scanned.",
  "Text Detected",
  MessageBoxButton.OK,
  MessageBoxImage.Information);
@@ -1331,22 +1339,30 @@ namespace ItemManager
  }
  }
 
- // Performs the actual OCR scan operation
+ // Performs the actual OCR scan operation using selected provider
  private async Task PerformOcrScanAsync()
  {
  Window? progressWindow = null;
  try
  {
- // Initialize OCR helper if needed
- if (_ocrHelper == null)
+ // Get selected OCR provider
+ if (CmbOcrProvider.SelectedItem is not OcrProviderStatus selectedProvider)
  {
- _ocrHelper = new OcrHelper();
+ MessageBox.Show("Please select an OCR provider first.", "No Provider Selected");
+ return;
+ }
+
+ if (!selectedProvider.IsAvailable)
+ {
+ MessageBox.Show($"Provider {selectedProvider.DisplayName} is not available.\n\n{selectedProvider.StatusMessage}", 
+                 "Provider Unavailable");
+ return;
  }
 
  progressWindow = new Window
  {
- Title = "Scanning...",
- Width = 360,
+ Title = $"Scanning with {selectedProvider.DisplayName}...",
+ Width = 400,
  Height = 120,
  WindowStartupLocation = WindowStartupLocation.CenterOwner,
  Owner = this,
@@ -1358,9 +1374,9 @@ namespace ItemManager
  {
  new TextBlock
  {
- Text = _cropRect.Width > 0 ?
- "?? Scanning selected area for text..." :
- "?? Scanning entire image for text...",
+ Text = _scanRect.Width > 0 ?
+ $"?? Scanning selected area with {selectedProvider.DisplayName}..." :
+ $"?? Scanning entire image with {selectedProvider.DisplayName}...",
  Margin = new Thickness(0,0,0,8)
  },
  new ProgressBar { IsIndeterminate = true, Height = 18 }
@@ -1370,7 +1386,7 @@ namespace ItemManager
 
  progressWindow.Show();
 
- // ? FIX: Prepare bitmap on UI thread BEFORE Task.Run
+ // Prepare bitmap on UI thread BEFORE Task.Run
  BitmapSource? bitmapSource = ImgPreview.Source as BitmapSource ?? _originalImage as BitmapSource;
  if (bitmapSource == null)
  {
@@ -1386,8 +1402,8 @@ namespace ItemManager
 
  BitmapSource scanSource = bitmapSource;
 
- // If user selected a specific area, crop to that area on UI thread
- if (_cropRect.Width > 0)
+ // Use _scanRect instead of _cropRect for OCR selection
+ if (_scanRect.Width > 0)
  {
      try
      {
@@ -1395,10 +1411,10 @@ namespace ItemManager
          double scaleX = bitmapSource.PixelWidth / ImgPreview.ActualWidth;
          double scaleY = bitmapSource.PixelHeight / ImgPreview.ActualHeight;
 
-         int sx = Math.Max(0, (int)(_cropRect.X * scaleX));
-         int sy = Math.Max(0, (int)(_cropRect.Y * scaleY));
-         int sw = Math.Max(1, (int)(_cropRect.Width * scaleX));
-         int sh = Math.Max(1, (int)(_cropRect.Height * scaleY));
+         int sx = Math.Max(0, (int)(_scanRect.X * scaleX));
+         int sy = Math.Max(0, (int)(_scanRect.Y * scaleY));
+         int sw = Math.Max(1, (int)(_scanRect.Width * scaleX));
+         int sh = Math.Max(1, (int)(_scanRect.Height * scaleY));
 
          // Ensure bounds are within image
          sx = Math.Min(sx, bitmapSource.PixelWidth - 1);
@@ -1416,7 +1432,7 @@ namespace ItemManager
          
          scanSource = croppedBitmap;
 
-         System.Diagnostics.Debug.WriteLine($"[OCR] Scanning cropped area: {sx},{sy} {sw}x{sh}");
+         System.Diagnostics.Debug.WriteLine($"[OCR] Scanning selected area: {sx},{sy} {sw}x{sh} with {selectedProvider.DisplayName}");
      }
      catch (Exception cropEx)
      {
@@ -1426,25 +1442,20 @@ namespace ItemManager
  }
  else
  {
-     System.Diagnostics.Debug.WriteLine("[OCR] Scanning full image");
+     System.Diagnostics.Debug.WriteLine($"[OCR] Scanning full image with {selectedProvider.DisplayName}");
  }
 
- // Get selected OCR provider
- OcrProvider selectedProvider = OcrProvider.Tesseract; // Default
- if (CmbOcrProvider.SelectedItem is OcrProviderStatus providerStatus)
- {
-     selectedProvider = providerStatus.Provider;
-     System.Diagnostics.Debug.WriteLine($"[OCR] Using provider: {providerStatus.DisplayName}");
- }
+ // Create OCR client for selected provider
+ var ocrClient = OcrClientFactory.CreateClient(selectedProvider.Provider);
+ System.Diagnostics.Debug.WriteLine($"[OCR] Created {ocrClient.ProviderName} client");
 
- // Now perform OCR in background thread with frozen, thread-safe bitmap
+ // Perform OCR in background thread with frozen, thread-safe bitmap
  var resultText = await Task.Run(async () =>
  {
      try
      {
          // scanSource is already frozen and thread-safe
-         // Use the explicitly selected provider (not Auto)
-         var rawText = await _ocrHelper!.ExtractTextFromImage(scanSource, selectedProvider);
+         var rawText = await ocrClient.ExtractTextFromImageAsync(scanSource);
 
          if (string.IsNullOrWhiteSpace(rawText) || rawText.StartsWith("[ERROR"))
          {
@@ -2342,211 +2353,6 @@ namespace ItemManager
      }
  }
 
- private async void BtnTestOcr_Click(object sender, RoutedEventArgs e)
- {
-     Window? progressWindow = null;
-     try
-     {
-         if (CmbOcrProvider.SelectedItem is not OcrProviderStatus selectedProvider)
-         {
-             MessageBox.Show(
-                 "Please select an OCR provider first.",
-                 "No Provider Selected",
-                 MessageBoxButton.OK,
-                 MessageBoxImage.Information);
-             return;
-         }
-
-         // Show progress window
-         progressWindow = new Window
-         {
-             Title = "Testing OCR Provider...",
-             Width = 360,
-             Height = 120,
-             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-             Owner = this,
-             ResizeMode = ResizeMode.NoResize,
-             Content = new StackPanel
-             {
-                 Margin = new Thickness(12),
-                 Children =
-                 {
-                     new TextBlock
-                     {
-                         Text = $"Testing {selectedProvider.DisplayName}...",
-                         Margin = new Thickness(0,0,0,8)
-                     },
-                     new ProgressBar { IsIndeterminate = true, Height = 18 }
-                 }
-             }
-         };
-
-         progressWindow.Show();
-
-         // Test the provider based on type
-         string testResult;
-         bool success;
-
-         switch (selectedProvider.Provider)
-         {
-             case OcrProvider.Tesseract:
-                 (success, testResult) = await TestTesseractAsync();
-                 break;
-
-             case OcrProvider.Gemini:
-                 (success, testResult) = await TestGeminiAsync();
-                 break;
-
-             case OcrProvider.Llama:
-                 (success, testResult) = await TestLlamaAsync();
-                 break;
-
-             default:
-                 success = false;
-                 testResult = "Unknown provider type";
-                 break;
-         }
-
-         progressWindow.Close();
-         progressWindow = null;
-
-         // Show result
-         MessageBox.Show(
-             testResult,
-             success ? "Test Successful" : "Test Failed",
-             MessageBoxButton.OK,
-             success ? MessageBoxImage.Information : MessageBoxImage.Error);
-
-         // Refresh provider list
-         await InitializeOcrProvidersAsync();
-     }
-     catch (Exception ex)
-     {
-         LogError("OCR provider test failed", ex);
-         MessageBox.Show(
-             $"Error testing OCR provider: {ex.Message}",
-             "Test Error",
-             MessageBoxButton.OK,
-             MessageBoxImage.Error);
-     }
-     finally
-     {
-         try { progressWindow?.Close(); } catch { }
-     }
- }
-
- private async Task<(bool Success, string Message)> TestTesseractAsync()
- {
-     try
-     {
-         if (!OcrHelper.IsOcrAvailable())
-         {
-             return (false, "Tesseract is not available.\n\n" +
-                          "The eng.traineddata file is missing.\n\n" +
-                          $"Expected location:\n{OcrHelper.GetTessDataPath()}");
-         }
-
-         // Try to create an OCR helper instance
-         var helper = new OcrHelper();
-
-         return (true, "? Tesseract is working correctly!\n\n" +
-                      "The eng.traineddata file is present and accessible.\n\n" +
-                      "You can use Tesseract for offline OCR.");
-     }
-     catch (Exception ex)
-     {
-         return (false, $"Tesseract test failed:\n\n{ex.Message}");
-     }
- }
-
- private async Task<(bool Success, string Message)> TestGeminiAsync()
- {
-     try
-     {
-         string? apiKey = GeminiConfig.LoadApiKey();
-         if (string.IsNullOrWhiteSpace(apiKey))
-         {
-             return (false, "Gemini API key is not configured.\n\n" +
-                          "Please go to Tools tab and save your API key first.");
-         }
-
-         // Check internet connectivity
-         if (!await CheckInternetAsync())
-         {
-             return (false, "No internet connection.\n\n" +
-                          "Gemini requires internet to work.\n\n" +
-                          "Please check your connection and try again.");
-         }
-
-         // Test the API
-         var client = new GeminiOcrClient(apiKey);
-         var testResult = await client.TestConnectionAsync();
-
-         if (testResult.Success)
-         {
-             return (true, "? Gemini API is working correctly!\n\n" +
-                          testResult.Message + "\n\n" +
-                          "You can use Gemini for high-accuracy online OCR.");
-         }
-         else
-         {
-             return (false, $"Gemini API test failed:\n\n{testResult.Message}");
-         }
-     }
-     catch (Exception ex)
-     {
-         return (false, $"Gemini test failed:\n\n{ex.Message}");
-     }
- }
-
- private async Task<(bool Success, string Message)> TestLlamaAsync()
- {
-     try
-     {
-         if (!LlamaOcrClient.IsModelAvailable())
-         {
-             return (false, "Llama model is not available.\n\n" +
-                          "Please ensure:\n" +
-                          "• Ollama is installed and running\n" +
-                          "• Vision model is downloaded (e.g., 'ollama pull llava')\n" +
-                          "• Ollama is listening on localhost:11434\n\n" +
-                          "Current endpoint: " + (LlamaConfig.GetEndpoint() ?? "http://localhost:11434"));
-         }
-
-         // Test the connection
-         var client = new LlamaOcrClient();
-         var testResult = await client.TestConnectionAsync();
-
-         if (testResult.Success)
-         {
-             return (true, "? Llama model is working correctly!\n\n" +
-                          testResult.Message + "\n\n" +
-                          "You can use local Llama for private, offline AI-powered OCR.");
-         }
-         else
-         {
-             return (false, $"Llama test failed:\n\n{testResult.Message}");
-         }
-     }
-     catch (Exception ex)
-     {
-         return (false, $"Llama test failed:\n\n{ex.Message}");
-     }
- }
-
- private async Task<bool> CheckInternetAsync()
- {
-     try
-     {
-         using var httpClient = new System.Net.Http.HttpClient();
-         httpClient.Timeout = TimeSpan.FromSeconds(5);
-         var response = await httpClient.GetAsync("http://clients3.google.com/generate_204");
-         return response.IsSuccessStatusCode;
-     }
-     catch
-     {
-         return false;
-     }
- }
+ // Test button and methods removed - OCR providers are tested automatically on launch
  }
 }

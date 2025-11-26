@@ -84,11 +84,98 @@ RequestExecutionLevel user
 
 !insertmacro MUI_LANGUAGE "English"
 
-Section "Install"
-  SetOutPath "`$INSTDIR"
+; Function to check if process is running
+Function CheckAndCloseApp
+  ; Check if ItemManager.exe is running
+  nsExec::ExecToStack 'tasklist /FI "IMAGENAME eq ItemManager.exe" /NH'
+  Pop `$0
+  Pop `$1
   
-  DetailPrint "Installing ItemManager..."
-  File /r "Files\ItemManager\*.*"
+  ; Check if process was found
+  Push `$1
+  Push "ItemManager.exe"
+  Call StrContainsCheck
+  Pop `$2
+  
+  StrCmp `$2 "" AppNotRunning
+    ; App is running - ask user to close it
+    MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION \
+      "ItemManager is currently running.$\r$\n$\r$\nPlease close ItemManager before continuing.$\r$\n$\r$\nClick OK after closing the application." \
+      IDOK CheckAgain IDCANCEL AbortNow
+    
+    CheckAgain:
+      Sleep 1000
+      nsExec::ExecToStack 'tasklist /FI "IMAGENAME eq ItemManager.exe" /NH'
+      Pop `$0
+      Pop `$1
+      Push `$1
+      Push "ItemManager.exe"
+      Call StrContainsCheck
+      Pop `$2
+      StrCmp `$2 "" AppNotRunning
+        MessageBox MB_YESNO|MB_ICONQUESTION \
+          "ItemManager is still running.$\r$\n$\r$\nWould you like the installer to close it for you?" \
+          IDYES KillApp IDNO AbortNow
+        
+        KillApp:
+          DetailPrint "Closing ItemManager..."
+          nsExec::Exec 'taskkill /F /IM ItemManager.exe'
+          Sleep 2000
+          Goto AppNotRunning
+    
+    AbortNow:
+      Abort "Installation cancelled."
+  
+  AppNotRunning:
+FunctionEnd
+
+; Simple string contains check
+Function StrContainsCheck
+  Exch `$1 ; needle
+  Exch
+  Exch `$0 ; haystack
+  Push `$2
+  Push `$3
+  Push `$4
+  
+  StrCpy `$2 0
+  StrLen `$3 `$1
+  
+  Loop:
+    StrCpy `$4 `$0 `$3 `$2
+    StrCmp `$4 "" NotFound
+    StrCmp `$4 `$1 Found
+    IntOp `$2 `$2 + 1
+    Goto Loop
+  
+  Found:
+    StrCpy `$0 `$1
+    Goto Done
+  
+  NotFound:
+    StrCpy `$0 ""
+  
+  Done:
+    Pop `$4
+    Pop `$3
+    Pop `$2
+    Pop `$1
+    Exch `$0
+FunctionEnd
+
+Section "Install"
+; Check if app is running and close it if needed
+Call CheckAndCloseApp
+  
+SetOutPath "`$INSTDIR"
+  
+; Try to delete old files first (in case of reinstall)
+DetailPrint "Preparing installation directory..."
+Delete "`$INSTDIR\*.dll"
+Delete "`$INSTDIR\*.exe"
+  
+DetailPrint "Installing ItemManager..."
+File /r "Files\ItemManager\*.*"
   
   DetailPrint "Checking for .NET 8..."
   FindFirst `$0 `$1 "Files\Prerequisites\windowsdesktop-runtime-*.exe"

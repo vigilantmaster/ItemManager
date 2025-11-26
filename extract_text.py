@@ -5,10 +5,16 @@ from PIL import Image
 from transformers import MllamaForConditionalGeneration, AutoProcessor, BitsAndBytesConfig
 
 # --- CONFIGURATION ---
-# Use the folder path where you downloaded the 90B model
-MODEL_ID = "meta-llama/Llama-3.2-90B-Vision-Instruct" 
-# If you downloaded it manually to a folder, replace the ID above with the folder path, e.g.:
-# MODEL_ID = "./Llama-3.2-90B-Vision-Instruct"
+# Check environment variable first, then use default
+# The C# code can set LLAMA_MODEL_PATH environment variable
+MODEL_ID = os.environ.get('LLAMA_MODEL_PATH', r'C:\llama\Llama-3.2-90B-Vision-Instruct')
+# If the path exists as a directory, use it directly. Otherwise try as HuggingFace model ID
+if os.path.isdir(MODEL_ID):
+    print_err(f"Using local model from: {MODEL_ID}")
+else:
+    print_err(f"Using HuggingFace model ID: {MODEL_ID}")
+    # If you downloaded it manually to a folder, set LLAMA_MODEL_PATH environment variable
+    # or update the default path above
 
 def print_err(*args, **kwargs):
     """Print to stderr to avoid polluting the output captured by C#."""

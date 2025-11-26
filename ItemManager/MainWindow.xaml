@@ -336,7 +336,14 @@ VerticalAlignment="Center"
                                 <Rectangle x:Name="CropRectangle" 
                                            Stroke="Red" 
                                            StrokeThickness="2" 
-                                           StrokeDashArray="44"
+                                           StrokeDashArray="4 2"
+                                           Visibility="Collapsed"/>
+                                
+                                <!-- OCR scan selection rectangle (separate from crop) -->
+                                <Rectangle x:Name="ScanRectangle" 
+                                           Stroke="LimeGreen" 
+                                           StrokeThickness="3" 
+                                           StrokeDashArray="4 2"
                                            Visibility="Collapsed"/>
                             </Canvas>
                         </Border>
@@ -413,14 +420,6 @@ VerticalAlignment="Center"
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            
-                            <Button x:Name="BtnTestOcr" 
-                                    Grid.Column="2"
-                                    Content="🧪 Test" 
-                                    Width="60" 
-                                    Height="32"
-                                    Click="BtnTestOcr_Click"
-                                    ToolTip="Test if selected OCR provider is working"/>
                         </Grid>
 
                         <Label Content="Name" FontWeight="Bold"/>

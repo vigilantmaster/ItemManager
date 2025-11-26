@@ -45,6 +45,12 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>Prerequisites\%(Filename)%(Extension)</Link>
     </None>
+    
+    <!-- Include Python OCR script -->
+    <None Include="..\extract_text.py">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>extract_text.py</Link>
+    </None>
   </ItemGroup>
 
   <ItemGroup>

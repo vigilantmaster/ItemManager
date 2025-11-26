@@ -121,6 +121,54 @@ namespace ItemManager
  if (btn != null) btn.Content = "Enable Crop";
  }
 
+ // Scan mode methods (separate from crop mode)
+ private void EnterScanMode()
+ {
+     // Exit crop mode first to avoid conflicts
+     if (_isCropModeActive)
+     {
+         ExitCropMode();
+     }
+
+     if (_isScanModeActive) return;
+     
+     _isScanModeActive = true;
+     _scanRect = Rect.Empty;
+     
+     // Show scan rectangle (green)
+     var scanRect = this.FindName("ScanRectangle") as System.Windows.Shapes.Rectangle;
+     if (scanRect != null)
+     {
+         scanRect.Visibility = Visibility.Collapsed; // Will be shown when user draws
+     }
+     
+     ImageCanvas.Cursor = System.Windows.Input.Cursors.Cross;
+     StatusHint.Text = "?? Click and drag to select the text area to scan";
+     
+     System.Diagnostics.Debug.WriteLine("[Scan] Entered scan mode");
+ }
+
+ private void ExitScanMode()
+ {
+     if (!_isScanModeActive) return;
+     
+     _isScanModeActive = false;
+     _scanRect = Rect.Empty;
+     _isScanDrawing = false;
+     
+     // Hide scan rectangle
+     var scanRect = this.FindName("ScanRectangle") as System.Windows.Shapes.Rectangle;
+     if (scanRect != null)
+     {
+         scanRect.Visibility = Visibility.Collapsed;
+     }
+     
+     ImageCanvas.Cursor = System.Windows.Input.Cursors.Arrow;
+     StatusHint.Text = string.Empty;
+     
+     System.Diagnostics.Debug.WriteLine("[Scan] Exited scan mode");
+ }
+
  private void MainWindow_PreviewKeyDown_CancelCrop(object? sender, System.Windows.Input.KeyEventArgs e)
  {
  if (e.Key == System.Windows.Input.Key.Escape)
@@ -132,8 +180,16 @@ namespace ItemManager
  ImgPreview.ReleaseMouseCapture();
  _cropRect = Rect.Empty;
  }
- // Always exit crop mode when Esc pressed
+ if (_isScanDrawing)
+ {
+ // If actively dragging scan selection, cancel it
+ _isScanDrawing = false;
+ ImgPreview.ReleaseMouseCapture();
+ _scanRect = Rect.Empty;
+ }
+ // Exit both modes when Esc pressed
  ExitCropMode();
+ ExitScanMode();
  e.Handled = true;
  }
  }
