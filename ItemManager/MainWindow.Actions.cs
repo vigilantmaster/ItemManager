@@ -21,11 +21,7 @@ namespace ItemManager
  private BitmapSource? _originalImage;
  private Rect _cropRect;
 
- // Separate scan mode fields (for OCR text selection)
- private Rect _scanRect;
- private bool _isScanModeActive = false;
- private bool _isScanDrawing = false;
- private Point _scanStartPoint;
+ // Scan mode fields moved to MainWindow.Scan.cs
 
  private bool _isEditMode = false;
  private string? _editingItemId = null;
@@ -1052,8 +1048,7 @@ namespace ItemManager
      // After detection, update button to show it's ready to scan
      if (_cropRect.Width > 0)
      {
-         BtnScanName.Content = "?? Scan Selected Area";
-         BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
+ BtnScanName.Content = "Scan Selected Area"; BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
          StatusHint.Text = "? Text area detected! Click 'Scan Selected Area' to extract text.";
      }
  }
@@ -1518,7 +1513,7 @@ namespace ItemManager
  if (_isCropModeActive)
  {
  ExitCropMode();
- BtnScanName.Content = "?? Scan";
+ BtnScanName.Content = "Scan";;
  BtnScanName.ClearValue(BackgroundProperty);
  _cropRect = Rect.Empty;
  CropRectangle.Visibility = Visibility.Collapsed;

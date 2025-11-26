@@ -87,8 +87,8 @@ namespace ItemManager
             // Check Tesseract
             statuses.Add(await CheckTesseractStatusAsync());
 
-            // Check Gemini
-            statuses.Add(await CheckGeminiStatusAsync());
+            // Gemini removed - no internet connection
+            // statuses.Add(await CheckGeminiStatusAsync());
 
             // Check Llama
             statuses.Add(await CheckPythonLlamaStatusAsync());
@@ -106,7 +106,7 @@ namespace ItemManager
                 var status = new OcrProviderStatus
                 {
                     Provider = OcrProvider.Tesseract,
-                    DisplayName = "Tesseract (Offline)"
+                    DisplayName = "Tesseract"
                 };
 
                 try
@@ -114,12 +114,12 @@ namespace ItemManager
                     if (TesseractOcrClient.IsAvailable())
                     {
                         status.IsAvailable = true;
-                        status.StatusMessage = "? Available - Offline OCR";
+                        status.StatusMessage = "Available";
                     }
                     else
                     {
                         status.IsAvailable = false;
-                        status.StatusMessage = "? Missing: eng.traineddata file";
+                        status.StatusMessage = "Missing data file";
                     }
                 }
                 catch (Exception ex)
@@ -196,7 +196,7 @@ namespace ItemManager
                 var status = new OcrProviderStatus
                 {
                     Provider = OcrProvider.Llama,
-                    DisplayName = "Llama 90B (Python)"
+                    DisplayName = "Llama 90B"
                 };
 
                 try
@@ -204,18 +204,18 @@ namespace ItemManager
                     if (PythonLlamaOcrClient.IsAvailable())
                     {
                         status.IsAvailable = true;
-                        status.StatusMessage = "? Available - Local AI model (Python)";
+                        status.StatusMessage = "Available";
                     }
                     else
                     {
                         status.IsAvailable = false;
-                        status.StatusMessage = "? Python/Model not found";
+                        status.StatusMessage = "Python/Model not found";
                     }
                 }
                 catch (Exception ex)
                 {
                     status.IsAvailable = false;
-                    status.StatusMessage = $"? Error: {ex.Message}";
+                    status.StatusMessage = $"Error: {ex.Message}";
                 }
 
                 return status;
