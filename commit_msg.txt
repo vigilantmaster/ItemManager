@@ -1,0 +1,9 @@
+UI Improvements: Clean interface, scan/crop separation, and OCR provider selection
+
+- Shortened OCR provider dropdown text
+- Increased scan button size from 80px to 100px
+- Removed emojis from UI
+- Separated scan and crop functionality (green vs red rectangles)
+- Fixed OCR provider selection to respect user choice
+- Improved code organization (MainWindow.Scan.cs created)
+- Updated .gitignore to exclude large installer files
