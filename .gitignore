@@ -369,6 +369,7 @@ InstallerTransferPackage/
 NSISInstaller/
 
 # Large prerequisite installers (all locations)
+# Note: .NET 8 runtime will be downloaded by installer script automatically
 ItemManager/Resources/Prerequisites/*.exe
 **/Prerequisites/*.exe
 **/Prerequisites/*.msi

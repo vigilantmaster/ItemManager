@@ -26,17 +26,42 @@ Copy-Item -Path "ItemManager\bin\Release\net8.0-windows\*" -Destination "$output
 
 # Copy .NET installer from Resources or current directory
 $dotnetInstaller = $null
+$resourcesPath = "ItemManager\Resources\Prerequisites"
+
+# Ensure Prerequisites directory exists
+if (-not (Test-Path $resourcesPath)) {
+    New-Item -Path $resourcesPath -ItemType Directory -Force | Out-Null
+    Write-Host "Created Prerequisites directory" -ForegroundColor Gray
+}
 
 # Check in Resources first (preferred location)
-$resourceDotnet = Get-ChildItem -Path "ItemManager\Resources\Prerequisites" -Filter "windowsdesktop-runtime-8.0*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+$resourceDotnet = Get-ChildItem -Path $resourcesPath -Filter "windowsdesktop-runtime-8.0*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($resourceDotnet) {
     $dotnetInstaller = $resourceDotnet
     Write-Host ".NET 8 installer found in Resources" -ForegroundColor Green
 } else {
-    # Fallback: check current directory
-    $dotnetInstaller = Get-ChildItem -Filter "windowsdesktop-runtime-8.0*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($dotnetInstaller) {
-        Write-Host ".NET 8 installer found in current directory" -ForegroundColor Yellow
+    # Not found - offer to download automatically
+    Write-Host ".NET 8 installer not found in Resources" -ForegroundColor Yellow
+    Write-Host "Downloading .NET 8 Desktop Runtime..." -ForegroundColor Cyan
+    
+    try {
+        $url = "https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x64.exe"
+        $dotnetPath = "$resourcesPath\windowsdesktop-runtime-8.0.11-win-x64.exe"
+        
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest -Uri $url -OutFile $dotnetPath -UseBasicParsing
+        $ProgressPreference = 'Continue'
+        
+        if (Test-Path $dotnetPath) {
+            $dotnetInstaller = Get-Item $dotnetPath
+            $downloadSize = [math]::Round($dotnetInstaller.Length / 1MB, 2)
+            Write-Host "? Downloaded .NET 8 installer ($downloadSize MB)" -ForegroundColor Green
+        } else {
+            Write-Host "? Download failed" -ForegroundColor Red
+        }
+    } catch {
+        Write-Host "? Error downloading .NET 8: $_" -ForegroundColor Red
+        Write-Host "  You can manually run: .\SetupDotNet8Resource.ps1" -ForegroundColor Gray
     }
 }
 
@@ -45,8 +70,8 @@ if ($dotnetInstaller) {
     $dotnetSize = [math]::Round((Get-Item $dotnetInstaller.FullName).Length / 1MB, 2)
     Write-Host "  ? .NET 8 installer included ($dotnetSize MB)" -ForegroundColor Green
 } else {
-    Write-Host "  ??  .NET 8 installer not found" -ForegroundColor Yellow
-    Write-Host "     Run: .\SetupDotNet8Resource.ps1 to download it" -ForegroundColor Gray
+    Write-Host "  ? .NET 8 installer not included" -ForegroundColor Yellow
+    Write-Host "     Installer will work, but users must install .NET 8 manually" -ForegroundColor Gray
 }
 
 # Copy Tesseract data
