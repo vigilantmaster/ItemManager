@@ -1,298 +1,219 @@
 @echo off
-REM ============================================
-REM ItemManager - Portable Installer
-REM Run this on the target computer
-REM ============================================
+setlocal enabledelayedexpansion
+title ItemManager Installation - Checking Prerequisites...
+color 0B
 
-cls
-color 0A
 echo.
-echo ============================================
-echo   ItemManager - Installation Wizard
-echo ============================================
+echo ===============================================
+echo    ItemManager - Portable Installation
+echo ===============================================
 echo.
 
-REM Check if running as Administrator
+REM Get the directory where this batch file is located
+set "INSTALLER_DIR=%~dp0"
+cd /d "%INSTALLER_DIR%"
+
+REM Check for administrator privileges (needed for .NET installation)
 net session >nul 2>&1
 if %errorLevel% neq 0 (
-    echo This installer needs Administrator privileges.
-    echo Please right-click and select "Run as Administrator"
     echo.
-    pause
+    echo [33m WARNING: Not running as Administrator[0m
+    echo.
+    echo Some features may require administrator privileges.
+    echo If .NET 8 needs to be installed, please right-click Install.bat
+    echo and select "Run as Administrator"
+    echo.
+    timeout /t 3 >nul
+)
+
+REM Step 1: Check if .NET 8 is installed
+echo.
+echo [36m[1/4] Checking for .NET 8 Runtime...[0m
+echo.
+
+REM Run PowerShell detection script
+powershell -ExecutionPolicy Bypass -File "%INSTALLER_DIR%CheckDotNet.ps1" >nul 2>&1
+set DOTNET_CHECK=%errorLevel%
+
+if %DOTNET_CHECK% equ 0 (
+    echo [32m  ? .NET 8 Desktop Runtime is already installed[0m
+    goto :DotNetReady
+)
+
+REM .NET 8 not found - offer to install
+echo [33m  ! .NET 8 Desktop Runtime not found[0m
+echo.
+echo ItemManager requires .NET 8 Desktop Runtime to run.
+echo.
+echo Good news: This installer includes .NET 8 (no internet required!)
+echo Installation takes about 1-2 minutes.
+echo.
+choice /C YN /M "Would you like to install .NET 8 Desktop Runtime now"
+
+if errorlevel 2 (
+    echo.
+    echo [33m Installation cancelled.[0m
+    echo.
+    echo You can install .NET 8 manually later by running:
+    echo   Prerequisites\windowsdesktop-runtime-8.0.x-win-x64.exe
+    echo.
+    echo Press any key to exit...
+    pause >nul
     exit /b 1
 )
 
-echo [1/5] Checking system requirements...
+REM Install .NET 8
+echo.
+echo [36m Installing .NET 8 Desktop Runtime...[0m
+echo.
+echo This may take 1-2 minutes. Please wait...
 echo.
 
-REM Check Windows version
-ver | findstr /i "10\." >nul
-if %errorlevel% equ 0 (
-    echo [OK] Windows 10 detected
-    goto :check_dotnet
-)
-ver | findstr /i "11\." >nul
-if %errorlevel% equ 0 (
-    echo [OK] Windows 11 detected
-    goto :check_dotnet
-)
-echo [WARNING] Unsupported Windows version detected
-echo This app requires Windows 10 or later
-
-:check_dotnet
-echo.
-echo [2/5] Checking .NET Runtime...
-echo.
-
-REM Check if .NET 8 Desktop Runtime is installed
-dotnet --list-runtimes 2>nul | findstr "Microsoft.WindowsDesktop.App 8.0" >nul
-if %errorlevel% equ 0 (
-    echo [OK] .NET 8 Desktop Runtime is installed
-    goto :install_app
-)
-
-echo [ERROR] .NET 8 Desktop Runtime is NOT installed!
-echo.
-echo This application requires .NET 8 Desktop Runtime.
-echo.
-echo Option 1: Download and install automatically (RECOMMENDED)
-echo Option 2: Download manually and install
-echo Option 3: Continue without .NET (app will not work)
-echo.
-choice /c 123 /n /m "Select option (1, 2, or 3): "
-
-if errorlevel 3 goto :install_app
-if errorlevel 2 goto :manual_download
-if errorlevel 1 goto :auto_download
-
-:auto_download
-echo.
-echo Downloading .NET 8 Desktop Runtime...
-echo.
-
-REM Download .NET 8 installer
-set "DOTNET_URL=https://download.visualstudio.microsoft.com/download/pr/907765b0-2bf8-494e-93aa-5ef9553c5d68/a9308dc010617e6716c0e6abd53b05ce/windowsdesktop-runtime-8.0.11-win-x64.exe"
-set "INSTALLER=%TEMP%\dotnet-desktop-runtime.exe"
-
-powershell -Command "& {[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%DOTNET_URL%' -OutFile '%INSTALLER%'}"
-
-if exist "%INSTALLER%" (
+if not exist "%INSTALLER_DIR%Prerequisites\windowsdesktop-runtime-8.0.*.exe" (
+    echo [31m ERROR: .NET 8 installer not found![0m
     echo.
-    echo Installing .NET 8 Desktop Runtime...
-    echo This may take a few minutes...
+    echo Expected location:
+    echo   %INSTALLER_DIR%Prerequisites\windowsdesktop-runtime-8.0.x-win-x64.exe
     echo.
-    "%INSTALLER%" /install /quiet /norestart
-    
-    if %errorlevel% equ 0 (
-        echo [OK] .NET Runtime installed successfully
-        del "%INSTALLER%"
+    echo Please download it from:
+    echo   https://dotnet.microsoft.com/download/dotnet/8.0
+    echo.
+    echo Press any key to exit...
+    pause >nul
+    exit /b 1
+)
+
+REM Find the .NET installer
+for %%f in ("%INSTALLER_DIR%Prerequisites\windowsdesktop-runtime-8.0.*.exe") do set "DOTNET_INSTALLER=%%f"
+
+echo Installing from: !DOTNET_INSTALLER!
+echo.
+
+REM Run .NET installer silently
+"!DOTNET_INSTALLER!" /install /quiet /norestart
+
+if %errorLevel% neq 0 (
+    echo [33m .NET installation completed with warnings (Code: %errorLevel%)[0m
+    echo.
+    echo This is usually okay. Continuing...
+    timeout /t 2 >nul
+) else (
+    echo [32m  ? .NET 8 installed successfully![0m
+)
+
+REM Verify installation
+echo.
+echo Verifying .NET 8 installation...
+powershell -ExecutionPolicy Bypass -File "%INSTALLER_DIR%CheckDotNet.ps1" >nul 2>&1
+if %errorLevel% neq 0 (
+    echo.
+    echo [33m WARNING: .NET 8 verification failed[0m
+    echo.
+    echo The installation completed but verification failed.
+    echo This might be okay - ItemManager may still work.
+    echo.
+    echo If you experience issues, try:
+    echo   1. Restarting your computer
+    echo   2. Manually installing: !DOTNET_INSTALLER!
+    echo.
+    timeout /t 5
+) else (
+    echo [32m  ? .NET 8 verified and ready![0m
+)
+
+:DotNetReady
+
+REM Step 2: Detect data folder location
+echo.
+echo [36m[2/4] Locating data folder...[0m
+echo.
+
+set "DATA_FOLDER=%USERPROFILE%\Pictures\Item manager"
+
+if not exist "!DATA_FOLDER!" (
+    echo   Creating new data folder...
+    mkdir "!DATA_FOLDER!" 2>nul
+    if exist "!DATA_FOLDER!" (
+        echo [32m  ? Created: !DATA_FOLDER![0m
     ) else (
-        echo [ERROR] Installation failed
-        echo Please install manually from: https://dotnet.microsoft.com/download/dotnet/8.0
-        pause
-        exit /b 1
+        echo [31m  × Failed to create data folder[0m
+        set "DATA_FOLDER=%USERPROFILE%\Documents\Item manager"
+        echo   Trying alternate location: !DATA_FOLDER!
+        mkdir "!DATA_FOLDER!" 2>nul
     )
 ) else (
-    echo [ERROR] Download failed
-    echo Please install manually from: https://dotnet.microsoft.com/download/dotnet/8.0
-    pause
+    echo [32m  ? Found existing: !DATA_FOLDER![0m
+)
+
+REM Step 3: Copy application files
+echo.
+echo [36m[3/4] Installing ItemManager...[0m
+echo.
+
+if not exist "%INSTALLER_DIR%ItemManager\ItemManager.exe" (
+    echo [31m ERROR: ItemManager.exe not found in installation package![0m
+    echo.
+    echo Press any key to exit...
+    pause >nul
     exit /b 1
 )
 
-goto :install_app
+REM Copy all files from ItemManager folder to data folder
+echo   Copying application files...
+xcopy /E /I /Y /Q "%INSTALLER_DIR%ItemManager\*" "!DATA_FOLDER!\" >nul 2>&1
 
-:manual_download
-echo.
-echo Please download .NET 8 Desktop Runtime from:
-echo https://dotnet.microsoft.com/download/dotnet/8.0
-echo.
-echo Click: ".NET Desktop Runtime 8.0.x - Windows x64"
-echo Run the installer, then run this script again.
-echo.
-pause
-exit /b 0
-
-:install_app
-echo.
-echo [3/5] Installing ItemManager application...
-echo.
-
-REM Determine installation path
-set "INSTALL_PATH=%ProgramFiles%\ItemManager"
-set "DATA_PATH=%USERPROFILE%\Pictures\Item manager"
-
-echo Application will be installed to:
-echo %INSTALL_PATH%
-echo.
-echo Data will be stored in:
-echo %DATA_PATH%
-echo.
-
-REM Check if data already exists
-set "DATA_EXISTS=0"
-if exist "%DATA_PATH%\Inventory.xlsx" (
-    set "DATA_EXISTS=1"
-    echo.
-    echo ??????????????????????????????????????????????????????????
-    echo ?  EXISTING DATA DETECTED!                               ?
-    echo ??????????????????????????????????????????????????????????
-    echo.
-    echo Found existing inventory data at:
-    echo %DATA_PATH%\Inventory.xlsx
-    echo.
-    echo Your existing data will be PRESERVED.
-    echo The installer will NOT overwrite your inventory.
-    echo.
-)
-
-choice /c YN /n /m "Continue with installation? (Y/N): "
-if errorlevel 2 goto :cancel_install
-
-REM Create installation directory
-if not exist "%INSTALL_PATH%" mkdir "%INSTALL_PATH%"
-
-REM Copy application files
-echo.
-echo Copying application files...
-xcopy /E /I /Y /Q "%~dp0App\*" "%INSTALL_PATH%" >nul 2>&1
-
-if %errorlevel% neq 0 (
-    echo [ERROR] Failed to copy application files
-    pause
-    exit /b 1
-)
-
-echo [OK] Application files installed
-
-REM Create data directory
-echo.
-echo [4/5] Setting up data directories...
-echo.
-
-if not exist "%DATA_PATH%" mkdir "%DATA_PATH%"
-if not exist "%DATA_PATH%\Images" mkdir "%DATA_PATH%\Images"
-if not exist "%DATA_PATH%\tessdata" mkdir "%DATA_PATH%\tessdata"
-
-REM Copy data files ONLY if they don't already exist
-if "%DATA_EXISTS%"=="0" (
-    echo No existing data found. Copying sample/template files...
-    
-    if exist "%~dp0Data\Inventory.xlsx" (
-        copy /Y "%~dp0Data\Inventory.xlsx" "%DATA_PATH%\" >nul 2>&1
-        echo [OK] Inventory template copied
-    )
+if %errorLevel% equ 0 (
+    echo [32m  ? Application files installed[0m
 ) else (
-    echo [SKIPPED] Inventory.xlsx already exists - preserving your data
+    echo [33m  ! Some files may not have copied (Code: %errorLevel%)[0m
 )
 
-REM Always update images if they exist in the package (user might have new images)
-if exist "%~dp0Data\Images\*.*" (
-    echo Updating images...
-    xcopy /E /I /Y /Q "%~dp0Data\Images\*" "%DATA_PATH%\Images\" >nul 2>&1
-    echo [OK] Images updated
+REM Step 4: Create desktop shortcut
+echo.
+echo [36m[4/4] Creating shortcuts...[0m
+echo.
+
+powershell -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut('%USERPROFILE%\Desktop\ItemManager.lnk'); $s.TargetPath = '!DATA_FOLDER!\ItemManager.exe'; $s.WorkingDirectory = '!DATA_FOLDER!'; $s.IconLocation = '!DATA_FOLDER!\ItemManager.exe'; $s.Description = 'ItemManager - Inventory Management System'; $s.Save()" >nul 2>&1
+
+if %errorLevel% equ 0 (
+    echo [32m  ? Desktop shortcut created[0m
+) else (
+    echo [33m  ! Could not create desktop shortcut[0m
 )
 
-REM Always copy tessdata (OCR language data)
-if exist "%~dp0Data\tessdata" (
-    xcopy /E /I /Y /Q "%~dp0Data\tessdata\*" "%DATA_PATH%\tessdata\" >nul 2>&1
-    echo [OK] OCR language data copied
-)
-
-echo [OK] Data directories configured
-
-REM Create desktop shortcut
+REM Installation complete
 echo.
-echo [5/5] Creating shortcuts...
+echo ===============================================
+echo [32m    Installation Complete![0m
+echo ===============================================
 echo.
-
-powershell -Command "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut('%USERPROFILE%\Desktop\ItemManager.lnk'); $s.TargetPath = '%INSTALL_PATH%\ItemManager.exe'; $s.WorkingDirectory = '%INSTALL_PATH%'; $s.IconLocation = '%INSTALL_PATH%\ItemManager.exe'; $s.Description = 'ItemManager - Inventory Management'; $s.Save()"
-
-if %errorlevel% equ 0 (
-    echo [OK] Desktop shortcut created
-)
-
-REM Create Start Menu shortcut
-powershell -Command "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut('%APPDATA%\Microsoft\Windows\Start Menu\Programs\ItemManager.lnk'); $s.TargetPath = '%INSTALL_PATH%\ItemManager.exe'; $s.WorkingDirectory = '%INSTALL_PATH%'; $s.IconLocation = '%INSTALL_PATH%\ItemManager.exe'; $s.Description = 'ItemManager - Inventory Management'; $s.Save()"
-
-if %errorlevel% equ 0 (
-    echo [OK] Start Menu shortcut created
-)
-
-REM Create uninstaller
-echo @echo off > "%INSTALL_PATH%\Uninstall.bat"
-echo REM Uninstaller for ItemManager >> "%INSTALL_PATH%\Uninstall.bat"
-echo. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo ============================================ >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo   ItemManager Uninstaller >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo ============================================ >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo This will remove ItemManager from your computer. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo Your data in Pictures\Item manager will NOT be deleted. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo You can manually remove it later if desired. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo. >> "%INSTALL_PATH%\Uninstall.bat"
-echo choice /c YN /n /m "Continue with uninstall? (Y/N): " >> "%INSTALL_PATH%\Uninstall.bat"
-echo if errorlevel 2 goto :cancel >> "%INSTALL_PATH%\Uninstall.bat"
-echo. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo Removing shortcuts... >> "%INSTALL_PATH%\Uninstall.bat"
-echo del "%%USERPROFILE%%\Desktop\ItemManager.lnk" 2^>nul >> "%INSTALL_PATH%\Uninstall.bat"
-echo del "%%APPDATA%%\Microsoft\Windows\Start Menu\Programs\ItemManager.lnk" 2^>nul >> "%INSTALL_PATH%\Uninstall.bat"
-echo. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo Removing application files... >> "%INSTALL_PATH%\Uninstall.bat"
-echo cd /d "%%ProgramFiles%%" >> "%INSTALL_PATH%\Uninstall.bat"
-echo rmdir /s /q "ItemManager" >> "%INSTALL_PATH%\Uninstall.bat"
-echo. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo ItemManager has been uninstalled successfully. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo. >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo Your data remains at: >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo %%USERPROFILE%%\Pictures\Item manager >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo. >> "%INSTALL_PATH%\Uninstall.bat"
-echo pause >> "%INSTALL_PATH%\Uninstall.bat"
-echo exit /b 0 >> "%INSTALL_PATH%\Uninstall.bat"
-echo. >> "%INSTALL_PATH%\Uninstall.bat"
-echo :cancel >> "%INSTALL_PATH%\Uninstall.bat"
-echo echo Uninstall cancelled. >> "%INSTALL_PATH%\Uninstall.bat"
-echo pause >> "%INSTALL_PATH%\Uninstall.bat"
-echo exit /b 0 >> "%INSTALL_PATH%\Uninstall.bat"
-
+echo ItemManager has been installed to:
+echo   !DATA_FOLDER!
 echo.
-echo ============================================
-echo   Installation Complete!
-echo ============================================
+echo Features installed:
+echo   [32m?[0m Application files
+echo   [32m?[0m .NET 8 Runtime (if needed)
+echo   [32m?[0m Tesseract OCR with English language data
+echo   [32m?[0m Desktop shortcut
 echo.
-echo ItemManager has been installed successfully.
+echo You can now:
+echo   • Double-click "ItemManager" on your desktop
+echo   • Or run: !DATA_FOLDER!\ItemManager.exe
 echo.
-echo Installed to: %INSTALL_PATH%
-echo Data folder: %DATA_PATH%
-echo.
-if "%DATA_EXISTS%"=="1" (
-    echo ? YOUR EXISTING DATA WAS PRESERVED
-    echo    Your inventory and images are safe!
+choice /C YN /M "Would you like to start ItemManager now"
+
+if errorlevel 2 (
     echo.
+    echo Installation finished. You can start ItemManager anytime from your desktop.
+    timeout /t 3
+    exit /b 0
 )
-echo Shortcuts created:
-echo  - Desktop: ItemManager.lnk
-echo  - Start Menu: ItemManager
-echo.
-echo To uninstall: Run Uninstall.bat in installation folder
-echo.
-choice /c YN /n /m "Launch ItemManager now? (Y/N): "
-if errorlevel 2 goto :end
 
-start "" "%INSTALL_PATH%\ItemManager.exe"
-goto :end
+echo.
+echo Starting ItemManager...
+timeout /t 1 >nul
 
-:cancel_install
-echo.
-echo Installation cancelled by user.
-echo.
-pause
-exit /b 0
+start "" "!DATA_FOLDER!\ItemManager.exe"
 
-:end
-echo.
-echo Thank you for installing ItemManager!
-echo.
-pause
+timeout /t 2
 exit /b 0

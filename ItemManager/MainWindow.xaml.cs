@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 
 namespace ItemManager
@@ -29,6 +30,9 @@ namespace ItemManager
         {
             InitializeComponent();
 
+            // Load version from assembly
+            LoadVersionInfo();
+
             // Initialize camera list and UI
             LoadCameraDevices();
 
@@ -42,6 +46,22 @@ namespace ItemManager
 
             // Ensure any running webcam is stopped when the window closes
             this.Closing += MainWindow_Closing;
+        }
+
+        private void LoadVersionInfo()
+        {
+            try
+            {
+                var version = Assembly.GetExecutingAssembly().GetName().Version;
+                if (version != null && TxtVersion != null)
+                {
+                    TxtVersion.Text = $"{version.Major}.{version.Minor}.{version.Build}";
+                }
+            }
+            catch
+            {
+                // If version loading fails, keep default
+            }
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)

@@ -347,7 +347,7 @@ VerticalAlignment="Center"
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            
+                        
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
@@ -425,7 +425,7 @@ VerticalAlignment="Center"
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            
+                        
                             <!-- Clear Selection button - shows after drawing crop rectangle -->
                             <Button x:Name="BtnClearSelection" 
                                     Grid.Row="0"
@@ -436,7 +436,7 @@ VerticalAlignment="Center"
                                     Margin="0,0,0,5" 
                                     Height="36"
                                     Visibility="Collapsed"/>
-                            
+                        
                             <!-- Crop and Reset buttons -->
                             <Button x:Name="BtnCropImage" 
                                     Grid.Row="1"
@@ -446,7 +446,7 @@ VerticalAlignment="Center"
                                     Margin="0,0,5,0" 
                                     Height="36"
                                     Visibility="Collapsed"/>
-                            
+                        
                             <Button x:Name="BtnResetCrop" 
                                     Grid.Row="1"
                                     Grid.Column="1"
@@ -880,7 +880,8 @@ VerticalAlignment="Center"
                         
                                 <TextBlock TextWrapping="Wrap" 
                                            FontSize="12"
-                                           Foreground="{DynamicResource ForegroundBrush}">
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15">
                                     • <Run FontWeight="Bold">Smart Migration</Run> creates automatic backups before making changes
                                     <LineBreak/>
                                     • <Run FontWeight="Bold">Fix Paths</Run> only updates the Excel file, doesn't modify images
@@ -896,15 +897,522 @@ VerticalAlignment="Center"
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
+            
+            <!-- Help/About Tab -->
+            <TabItem Header="Help">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20">
+                        <TextBlock Text="📚 ItemManager Help &amp; Guide" 
+                                   FontSize="24" 
+                                   FontWeight="Bold" 
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   Margin="0,0,0,20"/>
+                        
+                        <!-- Quick Start Guide -->
+                        <Border BorderBrush="{DynamicResource AccentBrush}" 
+                                BorderThickness="2" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="🚀 Quick Start Guide" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,15"/>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="13"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10">
+                                    <Run FontWeight="Bold">Adding Your First Item:</Run>
+                                </TextBlock>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15"
+                                           LineHeight="22">
+                                    1️⃣ <Run FontWeight="Bold">Take or Load a Photo</Run>
+                                    <LineBreak/>
+                                    • Click "Start Webcam" and "Take Picture", OR
+                                    <LineBreak/>
+                                    • Click "Choose Image File" to load an existing photo
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    2️⃣ <Run FontWeight="Bold">Scan Product Name (Optional)</Run>
+                                    <LineBreak/>
+                                    • Click "🔍 Scan" button
+                                    <LineBreak/>
+                                    • Choose to select text area or scan whole image
+                                    <LineBreak/>
+                                    • OCR will detect product name automatically
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    3️⃣ <Run FontWeight="Bold">Fill in Details</Run>
+                                    <LineBreak/>
+                                    • Category (e.g., "Electronics", "Furniture")
+                                    <LineBreak/>
+                                    • Name (product name)
+                                    <LineBreak/>
+                                    • Company (brand/manufacturer)
+                                    <LineBreak/>
+                                    • Location (where you keep it)
+                                    <LineBreak/>
+                                    • Description (optional details)
+                                    <LineBreak/>
+                                    • Value (price/worth)
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    4️⃣ <Run FontWeight="Bold">Submit!</Run>
+                                    <LineBreak/>
+                                    • Click "Submit Item"
+                                    <LineBreak/>
+                                    • Item is saved with auto-generated ID
+                                    <LineBreak/>
+                                    • Image is stored in organized folders
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Submit Tab Features -->
+                        <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                BorderThickness="1" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="📝 Submit New Item Tab - Button Guide" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,15"/>
+                                
+                                <!-- Camera Buttons -->
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="13"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,8">
+                                    <Run FontWeight="Bold" Foreground="#4CAF50">📷 Camera Controls:</Run>
+                                </TextBlock>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="15,0,0,15"
+                                           LineHeight="20">
+                                    • <Run FontWeight="Bold">Start Webcam:</Run> Activates your webcam for live preview
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Take Picture:</Run> Captures current webcam frame
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Stop Webcam:</Run> Stops the camera feed
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Choose Image File:</Run> Load photo from your computer
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    💡 <Run FontStyle="Italic">Tip: Webcam automatically switches to selected camera</Run>
+                                </TextBlock>
+                                
+                                <!-- OCR Button -->
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="13"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,8">
+                                    <Run FontWeight="Bold" Foreground="#2196F3">🔍 OCR Text Recognition:</Run>
+                                </TextBlock>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="15,0,0,15"
+                                           LineHeight="20">
+                                    • <Run FontWeight="Bold">Scan Button:</Run> Extracts text from image
+                                    <LineBreak/>
+                                    • Choose "Select area" for best accuracy
+                                    <LineBreak/>
+                                    • Draw a box around product name
+                                    <LineBreak/>
+                                    • App automatically detects and fills name field
+                                    <LineBreak/><LineBreak/>
+                                    💡 <Run FontStyle="Italic">Tip: Select just the text area for better results!</Run>
+                                </TextBlock>
+                                
+                                <!-- Crop Buttons -->
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="13"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,8">
+                                    <Run FontWeight="Bold" Foreground="#FF9800">✂️ Image Editing:</Run>
+                                </TextBlock>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="15,0,0,15"
+                                           LineHeight="20">
+                                    • <Run FontWeight="Bold">Enable Crop Mode:</Run> Activate/deactivate cropping
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Clear Selection:</Run> Remove current selection
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">✂️ Crop:</Run> Apply the crop to image
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">🔄 Reset:</Run> Restore original image
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    💡 <Run FontStyle="Italic">Tip: Click and drag on image to draw crop box</Run>
+                                </TextBlock>
+                                
+                                <!-- Submit Button -->
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="13"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,8">
+                                    <Run FontWeight="Bold" Foreground="#4CAF50">✅ Action Buttons:</Run>
+                                </TextBlock>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="15,0,0,0"
+                                           LineHeight="20">
+                                    • <Run FontWeight="Bold">Submit Item:</Run> Saves new item to inventory
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Update Item:</Run> Saves changes (in edit mode)
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Cancel Edit:</Run> Discards changes and returns to normal mode
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- View Items Tab -->
+                        <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                BorderThickness="1" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="📋 View Items Tab - Features" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,15"/>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15"
+                                           LineHeight="20">
+                                    • <Run FontWeight="Bold">Search Box:</Run> Filter items by any field (ID, name, category, etc.)
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Data Grid:</Run> Shows all items with thumbnails
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Click Row:</Run> Shows large preview at bottom
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Double-Click:</Run> Opens item for editing
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Right-Click:</Run> Context menu with Edit/Delete options
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Edit Button:</Run> Edit selected item
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Delete Button:</Run> Delete selected item (with confirmation)
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    💡 <Run FontStyle="Italic">Tip: Items load automatically when you switch to this tab</Run>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Tools Tab -->
+                        <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                BorderThickness="1" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="🛠️ Tools Tab - Maintenance" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,15"/>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15"
+                                           LineHeight="20">
+                                    <Run FontWeight="Bold" Foreground="#4CAF50">💾 Backup Your Data:</Run>
+                                    <LineBreak/>
+                                    • Creates complete ZIP backup of database and images
+                                    <LineBreak/>
+                                    • Choose where to save (cloud, USB, network)
+                                    <LineBreak/>
+                                    • Includes restoration instructions
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold" Foreground="#2196F3">🔄 Smart Migration:</Run>
+                                    <LineBreak/>
+                                    • Converts old IDs to new 4-digit format
+                                    <LineBreak/>
+                                    • Matches files to database entries
+                                    <LineBreak/>
+                                    • Renames files and updates paths
+                                    <LineBreak/>
+                                    • Creates backup automatically
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold" Foreground="#FF9800">🔧 Fix Image Paths:</Run>
+                                    <LineBreak/>
+                                    • Repairs broken image paths in database
+                                    <LineBreak/>
+                                    • Searches for missing images
+                                    <LineBreak/>
+                                    • Updates Excel with correct locations
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold">📊 Diagnostic Report:</Run>
+                                    <LineBreak/>
+                                    • Analyzes database health
+                                    <LineBreak/>
+                                    • Shows missing images
+                                    <LineBreak/>
+                                    • Identifies problems
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold">📄 View Raw Data:</Run>
+                                    <LineBreak/>
+                                    • Shows exact Excel content
+                                    <LineBreak/>
+                                    • Useful for debugging
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Keyboard Shortcuts -->
+                        <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                BorderThickness="1" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="⌨️ Keyboard Shortcuts &amp; Tips" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,15"/>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           LineHeight="20">
+                                    • <Run FontWeight="Bold">Double-click item:</Run> Opens for editing
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Right-click item:</Run> Shows context menu
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Click and drag on image:</Run> Create crop selection
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">ESC (when crop active):</Run> Cancel crop mode
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Tab key:</Run> Navigate between fields
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold" Foreground="{DynamicResource AccentBrush}">Pro Tips:</Run>
+                                    <LineBreak/>
+                                    • Use Categories to organize your items
+                                    <LineBreak/>
+                                    • OCR works best with clear, well-lit images
+                                    <LineBreak/>
+                                    • Select just the text area for accurate OCR
+                                    <LineBreak/>
+                                    • Backup regularly to protect your data
+                                    <LineBreak/>
+                                    • Use Search to quickly find items
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Data Location -->
+                        <Border BorderBrush="#2196F3" 
+                                BorderThickness="2" 
+                                Background="#332196F3"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="📁 Where Your Data is Stored" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="#2196F3"
+                                           Margin="0,0,0,15"/>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           LineHeight="20">
+                                    <Run FontWeight="Bold">Main Folder:</Run>
+                                    <LineBreak/>
+                                    📂 %USERPROFILE%\Pictures\Item manager\
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold">Contains:</Run>
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Inventory.xlsx</Run> - Your database file
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Images\</Run> - Folder with all images (organized by category)
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">Backups\</Run> - Automatic backups
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">tessdata\</Run> - OCR language data
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">error_log.txt</Run> - Error logs (if issues occur)
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    💡 <Run FontStyle="Italic">You can open this folder from Windows Explorer</Run>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Troubleshooting -->
+                        <Border BorderBrush="#FFA500" 
+                                BorderThickness="2" 
+                                Background="#33FFA500"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="🔧 Troubleshooting Common Issues" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="#FFA500"
+                                           Margin="0,0,0,15"/>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           LineHeight="20">
+                                    <Run FontWeight="Bold" Foreground="#FFA500">❌ Images not showing:</Run>
+                                    <LineBreak/>
+                                    → Go to Tools tab → Run "Fix Image Paths"
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold" Foreground="#FFA500">❌ Webcam not working:</Run>
+                                    <LineBreak/>
+                                    → Select correct camera from dropdown
+                                    <LineBreak/>
+                                    → Check if another app is using camera
+                                    <LineBreak/>
+                                    → Try "Stop Webcam" then "Start Webcam"
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold" Foreground="#FFA500">❌ OCR not detecting text:</Run>
+                                    <LineBreak/>
+                                    → Use "Select area" option instead of full image
+                                    <LineBreak/>
+                                    → Ensure image is clear and well-lit
+                                    <LineBreak/>
+                                    → Draw selection box around just the text
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold" Foreground="#FFA500">❌ Can't click and drag for crop:</Run>
+                                    <LineBreak/>
+                                    → Click "Enable Crop Mode" first
+                                    <LineBreak/>
+                                    → Ensure you have an image loaded
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold" Foreground="#FFA500">❌ Database/data issues:</Run>
+                                    <LineBreak/>
+                                    → Run "Diagnostic Report" to identify problems
+                                    <LineBreak/>
+                                    → Use "Smart Migration" if IDs are mismatched
+                                    <LineBreak/>
+                                    → Restore from backup if needed
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- About Section -->
+                        <Border BorderBrush="{DynamicResource AccentBrush}" 
+                                BorderThickness="2" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15">
+                            <StackPanel>
+                                <TextBlock Text="ℹ️ About ItemManager" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,15"/>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           LineHeight="20">
+                                    <Run FontWeight="Bold">Version:</Run> <Run x:Name="TxtVersion">1.0.0</Run>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold">Author:</Run> Your Name
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold">Framework:</Run> .NET 8 Desktop Runtime
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold">Database:</Run> Excel (ClosedXML)
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold">OCR Engine:</Run> Tesseract 5.x
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold">Webcam:</Run> AForge.NET
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold">Features:</Run>
+                                    <LineBreak/>
+                                    • Excel-based inventory management
+                                    <LineBreak/>
+                                    • Webcam integration
+                                    <LineBreak/>
+                                    • OCR text recognition
+                                    <LineBreak/>
+                                    • Image cropping and editing
+                                    <LineBreak/>
+                                    • Category organization
+                                    <LineBreak/>
+                                    • Search and filter
+                                    <LineBreak/>
+                                    • Backup and restore tools
+                                    <LineBreak/>
+                                    • Data migration utilities
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold">Support:</Run>
+                                </TextBlock>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           LineHeight="20"
+                                           Margin="0,5,0,0">
+                                    • GitHub: <Hyperlink NavigateUri="https://github.com/vigilantmaster/ItemManager" RequestNavigate="Hyperlink_RequestNavigate">
+                                        https://github.com/vigilantmaster/ItemManager
+                                    </Hyperlink>
+                                </TextBlock>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           LineHeight="20">
+                                    • Issues: <Hyperlink NavigateUri="https://github.com/vigilantmaster/ItemManager/issues" RequestNavigate="Hyperlink_RequestNavigate">
+                                        https://github.com/vigilantmaster/ItemManager/issues
+                                    </Hyperlink>
+                                </TextBlock>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           LineHeight="20"
+                                           Margin="0,10,0,0">
+                                    <Run FontWeight="Bold">Copyright:</Run> © 2024 Your Name. All rights reserved.
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    Made with ❤️ for easy inventory management
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
         </TabControl>
-
-        <!-- Lower-right overlay image (uses application resource). Set IsHitTestVisible to false so it doesn't block UI interactions. -->
-   <Image Source="pack://application:,,,/Resources/museum.ico"
-      Width="96" Height="96"
-    HorizontalAlignment="Right" VerticalAlignment="Bottom"
-    Margin="12"
-     Opacity="0.9"
- Stretch="Uniform"
-       IsHitTestVisible="False"/>
     </Grid>
 </Window>

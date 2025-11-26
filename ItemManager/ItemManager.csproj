@@ -8,6 +8,16 @@
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Resources\museum.ico</ApplicationIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    
+    <!-- Version and Product Information -->
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Company>Your Name</Company>
+    <Authors>Your Name</Authors>
+    <Product>ItemManager</Product>
+    <Description>Inventory Management System with OCR and Webcam Integration</Description>
+    <Copyright>Copyright © 2024 Your Name. All rights reserved.</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,6 +31,7 @@
     <PackageReference Include="AForge.Video" Version="2.2.5" />
     <PackageReference Include="AForge.Video.DirectShow" Version="2.2.5" />
     <PackageReference Include="ClosedXML" Version="0.105.0" />
+    <PackageReference Include="IronOcr" Version="2024.11.4" />
     <PackageReference Include="System.Drawing.Common" Version="9.0.10" />
     <PackageReference Include="Tesseract" Version="5.2.0" />
   </ItemGroup>

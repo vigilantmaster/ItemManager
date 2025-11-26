@@ -64,41 +64,67 @@ namespace ItemManager
 
  progressWindow.Show();
 
- var resultText = await Task.Run(() =>
- {
- try
- {
+ // ✅ FIX: Prepare bitmap on UI thread BEFORE Task.Run
  BitmapSource bitmapSource = ImgPreview.Source as BitmapSource ?? _originalImage as BitmapSource;
- if (bitmapSource == null) return string.Empty;
+ if (bitmapSource == null)
+ {
+     progressWindow?.Close();
+     return;
+ }
+
+ // Freeze to make thread-safe
+ if (!bitmapSource.IsFrozen && bitmapSource.CanFreeze)
+ {
+     bitmapSource.Freeze();
+ }
 
  BitmapSource scanSource = bitmapSource;
+
+ // Handle cropping on UI thread if needed
  try
  {
- if (_cropRect.Width >0 && _originalImage != null)
+     if (_cropRect.Width > 0 && _originalImage != null)
+     {
+         int sx = Math.Max(0, (int)_cropRect.X);
+         int sy = Math.Max(0, (int)_cropRect.Y);
+         int sw = Math.Max(1, (int)_cropRect.Width);
+         int sh = Math.Max(1, (int)_cropRect.Height);
+
+         sx = Math.Min(sx, bitmapSource.PixelWidth - 1);
+         sy = Math.Min(sy, bitmapSource.PixelHeight - 1);
+         if (sx + sw > bitmapSource.PixelWidth) sw = bitmapSource.PixelWidth - sx;
+         if (sy + sh > bitmapSource.PixelHeight) sh = bitmapSource.PixelHeight - sy;
+
+         var cb = new CroppedBitmap(bitmapSource, new Int32Rect(sx, sy, sw, sh));
+         
+         // Freeze cropped bitmap too
+         if (cb.CanFreeze)
+         {
+             cb.Freeze();
+         }
+         
+         scanSource = cb;
+     }
+ }
+ catch (Exception cropEx)
  {
- int sx = Math.Max(0, (int)_cropRect.X);
- int sy = Math.Max(0, (int)_cropRect.Y);
- int sw = Math.Max(1, (int)_cropRect.Width);
- int sh = Math.Max(1, (int)_cropRect.Height);
-
- sx = Math.Min(sx, bitmapSource.PixelWidth -1);
- sy = Math.Min(sy, bitmapSource.PixelHeight -1);
- if (sx + sw > bitmapSource.PixelWidth) sw = bitmapSource.PixelWidth - sx;
- if (sy + sh > bitmapSource.PixelHeight) sh = bitmapSource.PixelHeight - sy;
-
- var cb = new CroppedBitmap(bitmapSource, new Int32Rect(sx, sy, sw, sh));
- scanSource = cb;
+     System.Diagnostics.Debug.WriteLine($"Crop failed, using full image: {cropEx.Message}");
+     scanSource = bitmapSource;
  }
- }
- catch { scanSource = bitmapSource; }
 
- var text = _ocrHelper!.ExtractTextFromImage(scanSource).GetAwaiter().GetResult();
- return text ?? string.Empty;
- }
- catch (Exception ex)
+ // Now run OCR in background with frozen, thread-safe bitmap
+ var resultText = await Task.Run(async () =>
  {
- return $"[ERROR: {ex.Message}]";
- }
+     try
+     {
+         // scanSource is already frozen and thread-safe
+         var text = await _ocrHelper!.ExtractTextFromImage(scanSource);
+         return text ?? string.Empty;
+     }
+     catch (Exception ex)
+     {
+         return $"[ERROR: {ex.Message}]";
+     }
  });
 
  progressWindow.Close();
@@ -951,133 +977,116 @@ namespace ItemManager
  // Check if OCR is available
  bool ocrAvailable = OcrHelper.IsOcrAvailable();
  
- // If crop mode is not active and no area selected, offer smart detection
- if (!_isCropModeActive && _cropRect.Width == 0)
+ // Check if we're already in selection mode with a selection made
+ if (_isCropModeActive && _cropRect.Width > 0)
  {
-     string detectionMessage = "🎯 SCAN OPTIONS\n\n";
-     
-     if (ocrAvailable)
-     {
-         detectionMessage += "Would you like to automatically detect text areas?\n\n";
-         detectionMessage += "• Click YES for automatic text detection (recommended)\n";
-         detectionMessage += "  → App will find text and show a selection box\n";
-         detectionMessage += "  → You can resize the box if needed\n";
-         detectionMessage += "  → Then scan the selected area\n\n";
-     }
-     else
-     {
-         detectionMessage += "OCR is not available (missing language data).\n";
-         detectionMessage += "You can still manually select areas:\n\n";
-     }
-     
-     detectionMessage += "• Click NO to manually select the scan area\n";
-     detectionMessage += "  → Draw a box around the text\n";
-     detectionMessage += "  → Then click 'Scan Selected Area'\n\n";
-     detectionMessage += "• Click CANCEL to scan the entire image\n\n";
-     
+     // User has already selected an area, now scan it
      if (!ocrAvailable)
      {
-         detectionMessage += "💡 Note: Without OCR, text won't be automatically recognized,\n";
-         detectionMessage += "   but you can still select and review areas visually.";
-     }
- 
- var result = MessageBox.Show(
-     detectionMessage,
-     "Scan Options",
-     MessageBoxButton.YesNoCancel,
-     MessageBoxImage.Question);
-
- if (result == MessageBoxResult.Yes && ocrAvailable)
- {
- // Perform automatic text detection
- await AutoDetectTextArea();
- return;
- }
- else if (result == MessageBoxResult.No)
- {
- // Manual selection mode
- EnterCropMode();
- 
- StatusHint.Text = "🔍 Draw a box around the area you want to scan, then click 'Scan' again.";
- BtnScanName.Content = "🔍 Scan Selected Area";
- BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
- 
- MessageBox.Show(
- "Manual Selection Mode\n\n" +
- "📍 How to select scan area:\n" +
- "1. Click and drag on the image to draw a selection box\n" +
- "2. Position the box around the area you want to scan\n" +
- "3. Release mouse button to confirm selection\n" +
- "4. Click '🔍 Scan Selected Area' button to scan\n\n" +
- (ocrAvailable ? "OCR will extract text from the selected area.\n\n" : "") +
- "Press ESC to cancel selection",
- "Manual Selection",
- MessageBoxButton.OK,
- MessageBoxImage.Information);
- 
- return;
- }
- // If CANCEL, continue with full image scan below
- }
- 
- // If in crop mode but no area selected yet, remind user
- if (_isCropModeActive && _cropRect.Width == 0)
- {
- MessageBox.Show(
- "Please select an area to scan first.\n\n" +
- "📍 Click and drag on the image to draw a selection box around the area.\n\n" +
- "Press ESC if you want to cancel and scan the full image instead.",
- "No Area Selected",
- MessageBoxButton.OK,
- MessageBoxImage.Information);
- return;
- }
-
- // If OCR is not available, inform user but allow them to see the image
- if (!ocrAvailable)
- {
-     var response = MessageBox.Show(
-         "OCR text recognition is not available.\n\n" +
-         "The Tesseract 'eng.traineddata' file is missing from:\n" +
-         $"{OcrHelper.GetTessDataPath()}\n\n" +
-         "Without OCR, text cannot be automatically recognized.\n" +
-         "However, you can:\n" +
-         "• View the selected image area\n" +
-         "• Manually type the text you see\n" +
-         "• Continue with your workflow\n\n" +
-         "Would you like to continue without OCR?",
-         "OCR Not Available",
-         MessageBoxButton.YesNo,
-         MessageBoxImage.Information);
-     
-     if (response == MessageBoxResult.No)
-     {
+         MessageBox.Show(
+             "OCR text recognition is not available.\n\n" +
+             "The Tesseract 'eng.traineddata' file is missing.\n\n" +
+             "Please manually enter the text you see in the Name field.",
+             "OCR Not Available",
+             MessageBoxButton.OK,
+             MessageBoxImage.Information);
+         TxtName.Focus();
          return;
      }
      
-     // Show the selected area but don't try to run OCR
-     string infoMessage = "Selected area is ready for review.\n\n";
-     if (_cropRect.Width > 0)
-     {
-         infoMessage += $"Selection: {_cropRect.Width:F0} x {_cropRect.Height:F0} pixels\n\n";
-     }
-     infoMessage += "Please manually enter the text you see in the Name field.";
-     
-     MessageBox.Show(infoMessage, "Ready for Manual Entry", MessageBoxButton.OK, MessageBoxImage.Information);
-     
-     // Focus the name textbox for manual entry
-     TxtName.Focus();
+     // Perform the actual OCR scan on selected area
+     await PerformOcrScanAsync();
      return;
  }
  
- // Perform the actual OCR scan
- await PerformOcrScanAsync();
+ // No selection yet - offer options to user
+ string message = "🔍 SCAN FOR TEXT\n\n";
+ message += "How would you like to select the text area?\n\n";
+ 
+ if (ocrAvailable)
+ {
+     message += "• Click YES for automatic text detection (recommended)\n";
+     message += "  → App will find text and show a selection box\n";
+     message += "  → You can adjust the box if needed\n";
+     message += "  → Then click 'Scan' again to extract text\n\n";
+ }
+ 
+ message += "• Click NO to manually select the text area\n";
+ message += "  → Draw a box around the text you want to scan\n";
+ message += "  → Then click 'Scan Selected Area' to extract text\n\n";
+ 
+ message += "• Click CANCEL to scan the entire image\n";
+ 
+ if (!ocrAvailable)
+ {
+     message += "\n💡 Note: OCR is not available (missing language data).\n";
+     message += "You can select areas visually but text won't be extracted.";
+ }
+
+ var result = MessageBox.Show(message, "Scan Options", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+
+ if (result == MessageBoxResult.Yes && ocrAvailable)
+ {
+     // Automatic text detection
+     await AutoDetectTextArea();
+     
+     // After detection, update button to show it's ready to scan
+     if (_cropRect.Width > 0)
+     {
+         BtnScanName.Content = "🔍 Scan Selected Area";
+         BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
+         StatusHint.Text = "✅ Text area detected! Click 'Scan Selected Area' to extract text.";
+     }
+ }
+ else if (result == MessageBoxResult.No)
+ {
+     // Manual selection mode
+     EnterCropMode();
+     
+     BtnScanName.Content = "🔍 Scan Selected Area";
+     BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
+     StatusHint.Text = "📍 Draw a box around the text, then click 'Scan Selected Area' to extract.";
+     
+     MessageBox.Show(
+         "Manual Selection Mode\n\n" +
+         "📍 How to select text area:\n" +
+         "1. Click and drag on the image to draw a selection box\n" +
+         "2. Position the box around the text you want to scan\n" +
+         "3. Release the mouse button to confirm selection\n" +
+         "4. Click '🔍 Scan Selected Area' button to extract text\n\n" +
+         "You can redraw the selection by clicking and dragging again.",
+         "Manual Selection",
+         MessageBoxButton.OK,
+         MessageBoxImage.Information);
+ }
+ else if (result == MessageBoxResult.Cancel)
+ {
+     // Scan entire image
+     if (!ocrAvailable)
+     {
+         MessageBox.Show(
+             "OCR is not available.\n\n" +
+             "Please manually enter the text in the Name field.",
+             "OCR Not Available",
+             MessageBoxButton.OK,
+             MessageBoxImage.Information);
+         TxtName.Focus();
+         return;
+     }
+     
+     // Clear any existing selection and scan full image
+     _cropRect = Rect.Empty;
+     CropRectangle.Visibility = Visibility.Collapsed;
+     ExitCropMode();
+     
+     await PerformOcrScanAsync();
+ }
  }
  catch (Exception ex)
  {
  LogError("OCR scan failed", ex);
  MessageBox.Show(
- $"An error occurred while scanning the image:\n\n{ex.Message}",
+ $"An error occurred while scanning:\n\n{ex.Message}",
  "Scan Error",
  MessageBoxButton.OK,
  MessageBoxImage.Error);
@@ -1145,7 +1154,7 @@ namespace ItemManager
  "• Too uniform in color\n" +
  "• Low contrast\n" +
  "• Text is too small\n\n" +
- "Would you like to manually select the scan area instead?",
+ "Would you like to manually select the text area instead?",
  "Auto-Detection Failed",
  MessageBoxButton.YesNo,
  MessageBoxImage.Warning);
@@ -1153,9 +1162,9 @@ namespace ItemManager
  if (fallbackResult == MessageBoxResult.Yes)
  {
  EnterCropMode();
- StatusHint.Text = "🔍 Draw a box around the text you want to scan, then click 'Scan' again.";
  BtnScanName.Content = "🔍 Scan Selected Area";
  BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
+ StatusHint.Text = "📍 Draw a box around the text, then click 'Scan Selected Area'.";
  }
  
  return;
@@ -1172,22 +1181,16 @@ namespace ItemManager
  CropRectangle.Height = detectedRect.Height;
  CropRectangle.Visibility = Visibility.Visible;
 
- // Change button appearance
- BtnScanName.Content = "🔍 Scan Detected Area";
- BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
- 
- // Show status message
- StatusHint.Text = "✅ Text area detected! You can resize the box by dragging corners, then click 'Scan Detected Area' to continue.";
+ // Update status
+ StatusHint.Text = "✅ Text area detected! Click 'Scan Selected Area' to extract text.";
 
  MessageBox.Show(
  "✅ Text Area Detected!\n\n" +
  "A selection box has been placed around the detected text.\n\n" +
- "📍 What you can do now:\n" +
- "• If the box looks good → Click '🔍 Scan Detected Area'\n" +
- "• If the box is too large → Click and drag the image to redraw it\n" +
- "• If you want to adjust → Drag to redraw the selection\n\n" +
- "The red dashed box shows what will be scanned.\n\n" +
- "Press ESC to cancel and scan the full image instead.",
+ "📍 What to do next:\n" +
+ "• If the box looks good → Click '🔍 Scan Selected Area' button\n" +
+ "• If you want to adjust → Click and drag to redraw the selection\n\n" +
+ "The red dashed box shows the area that will be scanned.",
  "Text Detected",
  MessageBoxButton.OK,
  MessageBoxImage.Information);
@@ -1354,69 +1357,87 @@ namespace ItemManager
 
  progressWindow.Show();
 
- // Perform OCR in background thread
- var resultText = await Task.Run(() =>
- {
- try
- {
+ // ✅ FIX: Prepare bitmap on UI thread BEFORE Task.Run
  BitmapSource? bitmapSource = ImgPreview.Source as BitmapSource ?? _originalImage as BitmapSource;
- if (bitmapSource == null) return string.Empty;
+ if (bitmapSource == null)
+ {
+     progressWindow?.Close();
+     return;
+ }
+
+ // Freeze to make thread-safe
+ if (!bitmapSource.IsFrozen && bitmapSource.CanFreeze)
+ {
+     bitmapSource.Freeze();
+ }
 
  BitmapSource scanSource = bitmapSource;
 
- // If user selected a specific area, crop to that area
+ // If user selected a specific area, crop to that area on UI thread
  if (_cropRect.Width > 0)
  {
- try
- {
- // Scale from canvas coordinates to image coordinates
- double scaleX = bitmapSource.PixelWidth / ImgPreview.ActualWidth;
- double scaleY = bitmapSource.PixelHeight / ImgPreview.ActualHeight;
+     try
+     {
+         // Scale from canvas coordinates to image coordinates
+         double scaleX = bitmapSource.PixelWidth / ImgPreview.ActualWidth;
+         double scaleY = bitmapSource.PixelHeight / ImgPreview.ActualHeight;
 
- int sx = Math.Max(0, (int)(_cropRect.X * scaleX));
- int sy = Math.Max(0, (int)(_cropRect.Y * scaleY));
- int sw = Math.Max(1, (int)(_cropRect.Width * scaleX));
- int sh = Math.Max(1, (int)(_cropRect.Height * scaleY));
+         int sx = Math.Max(0, (int)(_cropRect.X * scaleX));
+         int sy = Math.Max(0, (int)(_cropRect.Y * scaleY));
+         int sw = Math.Max(1, (int)(_cropRect.Width * scaleX));
+         int sh = Math.Max(1, (int)(_cropRect.Height * scaleY));
 
- // Ensure bounds are within image
- sx = Math.Min(sx, bitmapSource.PixelWidth - 1);
- sy = Math.Min(sy, bitmapSource.PixelHeight - 1);
- if (sx + sw > bitmapSource.PixelWidth) sw = bitmapSource.PixelWidth - sx;
- if (sy + sh > bitmapSource.PixelHeight) sh = bitmapSource.PixelHeight - sy;
+         // Ensure bounds are within image
+         sx = Math.Min(sx, bitmapSource.PixelWidth - 1);
+         sy = Math.Min(sy, bitmapSource.PixelHeight - 1);
+         if (sx + sw > bitmapSource.PixelWidth) sw = bitmapSource.PixelWidth - sx;
+         if (sy + sh > bitmapSource.PixelHeight) sh = bitmapSource.PixelHeight - sy;
 
- var croppedBitmap = new CroppedBitmap(bitmapSource, new Int32Rect(sx, sy, sw, sh));
- scanSource = croppedBitmap;
+         var croppedBitmap = new CroppedBitmap(bitmapSource, new Int32Rect(sx, sy, sw, sh));
+         
+         // Freeze the cropped bitmap too
+         if (croppedBitmap.CanFreeze)
+         {
+             croppedBitmap.Freeze();
+         }
+         
+         scanSource = croppedBitmap;
 
- System.Diagnostics.Debug.WriteLine($"[OCR] Scanning cropped area: {sx},{sy} {sw}x{sh}");
- }
- catch (Exception cropEx)
- {
- System.Diagnostics.Debug.WriteLine($"[OCR] Crop failed, using full image: {cropEx.Message}");
- scanSource = bitmapSource;
- }
+         System.Diagnostics.Debug.WriteLine($"[OCR] Scanning cropped area: {sx},{sy} {sw}x{sh}");
+     }
+     catch (Exception cropEx)
+     {
+         System.Diagnostics.Debug.WriteLine($"[OCR] Crop failed, using full image: {cropEx.Message}");
+         scanSource = bitmapSource;
+     }
  }
  else
  {
- System.Diagnostics.Debug.WriteLine("[OCR] Scanning full image");
+     System.Diagnostics.Debug.WriteLine("[OCR] Scanning full image");
  }
 
- // Perform OCR
- var rawText = _ocrHelper!.ExtractTextFromImage(scanSource).GetAwaiter().GetResult();
-
- if (string.IsNullOrWhiteSpace(rawText) || rawText.StartsWith("[ERROR"))
+ // Now perform OCR in background thread with frozen, thread-safe bitmap
+ var resultText = await Task.Run(async () =>
  {
- return rawText ?? string.Empty;
- }
+     try
+     {
+         // scanSource is already frozen and thread-safe
+         var rawText = await _ocrHelper!.ExtractTextFromImage(scanSource);
 
- // Extract product name from OCR text
- var productName = _ocrHelper!.ExtractProductName(rawText);
- return productName ?? string.Empty;
- }
- catch (Exception ex)
- {
- System.Diagnostics.Debug.WriteLine($"[OCR] Error: {ex.Message}");
- return $"[ERROR: {ex.Message}]";
- }
+         if (string.IsNullOrWhiteSpace(rawText) || rawText.StartsWith("[ERROR"))
+         {
+             return rawText ?? string.Empty;
+         }
+
+         // Extract product name from OCR text
+         var productName = _ocrHelper!.ExtractProductName(rawText);
+         return productName ?? string.Empty;
+     }
+     catch (Exception ex)
+     {
+         System.Diagnostics.Debug.WriteLine($"[OCR] Error: {ex.Message}");
+         return $"[ERROR: {ex.Message}]";
+     }
  });
 
  progressWindow?.Close();
@@ -1969,6 +1990,25 @@ namespace ItemManager
  catch
  {
  }
+ }
+
+ // Hyperlink click handler to open URLs in default browser
+ private void Hyperlink_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+ {
+     try
+     {
+         // Open the URL in the default browser
+         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+         {
+             FileName = e.Uri.AbsoluteUri,
+             UseShellExecute = true
+         });
+         e.Handled = true;
+     }
+     catch (Exception ex)
+     {
+         MessageBox.Show($"Could not open link: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+     }
  }
  }
 }
