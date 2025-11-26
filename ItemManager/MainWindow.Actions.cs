@@ -1,4 +1,4 @@
-Ôªøusing System;
+using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -64,7 +64,7 @@ namespace ItemManager
 
  progressWindow.Show();
 
- // ‚úÖ FIX: Prepare bitmap on UI thread BEFORE Task.Run
+ // ? FIX: Prepare bitmap on UI thread BEFORE Task.Run
  BitmapSource bitmapSource = ImgPreview.Source as BitmapSource ?? _originalImage as BitmapSource;
  if (bitmapSource == null)
  {
@@ -966,66 +966,79 @@ namespace ItemManager
  MessageBox.Show(
  "Please load an image first before scanning.\n\n" +
  "You can:\n" +
- "‚Ä¢ Start the webcam and take a picture\n" +
- "‚Ä¢ Choose an image file from your computer",
+ "ï Start the webcam and take a picture\n" +
+ "ï Choose an image file from your computer",
  "No Image Available",
  MessageBoxButton.OK,
  MessageBoxImage.Information);
  return;
  }
 
- // Check if OCR is available
- bool ocrAvailable = OcrHelper.IsOcrAvailable();
+ // Check if a provider is selected
+ if (CmbOcrProvider.SelectedItem is not OcrProviderStatus selectedProvider)
+ {
+     MessageBox.Show(
+         "Please select an OCR provider first.\n\n" +
+         "Use the dropdown to choose which OCR engine to use.",
+         "No Provider Selected",
+         MessageBoxButton.OK,
+         MessageBoxImage.Warning);
+     return;
+ }
+
+ // Check if selected provider is available
+ if (!selectedProvider.IsAvailable)
+ {
+     var providerTestResult = MessageBox.Show(
+         $"The selected OCR provider ({selectedProvider.DisplayName}) is not available.\n\n" +
+         $"Status: {selectedProvider.StatusMessage}\n\n" +
+         "Would you like to test this provider now?",
+         "Provider Unavailable",
+         MessageBoxButton.YesNo,
+         MessageBoxImage.Warning);
+
+     if (providerTestResult == MessageBoxResult.Yes)
+     {
+         BtnTestOcr_Click(sender, e);
+     }
+     return;
+ }
  
  // Check if we're already in selection mode with a selection made
  if (_isCropModeActive && _cropRect.Width > 0)
  {
-     // User has already selected an area, now scan it
-     if (!ocrAvailable)
-     {
-         MessageBox.Show(
-             "OCR text recognition is not available.\n\n" +
-             "The Tesseract 'eng.traineddata' file is missing.\n\n" +
-             "Please manually enter the text you see in the Name field.",
-             "OCR Not Available",
-             MessageBoxButton.OK,
-             MessageBoxImage.Information);
-         TxtName.Focus();
-         return;
-     }
-     
      // Perform the actual OCR scan on selected area
      await PerformOcrScanAsync();
      return;
  }
  
  // No selection yet - offer options to user
- string message = "üîç SCAN FOR TEXT\n\n";
+ string message = "?? SCAN FOR TEXT\n\n";
  message += "How would you like to select the text area?\n\n";
  
- if (ocrAvailable)
+ if (selectedProvider.IsAvailable)
  {
-     message += "‚Ä¢ Click YES for automatic text detection (recommended)\n";
-     message += "  ‚Üí App will find text and show a selection box\n";
-     message += "  ‚Üí You can adjust the box if needed\n";
-     message += "  ‚Üí Then click 'Scan' again to extract text\n\n";
+     message += "ï Click YES for automatic text detection (recommended)\n";
+     message += "  ? App will find text and show a selection box\n";
+     message += "  ? You can adjust the box if needed\n";
+     message += "  ? Then click 'Scan' again to extract text\n\n";
  }
  
- message += "‚Ä¢ Click NO to manually select the text area\n";
- message += "  ‚Üí Draw a box around the text you want to scan\n";
- message += "  ‚Üí Then click 'Scan Selected Area' to extract text\n\n";
+ message += "ï Click NO to manually select the text area\n";
+ message += "  ? Draw a box around the text you want to scan\n";
+ message += "  ? Then click 'Scan Selected Area' to extract text\n\n";
  
- message += "‚Ä¢ Click CANCEL to scan the entire image\n";
+ message += "ï Click CANCEL to scan the entire image\n";
  
- if (!ocrAvailable)
+ if (!selectedProvider.IsAvailable)
  {
-     message += "\nüí° Note: OCR is not available (missing language data).\n";
+     message += "\n?? Note: OCR is not available (missing language data).\n";
      message += "You can select areas visually but text won't be extracted.";
  }
 
  var result = MessageBox.Show(message, "Scan Options", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
 
- if (result == MessageBoxResult.Yes && ocrAvailable)
+ if (result == MessageBoxResult.Yes && selectedProvider.IsAvailable)
  {
      // Automatic text detection
      await AutoDetectTextArea();
@@ -1033,9 +1046,9 @@ namespace ItemManager
      // After detection, update button to show it's ready to scan
      if (_cropRect.Width > 0)
      {
-         BtnScanName.Content = "üîç Scan Selected Area";
+         BtnScanName.Content = "?? Scan Selected Area";
          BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
-         StatusHint.Text = "‚úÖ Text area detected! Click 'Scan Selected Area' to extract text.";
+         StatusHint.Text = "? Text area detected! Click 'Scan Selected Area' to extract text.";
      }
  }
  else if (result == MessageBoxResult.No)
@@ -1043,17 +1056,17 @@ namespace ItemManager
      // Manual selection mode
      EnterCropMode();
      
-     BtnScanName.Content = "üîç Scan Selected Area";
+     BtnScanName.Content = "?? Scan Selected Area";
      BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
-     StatusHint.Text = "üìç Draw a box around the text, then click 'Scan Selected Area' to extract.";
+     StatusHint.Text = "?? Draw a box around the text, then click 'Scan Selected Area' to extract.";
      
      MessageBox.Show(
          "Manual Selection Mode\n\n" +
-         "üìç How to select text area:\n" +
+         "?? How to select text area:\n" +
          "1. Click and drag on the image to draw a selection box\n" +
          "2. Position the box around the text you want to scan\n" +
          "3. Release the mouse button to confirm selection\n" +
-         "4. Click 'üîç Scan Selected Area' button to extract text\n\n" +
+         "4. Click '?? Scan Selected Area' button to extract text\n\n" +
          "You can redraw the selection by clicking and dragging again.",
          "Manual Selection",
          MessageBoxButton.OK,
@@ -1062,7 +1075,7 @@ namespace ItemManager
  else if (result == MessageBoxResult.Cancel)
  {
      // Scan entire image
-     if (!ocrAvailable)
+     if (!selectedProvider.IsAvailable)
      {
          MessageBox.Show(
              "OCR is not available.\n\n" +
@@ -1114,7 +1127,7 @@ namespace ItemManager
  {
  new TextBlock 
  { 
- Text = "üîç Analyzing image for text regions...", 
+ Text = "?? Analyzing image for text regions...", 
  Margin = new Thickness(0,0,0,8),
  TextWrapping = TextWrapping.Wrap
  },
@@ -1149,11 +1162,11 @@ namespace ItemManager
  if (detectedRect.IsEmpty || detectedRect.Width < 10 || detectedRect.Height < 10)
  {
  var fallbackResult = MessageBox.Show(
- "‚ùå Could not automatically detect text area.\n\n" +
+ "? Could not automatically detect text area.\n\n" +
  "The image might be:\n" +
- "‚Ä¢ Too uniform in color\n" +
- "‚Ä¢ Low contrast\n" +
- "‚Ä¢ Text is too small\n\n" +
+ "ï Too uniform in color\n" +
+ "ï Low contrast\n" +
+ "ï Text is too small\n\n" +
  "Would you like to manually select the text area instead?",
  "Auto-Detection Failed",
  MessageBoxButton.YesNo,
@@ -1162,9 +1175,9 @@ namespace ItemManager
  if (fallbackResult == MessageBoxResult.Yes)
  {
  EnterCropMode();
- BtnScanName.Content = "üîç Scan Selected Area";
+ BtnScanName.Content = "?? Scan Selected Area";
  BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
- StatusHint.Text = "üìç Draw a box around the text, then click 'Scan Selected Area'.";
+ StatusHint.Text = "?? Draw a box around the text, then click 'Scan Selected Area'.";
  }
  
  return;
@@ -1182,14 +1195,14 @@ namespace ItemManager
  CropRectangle.Visibility = Visibility.Visible;
 
  // Update status
- StatusHint.Text = "‚úÖ Text area detected! Click 'Scan Selected Area' to extract text.";
+ StatusHint.Text = "? Text area detected! Click 'Scan Selected Area' to extract text.";
 
  MessageBox.Show(
- "‚úÖ Text Area Detected!\n\n" +
+ "? Text Area Detected!\n\n" +
  "A selection box has been placed around the detected text.\n\n" +
- "üìç What to do next:\n" +
- "‚Ä¢ If the box looks good ‚Üí Click 'üîç Scan Selected Area' button\n" +
- "‚Ä¢ If you want to adjust ‚Üí Click and drag to redraw the selection\n\n" +
+ "?? What to do next:\n" +
+ "ï If the box looks good ? Click '?? Scan Selected Area' button\n" +
+ "ï If you want to adjust ? Click and drag to redraw the selection\n\n" +
  "The red dashed box shows the area that will be scanned.",
  "Text Detected",
  MessageBoxButton.OK,
@@ -1346,8 +1359,8 @@ namespace ItemManager
  new TextBlock
  {
  Text = _cropRect.Width > 0 ?
- "üîç Scanning selected area for text..." :
- "üîç Scanning entire image for text...",
+ "?? Scanning selected area for text..." :
+ "?? Scanning entire image for text...",
  Margin = new Thickness(0,0,0,8)
  },
  new ProgressBar { IsIndeterminate = true, Height = 18 }
@@ -1357,7 +1370,7 @@ namespace ItemManager
 
  progressWindow.Show();
 
- // ‚úÖ FIX: Prepare bitmap on UI thread BEFORE Task.Run
+ // ? FIX: Prepare bitmap on UI thread BEFORE Task.Run
  BitmapSource? bitmapSource = ImgPreview.Source as BitmapSource ?? _originalImage as BitmapSource;
  if (bitmapSource == null)
  {
@@ -1416,13 +1429,22 @@ namespace ItemManager
      System.Diagnostics.Debug.WriteLine("[OCR] Scanning full image");
  }
 
+ // Get selected OCR provider
+ OcrProvider selectedProvider = OcrProvider.Tesseract; // Default
+ if (CmbOcrProvider.SelectedItem is OcrProviderStatus providerStatus)
+ {
+     selectedProvider = providerStatus.Provider;
+     System.Diagnostics.Debug.WriteLine($"[OCR] Using provider: {providerStatus.DisplayName}");
+ }
+
  // Now perform OCR in background thread with frozen, thread-safe bitmap
  var resultText = await Task.Run(async () =>
  {
      try
      {
          // scanSource is already frozen and thread-safe
-         var rawText = await _ocrHelper!.ExtractTextFromImage(scanSource);
+         // Use the explicitly selected provider (not Auto)
+         var rawText = await _ocrHelper!.ExtractTextFromImage(scanSource, selectedProvider);
 
          if (string.IsNullOrWhiteSpace(rawText) || rawText.StartsWith("[ERROR"))
          {
@@ -1449,10 +1471,10 @@ namespace ItemManager
  MessageBox.Show(
  "No text was detected in the " +
  (_cropRect.Width > 0 ? "selected area" : "image") + ".\n\n" +
- "üí° Tips:\n" +
- "‚Ä¢ Ensure the image is clear and well-lit\n" +
- "‚Ä¢ Try selecting a smaller area with just the text\n" +
- "‚Ä¢ Make sure text is horizontal and readable",
+ "?? Tips:\n" +
+ "ï Ensure the image is clear and well-lit\n" +
+ "ï Try selecting a smaller area with just the text\n" +
+ "ï Make sure text is horizontal and readable",
  "No Text Found",
  MessageBoxButton.OK,
  MessageBoxImage.Information);
@@ -1470,7 +1492,7 @@ namespace ItemManager
  {
  // Success! Insert the detected name
  var scanResult = MessageBox.Show(
- $"‚úÖ Text detected successfully!\n\n" +
+ $"? Text detected successfully!\n\n" +
  $"Found: \"{resultText.Trim()}\"\n\n" +
  "Would you like to use this as the item name?",
  "Product Name Found",
@@ -1485,7 +1507,7 @@ namespace ItemManager
  if (_isCropModeActive)
  {
  ExitCropMode();
- BtnScanName.Content = "üîç Scan";
+ BtnScanName.Content = "?? Scan";
  BtnScanName.ClearValue(BackgroundProperty);
  _cropRect = Rect.Empty;
  CropRectangle.Visibility = Visibility.Collapsed;
@@ -1535,8 +1557,8 @@ namespace ItemManager
          MessageBox.Show(
              "Please load an image first before enabling crop mode.\n\n" +
              "You can:\n" +
-             "‚Ä¢ Start the webcam and take a picture\n" +
-             "‚Ä¢ Choose an image file from your computer",
+             "ï Start the webcam and take a picture\n" +
+             "ï Choose an image file from your computer",
              "No Image Available",
              MessageBoxButton.OK,
              MessageBoxImage.Information);
@@ -1623,18 +1645,18 @@ namespace ItemManager
  try
  {
  var confirmResult = MessageBox.Show(
- "üîÑ SMART MIGRATION\n\n" +
+ "?? SMART MIGRATION\n\n" +
  "This will:\n" +
- "  ‚Ä¢ Convert all IDs to 4-digit format (0001, 0002, etc.)\n" +
- "  ‚Ä¢ Scan actual image files on disk\n" +
- "  ‚Ä¢ Intelligently match files to Excel entries\n" +
- "  ‚Ä¢ Rename all image files to match new IDs\n" +
- "‚Ä¢ Update Excel with correct paths\n\n" +
+ "  ï Convert all IDs to 4-digit format (0001, 0002, etc.)\n" +
+ "  ï Scan actual image files on disk\n" +
+ "  ï Intelligently match files to Excel entries\n" +
+ "  ï Rename all image files to match new IDs\n" +
+ "ï Update Excel with correct paths\n\n" +
  "A complete backup will be created before migration.\n\n" +
  "This is the BEST option if:\n" +
- "  ‚Ä¢ Images exist but paths in Excel are wrong/empty\n" +
- "  ‚Ä¢ You restored from backup and nothing matches\n" +
- "  ‚Ä¢ Previous migration renamed Excel IDs but not files\n\n" +
+ "  ï Images exist but paths in Excel are wrong/empty\n" +
+ "  ï You restored from backup and nothing matches\n" +
+ "  ï Previous migration renamed Excel IDs but not files\n\n" +
  "Continue with Smart Migration?",
  "Smart Migration",
  MessageBoxButton.YesNo,
@@ -1675,10 +1697,10 @@ namespace ItemManager
  
  if (result.Errors.Count > 0)
  {
- resultMessage += "\n\n‚ö†Ô∏è Some issues occurred:\n";
+ resultMessage += "\n\n?? Some issues occurred:\n";
  foreach (var error in result.Errors.Take(5))
  {
- resultMessage += $"  ‚Ä¢ {error}\n";
+ resultMessage += $"  ï {error}\n";
  }
  
  if (result.Errors.Count > 5)
@@ -1689,10 +1711,10 @@ namespace ItemManager
 
  if (!string.IsNullOrEmpty(result.BackupPath))
  {
- resultMessage += $"\n\nüíæ Backup saved to:\n{result.BackupPath}";
+ resultMessage += $"\n\n?? Backup saved to:\n{result.BackupPath}";
  }
 
- resultMessage += "\n\nüîÑ Refreshing inventory...";
+ resultMessage += "\n\n?? Refreshing inventory...";
 
  MessageBox.Show(
  resultMessage,
@@ -1841,7 +1863,7 @@ namespace ItemManager
                      },
                      new TextBlock
                      {
-                         Text = "‚Ä¢ Compressing Inventory.xlsx\n‚Ä¢ Compressing Images folder\n‚Ä¢ Creating ZIP archive",
+                         Text = "ï Compressing Inventory.xlsx\nï Compressing Images folder\nï Creating ZIP archive",
                          FontSize = 11,
                          TextAlignment = TextAlignment.Left
                      }
@@ -1915,14 +1937,14 @@ namespace ItemManager
                      progressWindow.Close();
 
                      var result = MessageBox.Show(
-                         $"‚úÖ Backup created successfully!\n\n" +
+                         $"? Backup created successfully!\n\n" +
                          $"File: {Path.GetFileName(backupPath)}\n" +
                          $"Size: {sizeStr}\n" +
                          $"Location: {Path.GetDirectoryName(backupPath)}\n\n" +
                          $"This backup includes:\n" +
-                         $"‚Ä¢ Inventory.xlsx (your database)\n" +
-                         $"‚Ä¢ All images organized by category\n" +
-                         $"‚Ä¢ Instructions for restoration\n\n" +
+                         $"ï Inventory.xlsx (your database)\n" +
+                         $"ï All images organized by category\n" +
+                         $"ï Instructions for restoration\n\n" +
                          $"Would you like to open the backup folder?",
                          "Backup Complete",
                          MessageBoxButton.YesNo,
@@ -2008,6 +2030,522 @@ namespace ItemManager
      catch (Exception ex)
      {
          MessageBox.Show($"Could not open link: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+     }
+ }
+
+ // Gemini API Key Management
+ private void BtnSaveGeminiKey_Click(object sender, RoutedEventArgs e)
+ {
+     try
+     {
+         string apiKey = TxtGeminiApiKey.Password;
+         
+         if (string.IsNullOrWhiteSpace(apiKey))
+         {
+             MessageBox.Show(
+                 "Please enter an API key.",
+                 "API Key Required",
+                 MessageBoxButton.OK,
+                 MessageBoxImage.Warning);
+             return;
+         }
+         
+         // Basic validation
+         if (!GeminiOcrClient.ValidateApiKeyFormat(apiKey))
+         {
+             var result = MessageBox.Show(
+                 "The API key format doesn't look correct.\n\n" +
+                 "Google API keys typically start with 'AIza' and are about 39 characters long.\n\n" +
+                 "Do you want to save it anyway?",
+                 "Invalid Format",
+                 MessageBoxButton.YesNo,
+                 MessageBoxImage.Question);
+             
+             if (result != MessageBoxResult.Yes)
+             {
+                 return;
+             }
+         }
+         
+         // Save the API key
+         bool success = GeminiConfig.SaveApiKey(apiKey);
+         
+         if (success)
+         {
+             UpdateGeminiStatus();
+             
+             MessageBox.Show(
+                 "? API key saved successfully!\n\n" +
+                 "The key has been encrypted and stored securely.\n\n" +
+                 "Gemini OCR will now be used when you scan product names.\n" +
+                 "Tesseract will be used as a fallback if Gemini is unavailable.",
+                 "Success",
+                 MessageBoxButton.OK,
+                 MessageBoxImage.Information);
+             
+             // Clear the password box for security
+             TxtGeminiApiKey.Clear();
+         }
+         else
+         {
+             MessageBox.Show(
+                 "Failed to save API key.\n\n" +
+                 "Please check the error log for details.",
+                 "Error",
+                 MessageBoxButton.OK,
+                 MessageBoxImage.Error);
+         }
+     }
+     catch (Exception ex)
+     {
+         LogError("Failed to save Gemini API key", ex);
+         MessageBox.Show(
+             $"Error saving API key: {ex.Message}",
+             "Error",
+             MessageBoxButton.OK,
+             MessageBoxImage.Error);
+     }
+ }
+ 
+ private async void BtnTestGemini_Click(object sender, RoutedEventArgs e)
+ {
+     Window? progressWindow = null;
+     try
+     {
+         // Check if we have a key in the password box or in config
+         string? apiKey = null;
+         
+         if (!string.IsNullOrWhiteSpace(TxtGeminiApiKey.Password))
+         {
+             apiKey = TxtGeminiApiKey.Password;
+         }
+         else
+         {
+             apiKey = GeminiConfig.LoadApiKey();
+         }
+         
+         if (string.IsNullOrWhiteSpace(apiKey))
+         {
+             MessageBox.Show(
+                 "No API key found.\n\n" +
+                 "Please enter an API key in the text box above.",
+                 "API Key Required",
+                 MessageBoxButton.OK,
+                 MessageBoxImage.Warning);
+             return;
+         }
+         
+         // Show progress window
+         progressWindow = new Window
+         {
+             Title = "Testing Connection...",
+             Width = 360,
+             Height = 120,
+             WindowStartupLocation = WindowStartupLocation.CenterOwner,
+             Owner = this,
+             ResizeMode = ResizeMode.NoResize,
+             Content = new StackPanel
+             {
+                 Margin = new Thickness(12),
+                 Children =
+                 {
+                     new TextBlock 
+                     { 
+                         Text = "Testing connection to Google Gemini API...", 
+                         Margin = new Thickness(0,0,0,8) 
+                     },
+                     new ProgressBar { IsIndeterminate = true, Height = 18 }
+                 }
+             }
+         };
+         
+         progressWindow.Show();
+         
+         // Test the connection
+         var client = new GeminiOcrClient(apiKey);
+         var testResult = await client.TestConnectionAsync();
+         
+         progressWindow.Close();
+         progressWindow = null;
+         
+         if (testResult.Success)
+         {
+             MessageBox.Show(
+                 $"? {testResult.Message}\n\n" +
+                 "Your API key is working correctly.\n" +
+                 "Gemini OCR is ready to use!",
+                 "Test Successful",
+                 MessageBoxButton.OK,
+                 MessageBoxImage.Information);
+         }
+         else
+         {
+             MessageBox.Show(
+                 $"? Connection failed:\n\n" +
+                 $"{testResult.Message}\n\n" +
+                 "Please check:\n" +
+                 "ï Your API key is correct\n" +
+                 "ï You have an internet connection\n" +
+                 "ï Your Google Cloud project has the Gemini API enabled",
+                 "Test Failed",
+                 MessageBoxButton.OK,
+                 MessageBoxImage.Error);
+         }
+     }
+     catch (Exception ex)
+     {
+         LogError("Gemini API test failed", ex);
+         MessageBox.Show(
+             $"Error testing connection: {ex.Message}",
+             "Error",
+             MessageBoxButton.OK,
+             MessageBoxImage.Error);
+     }
+     finally
+     {
+         try { progressWindow?.Close(); } catch { }
+     }
+ }
+ 
+ private void BtnRemoveGeminiKey_Click(object sender, RoutedEventArgs e)
+ {
+     try
+     {
+         var result = MessageBox.Show(
+             "Are you sure you want to remove the saved API key?\n\n" +
+             "This will disable Gemini OCR and switch back to Tesseract.",
+             "Remove API Key",
+             MessageBoxButton.YesNo,
+             MessageBoxImage.Question);
+         
+         if (result == MessageBoxResult.Yes)
+         {
+             bool success = GeminiConfig.RemoveApiKey();
+             
+             if (success)
+             {
+                 UpdateGeminiStatus();
+                 TxtGeminiApiKey.Clear();
+                 
+                 MessageBox.Show(
+                     "API key removed successfully.\n\n" +
+                     "Gemini OCR has been disabled.\n" +
+                     "The app will use Tesseract for OCR.",
+                     "Removed",
+                     MessageBoxButton.OK,
+                     MessageBoxImage.Information);
+             }
+             else
+             {
+                 MessageBox.Show(
+                     "Failed to remove API key.",
+                     "Error",
+                     MessageBoxButton.OK,
+                     MessageBoxImage.Error);
+             }
+         }
+     }
+     catch (Exception ex)
+     {
+         LogError("Failed to remove Gemini API key", ex);
+         MessageBox.Show(
+             $"Error removing API key: {ex.Message}",
+             "Error",
+             MessageBoxButton.OK,
+             MessageBoxImage.Error);
+     }
+ }
+ 
+ private void UpdateGeminiStatus()
+ {
+     try
+     {
+         if (GeminiConfig.HasApiKey())
+         {
+             TxtGeminiStatus.Text = "? Gemini OCR Active";
+             TxtGeminiStatus.Foreground = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#4CAF50"));
+         }
+         else
+         {
+             TxtGeminiStatus.Text = "?? Not Configured (Using Tesseract)";
+             TxtGeminiStatus.Foreground = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FF5722"));
+         }
+     }
+     catch (Exception ex)
+     {
+         System.Diagnostics.Debug.WriteLine($"[Gemini] Error updating status: {ex.Message}");
+     }
+ }
+
+ // OCR Provider Management
+ private async Task InitializeOcrProvidersAsync()
+ {
+     try
+     {
+         System.Diagnostics.Debug.WriteLine("[OCR] Initializing OCR providers...");
+         
+         // Get status of all OCR providers
+         var statuses = await OcrHelper.GetProviderStatusesAsync();
+         
+         // Populate the ComboBox
+         CmbOcrProvider.ItemsSource = statuses;
+         
+         // Select the first available provider, or first one if none available
+         var firstAvailable = statuses.FirstOrDefault(s => s.IsAvailable);
+         if (firstAvailable != null)
+         {
+             CmbOcrProvider.SelectedItem = firstAvailable;
+             System.Diagnostics.Debug.WriteLine($"[OCR] Selected provider: {firstAvailable.DisplayName}");
+         }
+         else if (statuses.Count > 0)
+         {
+             CmbOcrProvider.SelectedIndex = 0;
+             System.Diagnostics.Debug.WriteLine("[OCR] No available providers, selected first");
+         }
+     }
+     catch (Exception ex)
+     {
+         LogError("Failed to initialize OCR providers", ex);
+         MessageBox.Show(
+             $"Error initializing OCR providers: {ex.Message}\n\n" +
+             "You may still be able to use OCR, but provider selection might not work correctly.",
+             "Initialization Warning",
+             MessageBoxButton.OK,
+             MessageBoxImage.Warning);
+     }
+ }
+
+ private async void CmbOcrProvider_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+ {
+     try
+     {
+         if (CmbOcrProvider.SelectedItem is OcrProviderStatus selectedProvider)
+         {
+             System.Diagnostics.Debug.WriteLine($"[OCR] Provider changed to: {selectedProvider.DisplayName}");
+             
+             // Update UI to show if provider is available
+             if (!selectedProvider.IsAvailable)
+             {
+                 MessageBox.Show(
+                     $"{selectedProvider.DisplayName} is not currently available.\n\n" +
+                     $"Status: {selectedProvider.StatusMessage}\n\n" +
+                     "The scan button will not work until you configure this provider or select a different one.",
+                     "Provider Unavailable",
+                     MessageBoxButton.OK,
+                     MessageBoxImage.Warning);
+             }
+         }
+     }
+     catch (Exception ex)
+     {
+         System.Diagnostics.Debug.WriteLine($"[OCR] Error in provider selection: {ex.Message}");
+     }
+ }
+
+ private async void BtnTestOcr_Click(object sender, RoutedEventArgs e)
+ {
+     Window? progressWindow = null;
+     try
+     {
+         if (CmbOcrProvider.SelectedItem is not OcrProviderStatus selectedProvider)
+         {
+             MessageBox.Show(
+                 "Please select an OCR provider first.",
+                 "No Provider Selected",
+                 MessageBoxButton.OK,
+                 MessageBoxImage.Information);
+             return;
+         }
+
+         // Show progress window
+         progressWindow = new Window
+         {
+             Title = "Testing OCR Provider...",
+             Width = 360,
+             Height = 120,
+             WindowStartupLocation = WindowStartupLocation.CenterOwner,
+             Owner = this,
+             ResizeMode = ResizeMode.NoResize,
+             Content = new StackPanel
+             {
+                 Margin = new Thickness(12),
+                 Children =
+                 {
+                     new TextBlock
+                     {
+                         Text = $"Testing {selectedProvider.DisplayName}...",
+                         Margin = new Thickness(0,0,0,8)
+                     },
+                     new ProgressBar { IsIndeterminate = true, Height = 18 }
+                 }
+             }
+         };
+
+         progressWindow.Show();
+
+         // Test the provider based on type
+         string testResult;
+         bool success;
+
+         switch (selectedProvider.Provider)
+         {
+             case OcrProvider.Tesseract:
+                 (success, testResult) = await TestTesseractAsync();
+                 break;
+
+             case OcrProvider.Gemini:
+                 (success, testResult) = await TestGeminiAsync();
+                 break;
+
+             case OcrProvider.Llama:
+                 (success, testResult) = await TestLlamaAsync();
+                 break;
+
+             default:
+                 success = false;
+                 testResult = "Unknown provider type";
+                 break;
+         }
+
+         progressWindow.Close();
+         progressWindow = null;
+
+         // Show result
+         MessageBox.Show(
+             testResult,
+             success ? "Test Successful" : "Test Failed",
+             MessageBoxButton.OK,
+             success ? MessageBoxImage.Information : MessageBoxImage.Error);
+
+         // Refresh provider list
+         await InitializeOcrProvidersAsync();
+     }
+     catch (Exception ex)
+     {
+         LogError("OCR provider test failed", ex);
+         MessageBox.Show(
+             $"Error testing OCR provider: {ex.Message}",
+             "Test Error",
+             MessageBoxButton.OK,
+             MessageBoxImage.Error);
+     }
+     finally
+     {
+         try { progressWindow?.Close(); } catch { }
+     }
+ }
+
+ private async Task<(bool Success, string Message)> TestTesseractAsync()
+ {
+     try
+     {
+         if (!OcrHelper.IsOcrAvailable())
+         {
+             return (false, "Tesseract is not available.\n\n" +
+                          "The eng.traineddata file is missing.\n\n" +
+                          $"Expected location:\n{OcrHelper.GetTessDataPath()}");
+         }
+
+         // Try to create an OCR helper instance
+         var helper = new OcrHelper();
+
+         return (true, "? Tesseract is working correctly!\n\n" +
+                      "The eng.traineddata file is present and accessible.\n\n" +
+                      "You can use Tesseract for offline OCR.");
+     }
+     catch (Exception ex)
+     {
+         return (false, $"Tesseract test failed:\n\n{ex.Message}");
+     }
+ }
+
+ private async Task<(bool Success, string Message)> TestGeminiAsync()
+ {
+     try
+     {
+         string? apiKey = GeminiConfig.LoadApiKey();
+         if (string.IsNullOrWhiteSpace(apiKey))
+         {
+             return (false, "Gemini API key is not configured.\n\n" +
+                          "Please go to Tools tab and save your API key first.");
+         }
+
+         // Check internet connectivity
+         if (!await CheckInternetAsync())
+         {
+             return (false, "No internet connection.\n\n" +
+                          "Gemini requires internet to work.\n\n" +
+                          "Please check your connection and try again.");
+         }
+
+         // Test the API
+         var client = new GeminiOcrClient(apiKey);
+         var testResult = await client.TestConnectionAsync();
+
+         if (testResult.Success)
+         {
+             return (true, "? Gemini API is working correctly!\n\n" +
+                          testResult.Message + "\n\n" +
+                          "You can use Gemini for high-accuracy online OCR.");
+         }
+         else
+         {
+             return (false, $"Gemini API test failed:\n\n{testResult.Message}");
+         }
+     }
+     catch (Exception ex)
+     {
+         return (false, $"Gemini test failed:\n\n{ex.Message}");
+     }
+ }
+
+ private async Task<(bool Success, string Message)> TestLlamaAsync()
+ {
+     try
+     {
+         if (!LlamaOcrClient.IsModelAvailable())
+         {
+             return (false, "Llama model is not available.\n\n" +
+                          "Please ensure:\n" +
+                          "ï Ollama is installed and running\n" +
+                          "ï Vision model is downloaded (e.g., 'ollama pull llava')\n" +
+                          "ï Ollama is listening on localhost:11434\n\n" +
+                          "Current endpoint: " + (LlamaConfig.GetEndpoint() ?? "http://localhost:11434"));
+         }
+
+         // Test the connection
+         var client = new LlamaOcrClient();
+         var testResult = await client.TestConnectionAsync();
+
+         if (testResult.Success)
+         {
+             return (true, "? Llama model is working correctly!\n\n" +
+                          testResult.Message + "\n\n" +
+                          "You can use local Llama for private, offline AI-powered OCR.");
+         }
+         else
+         {
+             return (false, $"Llama test failed:\n\n{testResult.Message}");
+         }
+     }
+     catch (Exception ex)
+     {
+         return (false, $"Llama test failed:\n\n{ex.Message}");
+     }
+ }
+
+ private async Task<bool> CheckInternetAsync()
+ {
+     try
+     {
+         using var httpClient = new System.Net.Http.HttpClient();
+         httpClient.Timeout = TimeSpan.FromSeconds(5);
+         var response = await httpClient.GetAsync("http://clients3.google.com/generate_204");
+         return response.IsSuccessStatusCode;
+     }
+     catch
+     {
+         return false;
      }
  }
  }

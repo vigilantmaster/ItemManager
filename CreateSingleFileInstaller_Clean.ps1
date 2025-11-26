@@ -2,6 +2,28 @@
 #  ItemManager Single-File Installer Creator
 #  (Auto-downloads .NET 8, Creates SFX EXE)
 # ========================================
+#
+# PURPOSE:
+#   Creates a single .EXE file that users can double-click to:
+#   1. Extract files to temp folder (automatic)
+#   2. Check/install .NET 8 Desktop Runtime (automatic)
+#   3. Install ItemManager to %LOCALAPPDATA%\ItemManager
+#   4. Create desktop shortcut
+#   5. Clean up temp files
+#
+# REQUIREMENTS:
+#   - .NET 8 SDK (to build ItemManager)
+#   - 7-Zip (to create self-extracting EXE)
+#   - PowerShell 5.1+ (built into Windows)
+#
+# OUTPUT:
+#   - PortableInstaller\ItemManager_Setup_v1.0.0.exe (single file)
+#   - This EXE contains: app files, .NET 8 installer, docs, and auto-installer script
+#
+# USAGE:
+#   .\CreateSingleFileInstaller_Clean.ps1
+#
+# ========================================
 
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "  ItemManager Single-File Installer Creator" -ForegroundColor Cyan
@@ -9,36 +31,69 @@ Write-Host "  (Auto-downloads .NET 8, Creates SFX EXE)" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
-# Configuration
+# ========================================
+# CONFIGURATION
+# ========================================
+# Change version number here for new releases
 $version = "1.0.0"
+
+# Package naming - automatically includes version
 $packageName = "ItemManager_Setup_v$version"
-$OutputPath = ".\PortableInstaller"
-$packagePath = "$OutputPath\$packageName"
+
+# Output paths
+$OutputPath = ".\PortableInstaller"  # Root output folder
+$packagePath = "$OutputPath\$packageName"  # Specific version folder
 
 Write-Host "?? Package: $packageName" -ForegroundColor Cyan
 Write-Host "?? Version: $version" -ForegroundColor Yellow
 Write-Host ""
 
-# Step 1: Build ItemManager
+# ========================================
+# STEP 1: BUILD ITEMMANAGER
+# ========================================
+# Compiles the C# application in Release mode
+# - Optimized for performance
+# - No debug symbols (smaller size)
+# - Production-ready binaries
 Write-Host "[1/7] Building ItemManager..." -ForegroundColor Cyan
 
+# Run dotnet build command
+# -c Release = Release configuration (optimized)
+# 2>&1 = Capture both stdout and stderr
 $buildOutput = & dotnet build ItemManager\ItemManager.csproj -c Release 2>&1
 
+# Check if build succeeded
+# $LASTEXITCODE = exit code from previous command
+# 0 = success, anything else = failure
 if ($LASTEXITCODE -ne 0) {
     Write-Host "  ? Build failed!" -ForegroundColor Red
     Write-Host $buildOutput
-    exit 1
+    exit 1  # Stop script if build fails
 }
 
 Write-Host "  ? Build successful" -ForegroundColor Green
 
-# Step 2: Create package structure
+# ========================================
+# STEP 2: CREATE PACKAGE STRUCTURE
+# ========================================
+# Creates the folder hierarchy that will be embedded in the EXE
+# Structure:
+#   ItemManager_Setup_v1.0.0/
+#   ??? ItemManager/      ? Application files (EXE, DLLs, etc.)
+#   ??? Prerequisites/    ? .NET 8 installer
+#   ??? Documentation/    ? Help files
+#   ??? AutoInstall.ps1   ? Auto-installer script (added in step 7)
 Write-Host "[2/7] Creating package structure..." -ForegroundColor Cyan
 
+# Clean up any existing output folder
+# This ensures a fresh build every time
 if (Test-Path $OutputPath) {
     Remove-Item -Path $OutputPath -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# Create folder structure
+# -Force = Create parent folders if needed
+# | Out-Null = Suppress output (cleaner console)
 New-Item -Path $packagePath -ItemType Directory -Force | Out-Null
 New-Item -Path "$packagePath\ItemManager" -ItemType Directory -Force | Out-Null
 New-Item -Path "$packagePath\Prerequisites" -ItemType Directory -Force | Out-Null
@@ -46,15 +101,27 @@ New-Item -Path "$packagePath\Documentation" -ItemType Directory -Force | Out-Nul
 
 Write-Host "  ? Package structure created" -ForegroundColor Green
 
-# Step 3: Copy application files
+# ========================================
+# STEP 3: COPY APPLICATION FILES
+# ========================================
+# Copies compiled binaries from build output to package folder
+# Includes: EXE, DLLs, config files, resources, etc.
 Write-Host "[3/7] Copying application files..." -ForegroundColor Cyan
 
+# Build output location (from Step 1)
+# net8.0-windows = Target framework from .csproj
 $sourceDir = "ItemManager\bin\Release\net8.0-windows"
+
+# Verify build output exists
 if (-not (Test-Path $sourceDir)) {
     Write-Host "  ? Build output not found at: $sourceDir" -ForegroundColor Red
+    Write-Host "  This means the build in Step 1 didn't produce output." -ForegroundColor Yellow
     exit 1
 }
 
+# Copy everything from build output
+# -Recurse = Include subdirectories
+# -Force = Overwrite if files exist
 Copy-Item -Path "$sourceDir\*" -Destination "$packagePath\ItemManager\" -Recurse -Force
 Write-Host "  ? Application files copied" -ForegroundColor Green
 
@@ -92,22 +159,41 @@ if (Test-Path $tessDataSource) {
     Write-Host "  ??  Tesseract data not found at: $tessDataSource" -ForegroundColor Yellow
 }
 
-# Step 6: Download .NET 8 Runtime automatically
-Write-Host "[6/7] Checking for .NET 8 Desktop Runtime..." -ForegroundColor Cyan
+# Step 6: Include .NET 8 Runtime
+Write-Host "[6/7] Including .NET 8 Desktop Runtime..." -ForegroundColor Cyan
 
 $dotnetInstallerPattern = "windowsdesktop-runtime-8.0*.exe"
-$dotnetInstallerPath = Get-ChildItem -Path . -Filter $dotnetInstallerPattern -File -ErrorAction SilentlyContinue | Select-Object -First 1
+
+# Check Resources directory first (preferred location)
+$dotnetInstallerPath = Get-ChildItem -Path "ItemManager\Resources\Prerequisites" -Filter $dotnetInstallerPattern -File -ErrorAction SilentlyContinue | Select-Object -First 1
 
 if ($dotnetInstallerPath) {
     $fileSize = (Get-Item $dotnetInstallerPath.FullName).Length / 1MB
-    Write-Host "  ? Found existing: $($dotnetInstallerPath.Name) ($([math]::Round($fileSize, 2)) MB)" -ForegroundColor Green
+    Write-Host "  ? Found in Resources: $($dotnetInstallerPath.Name) ($([math]::Round($fileSize, 2)) MB)" -ForegroundColor Green
     Copy-Item -Path $dotnetInstallerPath.FullName -Destination "$packagePath\Prerequisites\" -Force
 } else {
-    Write-Host "  ??  .NET 8 installer not found locally" -ForegroundColor Yellow
+    # Fallback: check current directory
+    $dotnetInstallerPath = Get-ChildItem -Path . -Filter $dotnetInstallerPattern -File -ErrorAction SilentlyContinue | Select-Object -First 1
+    
+    if ($dotnetInstallerPath) {
+        $fileSize = (Get-Item $dotnetInstallerPath.FullName).Length / 1MB
+        Write-Host "  ? Found in current directory: $($dotnetInstallerPath.Name) ($([math]::Round($fileSize, 2)) MB)" -ForegroundColor Yellow
+        Copy-Item -Path $dotnetInstallerPath.FullName -Destination "$packagePath\Prerequisites\" -Force
+    }
+}
+
+if (-not $dotnetInstallerPath) {
+    Write-Host "  ??  .NET 8 installer not found" -ForegroundColor Yellow
     Write-Host ""
-    Write-Host "  ?? .NET 8 Desktop Runtime is needed (~55 MB)" -ForegroundColor Cyan
+    Write-Host "  ?? TIP: Run this command to download and set it up:" -ForegroundColor Cyan
+    Write-Host "     .\SetupDotNet8Resource.ps1" -ForegroundColor White
     Write-Host ""
-    Write-Host "  Download link:" -ForegroundColor Yellow
+    Write-Host "  This will:" -ForegroundColor Gray
+    Write-Host "    • Download .NET 8 Desktop Runtime (~55 MB)" -ForegroundColor Gray
+    Write-Host "    • Store it in ItemManager\Resources\Prerequisites" -ForegroundColor Gray
+    Write-Host "    • Include it automatically in future builds" -ForegroundColor Gray
+    Write-Host ""
+    Write-Host "  Or download manually from:" -ForegroundColor Yellow
     Write-Host "  https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x64.exe" -ForegroundColor Cyan
     Write-Host ""
     
@@ -156,17 +242,30 @@ if ($dotnetInstallerPath) {
     }
 }
 
-# Step 7: Copy AutoInstall.ps1 and create SFX
+# ========================================
+# STEP 7: CREATE SELF-EXTRACTING INSTALLER
+# ========================================
+# This step combines everything into a single .EXE file that:
+# 1. Extracts files to temp folder when double-clicked
+# 2. Automatically runs AutoInstall.ps1 after extraction
+# 3. Provides a professional installation experience
+#
+# Requirements: 7-Zip must be installed on build machine
 Write-Host ""
 Write-Host "[7/7] Creating self-extracting installer..." -ForegroundColor Cyan
 
-# Copy the external AutoInstall.ps1 file
+# ========================================
+# Copy AutoInstall.ps1 Script
+# ========================================
+# This is the script that runs automatically after SFX extraction
+# It handles: .NET 8 check/install, file copying, shortcut creation, cleanup
 if (Test-Path "AutoInstall.ps1") {
     Copy-Item -Path "AutoInstall.ps1" -Destination "$packagePath\" -Force
     Write-Host "  ? Copied AutoInstall.ps1" -ForegroundColor Green
 } else {
     Write-Host "  ? AutoInstall.ps1 not found!" -ForegroundColor Red
     Write-Host "  Please ensure AutoInstall.ps1 exists in the project root." -ForegroundColor Yellow
+    Write-Host "  Without this file, the installer won't run automatically!" -ForegroundColor Yellow
     exit 1
 }
 
@@ -214,7 +313,9 @@ if ($sevenZipExe) {
     if (-not $sfxModule) {
         Write-Host "  ??  No 7-Zip SFX module found" -ForegroundColor Yellow
     } else {
-        # Create SFX config with proper temp extraction and auto-run
+        # Create SFX config with BAT wrapper approach
+        # Using Install.bat instead of direct PowerShell execution
+        # BAT files are more reliably executed by 7-Zip SFX
         $sfxConfig = @"
 ;!@Install@!UTF-8!
 Title="ItemManager v$version Setup"
@@ -225,8 +326,8 @@ ExtractDialogText="Preparing installation..."
 OverwriteMode=2
 GUIMode=2
 InstallPath=%%T\ItemManager_Setup
-ExecuteFile="powershell.exe"
-ExecuteParameters="-ExecutionPolicy Bypass -WindowStyle Normal -File AutoInstall.ps1"
+ExecuteFile="Install.bat"
+ExecuteParameters=""
 ;!@InstallEnd@!
 "@
         

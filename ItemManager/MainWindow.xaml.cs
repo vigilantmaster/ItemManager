@@ -64,9 +64,15 @@ namespace ItemManager
             }
         }
 
-        private void Window_Loaded(object sender, RoutedEventArgs e)
+        private async void Window_Loaded(object sender, RoutedEventArgs e)
         {
             InitializeCropOverlay();
+            
+            // Update Gemini OCR status
+            UpdateGeminiStatus();
+            
+            // Initialize OCR provider dropdown
+            await InitializeOcrProvidersAsync();
             
             // Migration check removed - user can run Smart Migration manually from Tools tab
         }

@@ -4,6 +4,8 @@
              xmlns:local="clr-namespace:ItemManager"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <!-- Converters -->
+        <local:AvailabilityToBrushConverter x:Key="AvailabilityToBrushConverter"/>
         <!--
         Application-level resource dictionary.
         This file defines color and brush resources for the dark blue / light blue

@@ -31,13 +31,20 @@
     <PackageReference Include="AForge.Video" Version="2.2.5" />
     <PackageReference Include="AForge.Video.DirectShow" Version="2.2.5" />
     <PackageReference Include="ClosedXML" Version="0.105.0" />
-    <PackageReference Include="IronOcr" Version="2024.11.4" />
     <PackageReference Include="System.Drawing.Common" Version="9.0.10" />
     <PackageReference Include="Tesseract" Version="5.2.0" />
   </ItemGroup>
 
   <ItemGroup>
     <Resource Include="Resources\museum.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Include .NET 8 installer if it exists -->
+    <None Include="Resources\Prerequisites\windowsdesktop-runtime-*.exe" Condition="Exists('Resources\Prerequisites\windowsdesktop-runtime-8.0.11-win-x64.exe')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>Prerequisites\%(Filename)%(Extension)</Link>
+    </None>
   </ItemGroup>
 
   <ItemGroup>

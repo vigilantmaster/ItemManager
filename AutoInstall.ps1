@@ -1,10 +1,48 @@
-# ItemManager Auto-Installer
-# This script runs automatically after SFX extraction
-# PowerShell 5.1+ required
+# ========================================
+#  ItemManager Auto-Installer
+# ========================================
+#
+# PURPOSE:
+#   Runs automatically after SFX extraction to install ItemManager
+#   Handles all installation tasks without user intervention
+#
+# CALLED BY:
+#   7-Zip SFX (self-extracting EXE) via config:
+#   ExecuteFile="powershell.exe"
+#   ExecuteParameters="-ExecutionPolicy Bypass -WindowStyle Normal -File AutoInstall.ps1"
+#
+# REQUIREMENTS:
+#   - PowerShell 5.1+ (built into Windows 10+)
+#   - Standard user rights (no admin required for main install)
+#   - Admin rights only needed if .NET 8 installation required
+#
+# WHAT IT DOES:
+#   1. Checks for .NET 8 Desktop Runtime
+#   2. Installs .NET 8 if missing (automatic, silent)
+#   3. Copies ItemManager to %LOCALAPPDATA%\ItemManager
+#   4. Copies help documentation
+#   5. Creates desktop shortcut
+#   6. Cleans up temporary extraction folder
+#   7. Optionally launches the application
+#
+# EXIT CODES:
+#   0 = Success
+#   1 = Critical error during installation
+#
+# ========================================
 
+# Stop script on any error
+# This ensures we don't continue if something fails
 $ErrorActionPreference = 'Stop'
 
-# Get the directory where files were extracted (SFX extraction location)
+# ========================================
+# GET EXTRACTION PATH
+# ========================================
+# $PSScriptRoot = Directory where this script is located
+# When SFX extracts, it places files in TEMP folder like:
+# C:\Users\<user>\AppData\Local\Temp\ItemManager_Setup\
+#
+# This variable tells us where all the extracted files are
 $extractPath = $PSScriptRoot
 
 Write-Host "========================================" -ForegroundColor Cyan
@@ -30,42 +68,68 @@ if (Test-Path "$extractPath\ItemManager\ItemManager.exe") {
 Write-Host "Installing ItemManager v$version" -ForegroundColor White
 Write-Host ""
 
-# Step 1: Check for .NET 8
+# ========================================
+# STEP 1: CHECK FOR .NET 8 DESKTOP RUNTIME
+# ========================================
+# ItemManager requires .NET 8 Desktop Runtime to run
+# This step checks if it's already installed on the system
+#
+# Why Desktop Runtime specifically?
+# - Includes WPF (Windows Presentation Foundation) for UI
+# - Includes Windows Forms support
+# - Different from .NET SDK or ASP.NET Runtime
+# - Users need this, not developers
 Write-Host "[1/5] Checking for .NET 8 Desktop Runtime..." -ForegroundColor Cyan
 
 $dotnetFound = $false
 try {
-    $dotnetVersion = & dotnet --list-runtimes 2>$null | Where-Object { $_ -match 'Microsoft.WindowsDesktop.App 8' } | Select-Object -First 1
+    # Run dotnet command to list installed runtimes
+    # 2>$null = Suppress errors (in case dotnet not installed)
+    # Where-Object = Filter for Desktop Runtime version 8
+    $dotnetVersion = & dotnet --list-runtimes 2>$null | 
+        Where-Object { $_ -match 'Microsoft.WindowsDesktop.App 8' } | 
+        Select-Object -First 1
     
+    # If we found a match, .NET 8 is already installed
     if ($dotnetVersion) {
         Write-Host "  ? .NET 8 Desktop Runtime found" -ForegroundColor Green
         Write-Host "     Version: $dotnetVersion" -ForegroundColor Gray
         $dotnetFound = $true
     }
 } catch {
-    # dotnet command not found
+    # dotnet command not found = .NET not installed
+    # This is fine, we'll install it below
 }
 
+# ========================================
+# INSTALL .NET 8 IF MISSING
+# ========================================
+# If .NET 8 was not found above, we need to install it
+# The .NET installer should be in the package (added by CreateSingleFileInstaller_Clean.ps1)
 if (-not $dotnetFound) {
     Write-Host "  ??  .NET 8 Desktop Runtime not found" -ForegroundColor Yellow
     Write-Host "  ?? Installing .NET 8..." -ForegroundColor Cyan
     Write-Host ""
     
-    # Look for .NET installer in extracted files
+    # Search for .NET installer in multiple locations
+    # (In case SFX extraction structure varies)
     $possibleLocations = @(
-        "$extractPath\Prerequisites",
-        "$extractPath",
-        "$extractPath\.."
+        "$extractPath\Prerequisites",  # Standard location
+        "$extractPath",                # Fallback: root
+        "$extractPath\.."             # Fallback: parent folder
     )
     
     $dotnetInstaller = $null
     foreach ($location in $possibleLocations) {
         if (Test-Path $location) {
-            $found = Get-ChildItem -Path $location -Filter "windowsdesktop-runtime*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+            # Look for any file matching pattern windowsdesktop-runtime*.exe
+            # Example: windowsdesktop-runtime-8.0.5-win-x64.exe
+            $found = Get-ChildItem -Path $location -Filter "windowsdesktop-runtime*.exe" -ErrorAction SilentlyContinue | 
+                Select-Object -First 1
             if ($found) {
                 $dotnetInstaller = $found
                 Write-Host "  Found .NET installer at: $($dotnetInstaller.FullName)" -ForegroundColor Gray
-                break
+                break  # Found it, stop searching
             }
         }
     }

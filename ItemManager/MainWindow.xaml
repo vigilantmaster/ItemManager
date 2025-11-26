@@ -376,16 +376,55 @@ VerticalAlignment="Center"
                         <Label Content="Category" FontWeight="Bold"/>
                         <ComboBox x:Name="CmbCategory" IsEditable="True" Margin="0,0,0,10" Height="32" TabIndex="0" ToolTip="{StaticResource TipCategory}"/>
 
+                        <!-- OCR Provider Selector -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <Button x:Name="BtnScanName" 
+                                    Grid.Column="0"
+                                    Content="🔍 Scan" 
+                                    Width="80" 
+                                    Height="32" 
+                                    Margin="0,0,5,0"
+                                    Click="BtnScanName_Click" 
+                                    ToolTip="Extract text from image using selected OCR provider"/>
+                            
+                            <ComboBox x:Name="CmbOcrProvider" 
+                                      Grid.Column="1"
+                                      Height="32"
+                                      Margin="0,0,5,0"
+                                      SelectionChanged="CmbOcrProvider_SelectionChanged"
+                                      ToolTip="Select OCR provider to use">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding DisplayName}" 
+                                                       Foreground="{Binding IsAvailable, Converter={StaticResource AvailabilityToBrushConverter}}"
+                                                       FontWeight="Bold"
+                                                       Margin="0,0,10,0"/>
+                                            <TextBlock Text="{Binding StatusMessage}" 
+                                                       Foreground="{Binding IsAvailable, Converter={StaticResource AvailabilityToBrushConverter}}"
+                                                       FontSize="10"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            
+                            <Button x:Name="BtnTestOcr" 
+                                    Grid.Column="2"
+                                    Content="🧪 Test" 
+                                    Width="60" 
+                                    Height="32"
+                                    Click="BtnTestOcr_Click"
+                                    ToolTip="Test if selected OCR provider is working"/>
+                        </Grid>
+
                         <Label Content="Name" FontWeight="Bold"/>
-<Grid Margin="0,0,0,10">
-       <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-    <ColumnDefinition Width="Auto"/>
-   </Grid.ColumnDefinitions>
-  <TextBox x:Name="TxtName" Grid.Column="0" Height="32" TabIndex="1" Margin="0,0,5,0" ToolTip="{StaticResource TipName}"/>
- <Button x:Name="BtnScanName" Grid.Column="1" Content="🔍 Scan" Width="70" Height="32" 
-      Click="BtnScanName_Click" ToolTip="{StaticResource TipScan}"/>
-     </Grid>
+                        <TextBox x:Name="TxtName" Height="32" TabIndex="1" Margin="0,0,0,10" ToolTip="{StaticResource TipName}"/>
 
                         <Label Content="Company" FontWeight="Bold"/>
                         <TextBox x:Name="TxtCompany" Margin="0,0,0,10" Height="32" TabIndex="2" ToolTip="{StaticResource TipCompany}"/>
@@ -651,6 +690,119 @@ VerticalAlignment="Center"
                                         Background="#4CAF50"
                                         Foreground="White"
                                         FontWeight="Bold"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Gemini API Settings -->
+                        <Border BorderBrush="#2196F3" 
+                                BorderThickness="2" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="🤖 Google Gemini OCR Settings" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="#2196F3"
+                                           Margin="0,0,0,10"/>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10">
+                                    <Run FontWeight="Bold">Gemini API provides:</Run>
+                                    <LineBreak/>
+                                    ✅ Cloud-based OCR (more accurate than Tesseract)
+                                    <LineBreak/>
+                                    ✅ Better text recognition for product names
+                                    <LineBreak/>
+                                    ✅ Free tier: 15 requests per minute
+                                    <LineBreak/>
+                                    ✅ Automatic fallback to Tesseract if API fails
+                                    <LineBreak/>
+                                    💡 Tesseract remains as offline backup
+                                </TextBlock>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15">
+                                    <Run FontWeight="Bold">How to get your API key:</Run>
+                                    <LineBreak/>
+                                    1. Visit 
+                                    <Hyperlink NavigateUri="https://aistudio.google.com/app/apikey" RequestNavigate="Hyperlink_RequestNavigate">
+                                        <Run Text="Google AI Studio"/>
+                                    </Hyperlink>
+                                    <LineBreak/>
+                                    2. Sign in with your Google account
+                                    <LineBreak/>
+                                    3. Click "Create API Key" or "Get API Key"
+                                    <LineBreak/>
+                                    4. Copy the key and paste it below
+                                    <LineBreak/>
+                                    5. Your key is encrypted and stored locally
+                                </TextBlock>
+                                
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <TextBlock Text="Status: " 
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="TxtGeminiStatus"
+                                               Text="🔴 Not Configured"
+                                               VerticalAlignment="Center"
+                                               FontWeight="Bold"
+                                               Foreground="#FF5722"/>
+                                </StackPanel>
+                                
+                                <TextBlock Text="API Key:" 
+                                           FontSize="12"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,5"/>
+                                
+                                <PasswordBox x:Name="TxtGeminiApiKey"
+                                             Height="35"
+                                             Margin="0,0,0,10"
+                                             Background="{DynamicResource InputBackgroundBrush}"
+                                             Foreground="{DynamicResource ForegroundBrush}"
+                                             BorderBrush="{DynamicResource ControlBorderBrush}"
+                                             ToolTip="Enter your Google Gemini API key here (starts with 'AIza')"/>
+                                
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                    <Button x:Name="BtnSaveGeminiKey"
+                                            Content="💾 Save API Key"
+                                            Click="BtnSaveGeminiKey_Click"
+                                            Height="35"
+                                            Margin="0,0,10,0"
+                                            Background="#2196F3"
+                                            Foreground="White"
+                                            FontWeight="Bold"
+                                            Padding="15,0"/>
+                                    
+                                    <Button x:Name="BtnTestGemini"
+                                            Content="🧪 Test Connection"
+                                            Click="BtnTestGemini_Click"
+                                            Height="35"
+                                            Margin="0,0,10,0"
+                                            Padding="15,0"/>
+                                    
+                                    <Button x:Name="BtnRemoveGeminiKey"
+                                            Content="🗑️ Remove Key"
+                                            Click="BtnRemoveGeminiKey_Click"
+                                            Height="35"
+                                            Background="#F44336"
+                                            Foreground="White"
+                                            Padding="15,0"/>
+                                </StackPanel>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="11"
+                                           Foreground="#666"
+                                           Margin="0,15,0,0"
+                                           FontStyle="Italic">
+                                    🔒 Your API key is encrypted using Windows Data Protection API and stored locally on your computer. It is never shared or transmitted except to Google's Gemini API when you use the scan feature.
+                                </TextBlock>
                             </StackPanel>
                         </Border>
                         
