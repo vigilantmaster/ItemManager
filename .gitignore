@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Installer output folders
+PortableInstaller/
+SimpleNSIS/
+InstallerTransferPackage/
+ItemManager/Resources/Prerequisites/*.exe
