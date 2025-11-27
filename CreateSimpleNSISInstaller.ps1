@@ -24,6 +24,13 @@ New-Item -Path "$outputPath\Files\Prerequisites" -ItemType Directory -Force | Ou
 # Copy application files
 Copy-Item -Path "ItemManager\bin\Release\net8.0-windows\*" -Destination "$outputPath\Files\ItemManager\" -Recurse -Force
 
+# Note: Llama Model NOT included due to NSIS 4GB file size limit
+# Model files are ~5GB each which exceeds NSIS maximum
+# Users must copy model separately to: C:\llama\LlamaModel\
+Write-Host "  ? Llama Model NOT included in installer (NSIS 4GB limit)" -ForegroundColor Yellow
+Write-Host "    Model must be copied separately to target machine" -ForegroundColor Gray
+Write-Host "    See: docs\NSIS_4GB_LIMIT_MODEL_DEPLOYMENT.md" -ForegroundColor Gray
+
 # Copy .NET installer from Resources or current directory
 $dotnetInstaller = $null
 $resourcesPath = "ItemManager\Resources\Prerequisites"

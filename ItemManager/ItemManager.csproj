@@ -54,6 +54,8 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>extract_text.py</Link>
     </None>
+    
+    <!-- Note: Llama Model (20GB) is copied by installer script, not included in builds -->
   </ItemGroup>
 
   <ItemGroup>
