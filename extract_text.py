@@ -4,6 +4,10 @@ import torch
 from PIL import Image
 from transformers import MllamaForConditionalGeneration, AutoProcessor, BitsAndBytesConfig
 
+def print_err(*args, **kwargs):
+    """Print to stderr to avoid polluting the output captured by C#."""
+    print(*args, file=sys.stderr, **kwargs)
+
 # --- CONFIGURATION ---
 # Check environment variable first, then use default
 # The C# code can set LLAMA_MODEL_PATH environment variable
@@ -15,10 +19,6 @@ else:
     print_err(f"Using HuggingFace model ID: {MODEL_ID}")
     # If you downloaded it manually to a folder, set LLAMA_MODEL_PATH environment variable
     # or update the default path above
-
-def print_err(*args, **kwargs):
-    """Print to stderr to avoid polluting the output captured by C#."""
-    print(*args, file=sys.stderr, **kwargs)
 
 def main():
     # 1. Check Arguments
