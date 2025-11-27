@@ -1,5 +1,0 @@
-[33m62e1bb4[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mUI_Improvements[m[33m)[m Add installer output folders to .gitignore and remove large files from tracking
-[33mfdaf8fe[m added git ignor
-[33m26ca0ba[m scan and crop are now separate going to make them into their own classes now  ocr I am removing the gemini version and keeping llama to try and make it work tesseract is not working at all.
-[33mba9eeee[m create nsis installler script and trying to use llama for OCR currently llama 3.2 90B vision instruct which is a big one so maybe after testing to see how well it works I might have to use a smaller one if it takes too long.
-[33me05642c[m got a single installer file maybe made and tried to get ocr scan to work.  Added about and help

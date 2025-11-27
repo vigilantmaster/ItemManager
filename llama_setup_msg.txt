@@ -1,0 +1,35 @@
+Add Llama model setup testing and installer information
+
+Testing Infrastructure:
+- Created utilities/TestLlamaSetup.ps1
+- Verifies HuggingFace authentication
+- Checks Python dependencies
+- Tests model cache status
+- Validates build output
+- Ensures extract_text.py is copied correctly
+
+Installer Improvements:
+- Updated finish page to inform users about model download
+- Added note: "First OCR scan downloads AI model (~8GB, one-time)"
+- Clarifies 10-20 minute one-time setup
+- Users know what to expect on first use
+
+Documentation:
+- Created docs/LLAMA_MODEL_DISTRIBUTION_PLAN.md
+- Explains auto-download vs bundled model
+- Recommends keeping current auto-download (best approach)
+- Documents testing procedures
+- Provides troubleshooting guide
+
+Current Implementation:
+- Model auto-downloads on first scan (already working)
+- Small installer size (~15 MB vs ~70 MB with bundled model)
+- Always gets latest model from HuggingFace
+- No manual setup required
+- Works offline after first download
+
+Testing Before Installer:
+Run: .\utilities\TestLlamaSetup.ps1
+- Checks all prerequisites
+- Validates build
+- Ready indicator for installer creation

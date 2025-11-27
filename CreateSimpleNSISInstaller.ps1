@@ -98,6 +98,9 @@ RequestExecutionLevel user
 !define MUI_ICON "museum.ico"
 !define MUI_WELCOMEPAGE_TITLE "Welcome to ItemManager Setup"
 !define MUI_FINISHPAGE_RUN "`$INSTDIR\ItemManager.exe"
+!define MUI_FINISHPAGE_SHOWREADME ""
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "Important: First OCR scan will download AI model (~8GB, one-time, 10-20 min)"
+!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
