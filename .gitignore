@@ -385,3 +385,8 @@ ItemManager_Setup_*.bat
 # Exclude all installer executables
 *_Setup_*.exe
 ItemManager_Setup*.exe
+
+# Llama Model files (too large for git)
+ItemManager/Resources/LlamaModel/
+*.safetensors
+
