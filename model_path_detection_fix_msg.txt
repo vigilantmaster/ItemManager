@@ -1,0 +1,31 @@
+Fix Llama model path detection - Smart multi-location search
+
+Root cause:
+- GetModelPath() hardcoded to old 90B path
+- Model at C:\llama\LlamaModel not found
+- Showed "Python/Model not found" at startup
+
+Solution:
+Smart path detection checks 4 locations in order:
+1. LLAMA_MODEL_PATH environment variable
+2. Config file setting  
+3. C:\llama\LlamaModel (standard location)
+4. Resources\LlamaModel (bundled with app)
+
+Returns first found location or null
+
+Benefits:
+- Finds model at C:\llama\LlamaModel automatically
+- Supports network shares via env var
+- Flexible deployment options
+- Debug logging shows which location used
+
+Result:
+- Llama 11B Vision now shows "Available" in dropdown
+- Model detection works with multiple configurations
+- No hardcoded paths
+
+Testing:
+- Model at C:\llama\LlamaModel found automatically
+- Debug shows: [LlamaConfig] Using model from standard location
+- OCR provider dropdown shows Available status
