@@ -61,7 +61,7 @@ if ($resourceDotnet) {
         }
     } catch {
         Write-Host "? Error downloading .NET 8: $_" -ForegroundColor Red
-        Write-Host "  You can manually run: .\SetupDotNet8Resource.ps1" -ForegroundColor Gray
+        Write-Host "  You can manually run: .\utilities\SetupDotNet8Resource.ps1" -ForegroundColor Gray
     }
 }
 
