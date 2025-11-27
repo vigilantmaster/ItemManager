@@ -163,7 +163,7 @@ namespace ItemManager
                 var status = new OcrProviderStatus
                 {
                     Provider = OcrProvider.Llama,
-                    DisplayName = "Llama 90B"
+                    DisplayName = "Llama 11B Vision"
                 };
 
                 try
