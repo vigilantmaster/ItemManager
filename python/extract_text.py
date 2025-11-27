@@ -12,11 +12,22 @@ def print_err(*args, **kwargs):
 # --- CONFIGURATION ---
 # Using smaller 11B model - perfect for laptops with 16GB RAM
 # The 90B model requires 64GB+ RAM even with quantization
-# Note: Llama 3.2 Vision models require accepting the license on HuggingFace first
-MODEL_ID = os.environ.get('LLAMA_MODEL_PATH', 'meta-llama/Llama-3.2-11B-Vision-Instruct')
 
-# Alternative smaller model if 11B is too big:
-# MODEL_ID = 'meta-llama/Llama-3.2-3B-Instruct'  # No vision but lighter
+# Check for local model first (for offline use)
+LOCAL_MODEL_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'ItemManager', 'Resources', 'LlamaModel')
+if os.path.exists(LOCAL_MODEL_PATH) and os.path.isdir(LOCAL_MODEL_PATH):
+    # Check if model files exist
+    config_file = os.path.join(LOCAL_MODEL_PATH, 'config.json')
+    if os.path.exists(config_file):
+        MODEL_ID = LOCAL_MODEL_PATH
+        print_err(f"Using local model from: {MODEL_ID}")
+        print_err("(Offline mode - no internet required)")
+    else:
+        # Local path exists but no model files - use HuggingFace
+        MODEL_ID = os.environ.get('LLAMA_MODEL_PATH', 'meta-llama/Llama-3.2-11B-Vision-Instruct')
+else:
+    # No local model - use HuggingFace or environment variable
+    MODEL_ID = os.environ.get('LLAMA_MODEL_PATH', 'meta-llama/Llama-3.2-11B-Vision-Instruct')
 
 # If the path exists as a directory, use it directly. Otherwise download from HuggingFace
 if os.path.isdir(MODEL_ID):
@@ -26,7 +37,7 @@ else:
     print_err("First run will download model (~8GB, may take 10-20 minutes)")
     print_err("Note: You may need to accept the Llama license at:")
     print_err(f"https://huggingface.co/{MODEL_ID}")
-    # Model will be cached in: C:\Users\vigil\.cache\huggingface\hub\
+    # Model will be cached in: C:\Users\{user}\.cache\huggingface\hub\
 
 def main():
     # 1. Check Arguments
