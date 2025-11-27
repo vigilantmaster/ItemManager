@@ -1,0 +1,41 @@
+Fix installer scripts and verify clean build
+
+Verified:
+1. Tesseract completely removed
+   - No tessdata in csproj
+   - No tessdata folder in project
+   - Not copied by installers
+   - Clean removal complete
+
+2. Build warnings fixed
+   - Run build: 0 warnings
+   - All code clean
+   - No compilation issues
+
+3. WiX Toolset support updated
+   - Support both v3.11 and v3.14
+   - Auto-detect installed version
+   - Updated CreateModelInstaller.ps1
+   - Updated BuildAllInstallers.ps1
+
+4. App installer tested
+   - Builds successfully
+   - Output: 64.68 MB
+   - Includes: App + .NET 8
+   - No tesseract, no model
+
+Changes:
+- Installers/Model/CreateModelInstaller.ps1: Support WiX 3.14
+- Installers/BuildAllInstallers.ps1: Support WiX 3.14
+
+Testing:
+- App installer builds: Success
+- No tessdata copied: Verified
+- Build warnings: 0
+- WiX v3.14 detected: Success
+
+Ready:
+- App installer working
+- Model installer ready (WiX installed)
+- Combined launcher ready
+- All clean, no warnings

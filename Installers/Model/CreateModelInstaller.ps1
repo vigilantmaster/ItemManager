@@ -9,14 +9,21 @@ Write-Host "========================================`n" -ForegroundColor Cyan
 $outputPath = ".\Installers\Model"
 $modelSource = "ItemManager\Resources\LlamaModel"
 
-# Check WiX installed
-$wixPath = "C:\Program Files (x86)\WiX Toolset v3.11\bin"
-if (-not (Test-Path $wixPath)) {
-    Write-Host "? WiX Toolset not found!" -ForegroundColor Yellow
-    Write-Host "`nInstalling WiX Toolset..." -ForegroundColor Cyan
-    Write-Host "Download: https://wixtoolset.org/releases/" -ForegroundColor Gray
-    Write-Host "`nOr install via Chocolatey:" -ForegroundColor Yellow
+# Check WiX installed - support both v3.11 and v3.14
+$wixPath = $null
+if (Test-Path "C:\Program Files (x86)\WiX Toolset v3.14\bin") {
+    $wixPath = "C:\Program Files (x86)\WiX Toolset v3.14\bin"
+    Write-Host "? Using WiX Toolset v3.14" -ForegroundColor Green
+} elseif (Test-Path "C:\Program Files (x86)\WiX Toolset v3.11\bin") {
+    $wixPath = "C:\Program Files (x86)\WiX Toolset v3.11\bin"
+    Write-Host "? Using WiX Toolset v3.11" -ForegroundColor Green
+}
+
+if (-not $wixPath) {
+    Write-Host "? WiX Toolset not found!" -ForegroundColor Red
+    Write-Host "`nInstall WiX Toolset:" -ForegroundColor Yellow
     Write-Host "  choco install wixtoolset" -ForegroundColor Gray
+    Write-Host "  Or download: https://wixtoolset.org/releases/" -ForegroundColor Gray
     pause
     exit 1
 }

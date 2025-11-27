@@ -20,15 +20,22 @@ if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) {
     Write-Host "? NSIS found" -ForegroundColor Green
 }
 
-# Check WiX
-if (-not (Test-Path "C:\Program Files (x86)\WiX Toolset v3.11\bin")) {
+# Check WiX - support both v3.11 and v3.14
+$wixFound = $false
+if (Test-Path "C:\Program Files (x86)\WiX Toolset v3.14\bin") {
+    Write-Host "? WiX Toolset v3.14 found" -ForegroundColor Green
+    $wixFound = $true
+} elseif (Test-Path "C:\Program Files (x86)\WiX Toolset v3.11\bin") {
+    Write-Host "? WiX Toolset v3.11 found" -ForegroundColor Green
+    $wixFound = $true
+}
+
+if (-not $wixFound) {
     Write-Host "? WiX Toolset not found!" -ForegroundColor Red
-    Write-Host "  Install from: https://wixtoolset.org/" -ForegroundColor Gray
-    Write-Host "  Or: choco install wixtoolset" -ForegroundColor Gray
+    Write-Host "  Install: choco install wixtoolset" -ForegroundColor Gray
+    Write-Host "  Or: https://wixtoolset.org/" -ForegroundColor Gray
     $continue = Read-Host "Continue anyway? (y/n)"
     if ($continue -ne 'y') { exit 1 }
-} else {
-    Write-Host "? WiX Toolset found" -ForegroundColor Green
 }
 
 # Check model
