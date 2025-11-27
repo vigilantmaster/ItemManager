@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
 using System.Diagnostics;
@@ -22,7 +23,7 @@ namespace ItemManager
                 if (string.IsNullOrWhiteSpace(path))
                 {
                     Debug.WriteLine("[ImageConverter] ImagePath is null or empty");
-                    return null;
+                    return DependencyProperty.UnsetValue;
                 }
 
                 // Trim any whitespace
@@ -33,7 +34,7 @@ namespace ItemManager
                 if (!File.Exists(path))
                 {
                     Debug.WriteLine($"[ImageConverter] File does NOT exist: {path}");
-                    return null;
+                    return DependencyProperty.UnsetValue;
                 }
 
                 var bmp = new BitmapImage();
@@ -51,7 +52,7 @@ namespace ItemManager
             {
                 Debug.WriteLine($"[ImageConverter] ERROR loading image: {ex.Message}");
                 Debug.WriteLine($"[ImageConverter] Path was: {value}");
-                return null;
+                return DependencyProperty.UnsetValue;
             }
         }
 

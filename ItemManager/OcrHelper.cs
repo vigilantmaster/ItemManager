@@ -90,8 +90,8 @@ namespace ItemManager
                 // Check if Python Llama model is available
                 if (PythonLlamaOcrClient.IsAvailable())
                 {
-                    // We'll create the client on demand, not here
-                    System.Diagnostics.Debug.WriteLine("[OCR] Python Llama model available");
+                    _llamaClient = new LlamaOcrClient();
+                    System.Diagnostics.Debug.WriteLine("[OCR] Python Llama model initialized");
                 }
                 else
                 {
@@ -100,7 +100,8 @@ namespace ItemManager
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[OCR] Failed to check Llama: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[OCR] Failed to initialize Llama: {ex.Message}");
+                _llamaClient = null;
             }
         }
 

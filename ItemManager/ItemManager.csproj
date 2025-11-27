@@ -18,6 +18,9 @@
     <Product>ItemManager</Product>
     <Description>Inventory Management System with OCR and Webcam Integration</Description>
     <Copyright>Copyright © 2025 Your Name. All rights reserved.</Copyright>
+    
+    <!-- Suppress warnings for legacy package compatibility -->
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

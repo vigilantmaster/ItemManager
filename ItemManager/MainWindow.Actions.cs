@@ -67,7 +67,7 @@ namespace ItemManager
  progressWindow.Show();
 
  // ? FIX: Prepare bitmap on UI thread BEFORE Task.Run
- BitmapSource bitmapSource = ImgPreview.Source as BitmapSource ?? _originalImage as BitmapSource;
+ BitmapSource? bitmapSource = ImgPreview.Source as BitmapSource ?? _originalImage as BitmapSource;
  if (bitmapSource == null)
  {
      progressWindow?.Close();
@@ -890,7 +890,7 @@ namespace ItemManager
          return;
      }
 
-     BitmapSource source = ImgPreview.Source as BitmapSource ?? _originalImage;
+     BitmapSource? source = ImgPreview.Source as BitmapSource ?? _originalImage;
      if (source == null) return;
 
      // Calculate scale factors between display and actual image
