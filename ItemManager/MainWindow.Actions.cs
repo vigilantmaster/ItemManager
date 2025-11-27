@@ -763,86 +763,120 @@ namespace ItemManager
 
  private void ImgPreview_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
  {
- // Check if crop mode is active (not just if crop button is visible)
- if (ImgPreview.Source == null || !_isCropModeActive) return;
+ if (ImgPreview.Source == null) return;
  
- // If there's already a selection, clear it automatically to allow redrawing
- if (_cropRect.Width > 0 || _cropRect.Height > 0 || CropRectangle.Visibility == Visibility.Visible)
+ Point position = e.GetPosition(ImageCanvas);
+ 
+ // Handle crop mode
+ if (_isCropModeActive)
  {
-     _cropRect = Rect.Empty;
-     
-     // Hide Clear Selection button if it was showing
-     if (BtnClearSelection != null)
+     // If there's already a selection, clear it automatically to allow redrawing
+     if (_cropRect.Width > 0 || _cropRect.Height > 0 || CropRectangle.Visibility == Visibility.Visible)
      {
-         BtnClearSelection.Visibility = Visibility.Collapsed;
+         _cropRect = Rect.Empty;
+         
+         // Hide Clear Selection button if it was showing
+         if (BtnClearSelection != null)
+         {
+             BtnClearSelection.Visibility = Visibility.Collapsed;
+         }
+         
+         System.Diagnostics.Debug.WriteLine("[Crop] Previous selection cleared, starting new selection");
      }
      
-     System.Diagnostics.Debug.WriteLine("[Crop] Previous selection cleared, starting new selection");
+     _isCropping = true; 
+     _cropStartPoint = position;
+     Canvas.SetLeft(CropRectangle, _cropStartPoint.X); 
+     Canvas.SetTop(CropRectangle, _cropStartPoint.Y); 
+     CropRectangle.Width = 0; 
+     CropRectangle.Height = 0;
+     CropRectangle.Visibility = Visibility.Visible;
+     ImgPreview.CaptureMouse();
+     StatusHint.Text = LocalizedStrings.CropHintStart;
+     
+     // Disable Crop button while drawing
+     BtnCropImage.IsEnabled = false;
+     
+     EnterCropMode();
+     return;
  }
  
- _isCropping = true; 
- _cropStartPoint = e.GetPosition(ImageCanvas);
- Canvas.SetLeft(CropRectangle, _cropStartPoint.X); 
- Canvas.SetTop(CropRectangle, _cropStartPoint.Y); 
- CropRectangle.Width = 0; 
- CropRectangle.Height = 0;
- CropRectangle.Visibility = Visibility.Visible;
- ImgPreview.CaptureMouse();
- StatusHint.Text = LocalizedStrings.CropHintStart;
- 
- // Disable Crop button while drawing
- BtnCropImage.IsEnabled = false;
- 
- EnterCropMode();
+ // Handle scan mode
+ if (_isScanModeActive)
+ {
+     HandleScanMouseDown(position);
+     ImgPreview.CaptureMouse();
+ }
  }
 
  private void ImgPreview_MouseMove(object sender, MouseEventArgs e)
  {
- if (!_isCropping) return;
  Point currentPoint = e.GetPosition(ImageCanvas);
- double x = Math.Min(_cropStartPoint.X, currentPoint.X); 
- double y = Math.Min(_cropStartPoint.Y, currentPoint.Y);
- double width = Math.Abs(currentPoint.X - _cropStartPoint.X); 
- double height = Math.Abs(currentPoint.Y - _cropStartPoint.Y);
- Canvas.SetLeft(CropRectangle, x); 
- Canvas.SetTop(CropRectangle, y); 
- CropRectangle.Width = width; 
- CropRectangle.Height = height;
- StatusHint.Text = LocalizedStrings.CropHintDragging;
+ 
+ // Handle crop mode
+ if (_isCropping)
+ {
+     double x = Math.Min(_cropStartPoint.X, currentPoint.X); 
+     double y = Math.Min(_cropStartPoint.Y, currentPoint.Y);
+     double width = Math.Abs(currentPoint.X - _cropStartPoint.X); 
+     double height = Math.Abs(currentPoint.Y - _cropStartPoint.Y);
+     Canvas.SetLeft(CropRectangle, x); 
+     Canvas.SetTop(CropRectangle, y); 
+     CropRectangle.Width = width; 
+     CropRectangle.Height = height;
+     StatusHint.Text = LocalizedStrings.CropHintDragging;
+     return;
+ }
+ 
+ // Handle scan mode
+ if (_isScanModeActive)
+ {
+     HandleScanMouseMove(currentPoint);
+ }
  }
 
  private void ImgPreview_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
  {
- if (!_isCropping) return; 
- 
- _isCropping = false; 
- ImgPreview.ReleaseMouseCapture(); 
- 
- _cropRect = new Rect(Canvas.GetLeft(CropRectangle), Canvas.GetTop(CropRectangle), CropRectangle.Width, CropRectangle.Height);
- 
- // Show Clear Selection button and enable Crop button if crop area is valid
- if (_cropRect.Width > 5 && _cropRect.Height > 5)
+ // Handle crop mode
+ if (_isCropping)
  {
-     BtnCropImage.IsEnabled = true;
+     _isCropping = false; 
+     ImgPreview.ReleaseMouseCapture(); 
      
-     if (BtnClearSelection != null)
+     _cropRect = new Rect(Canvas.GetLeft(CropRectangle), Canvas.GetTop(CropRectangle), CropRectangle.Width, CropRectangle.Height);
+     
+     // Show Clear Selection button and enable Crop button if crop area is valid
+     if (_cropRect.Width > 5 && _cropRect.Height > 5)
      {
-         BtnClearSelection.Visibility = Visibility.Visible;
+         BtnCropImage.IsEnabled = true;
+         
+         if (BtnClearSelection != null)
+         {
+             BtnClearSelection.Visibility = Visibility.Visible;
+         }
+         
+         StatusHint.Text = "Selection ready. Click 'Crop' to apply, or 'Clear Selection' to redraw.";
+         
+         System.Diagnostics.Debug.WriteLine($"[Crop] Selection made: {_cropRect.Width:F0}x{_cropRect.Height:F0}, Clear button visibility: {BtnClearSelection?.Visibility}");
      }
-     
-     StatusHint.Text = "Selection ready. Click 'Crop' to apply, or 'Clear Selection' to redraw.";
-     
-     System.Diagnostics.Debug.WriteLine($"[Crop] Selection made: {_cropRect.Width:F0}x{_cropRect.Height:F0}, Clear button visibility: {BtnClearSelection?.Visibility}");
- }
- else
- {
-     // Selection too small, disable crop and clear the rectangle
-     BtnCropImage.IsEnabled = false;
-     CropRectangle.Visibility = Visibility.Collapsed;
-     _cropRect = Rect.Empty;
-     StatusHint.Text = "Selection too small. Draw a larger crop area.";
- }
- }
+     else
+     {
+         // Selection too small, disable crop and clear the rectangle
+         BtnCropImage.IsEnabled = false;
+         CropRectangle.Visibility = Visibility.Collapsed;
+         _cropRect = Rect.Empty;
+         StatusHint.Text = "Selection too small. Draw a larger crop area.";
+     }
+     return;
+  }
+  
+  // Handle scan mode
+  if (_isScanModeActive)
+  {
+      HandleScanMouseUp();
+      ImgPreview.ReleaseMouseCapture();
+  }
+  }
 
  private void BtnCropImage_Click(object sender, RoutedEventArgs e)
  {
@@ -1002,101 +1036,25 @@ namespace ItemManager
   }
  
  // Check if we're already in scan selection mode with a selection made
- if (_isScanModeActive && _scanRect.Width > 0)
+ if (_isScanModeActive && _scanRect.Width > 5 && _scanRect.Height > 5)
  {
      // Perform the actual OCR scan on selected area
      await PerformOcrScanAsync();
      
      // After scanning, exit scan mode and clear selection
      ExitScanMode();
-     BtnScanName.Content = "?? Scan";
+     BtnScanName.Content = "Scan";
      BtnScanName.Background = Brushes.Transparent;
      return;
  }
  
- // No selection yet - offer options to user
- string message = "?? SCAN FOR TEXT\n\n";
- message += "How would you like to select the text area?\n\n";
+ // Automatically enter scan selection mode (like crop mode)
+ // User draws green box immediately - no popup dialogs
+ EnterScanMode();
  
- if (selectedProvider.IsAvailable)
- {
-     message += "• Click YES for automatic text detection (recommended)\n";
-     message += "  ? App will find text and show a selection box\n";
-     message += "  ? You can adjust the box if needed\n";
-     message += "  ? Then click 'Scan' again to extract text\n\n";
- }
- 
- message += "• Click NO to manually select the text area\n";
- message += "  ? Draw a box around the text you want to scan\n";
- message += "  ? Then click 'Scan Selected Area' to extract text\n\n";
- 
- message += "• Click CANCEL to scan the entire image\n";
- 
- if (!selectedProvider.IsAvailable)
- {
-     message += "\n?? Note: OCR is not available (missing language data).\n";
-     message += "You can select areas visually but text won't be extracted.";
- }
-
- var result = MessageBox.Show(message, "Scan Options", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-
- if (result == MessageBoxResult.Yes && selectedProvider.IsAvailable)
- {
-     // Automatic text detection
-     await AutoDetectTextArea();
-     
-     // After detection, update button to show it's ready to scan
-     if (_cropRect.Width > 0)
-     {
- BtnScanName.Content = "Scan Selected Area"; BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
-         StatusHint.Text = "? Text area detected! Click 'Scan Selected Area' to extract text.";
-     }
- }
- else if (result == MessageBoxResult.No)
- {
-     // Manual selection mode - use SCAN mode not crop mode
-     EnterScanMode();
-     
-     BtnScanName.Content = "?? Scan Selected Area";
-     BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
-     StatusHint.Text = "?? Draw a box around the text, then click 'Scan Selected Area' to extract.";
-     
-     MessageBox.Show(
-         "Manual Selection Mode\n\n" +
-         "?? How to select text area:\n" +
-         "1. Click and drag on the image to draw a GREEN selection box\n" +
-         "2. Position the box around the text you want to scan\n" +
-         "3. Release the mouse button to confirm selection\n" +
-         "4. Click '?? Scan Selected Area' button to extract text\n\n" +
-         "You can redraw the selection by clicking and dragging again.\n\n" +
-         "Note: Green box = OCR scan area (doesn't modify image)\n" +
-         "      Red box = Crop area (for image editing)",
-         "Manual Selection",
-         MessageBoxButton.OK,
-         MessageBoxImage.Information);
- }
- else if (result == MessageBoxResult.Cancel)
- {
-     // Scan entire image
-     if (!selectedProvider.IsAvailable)
-     {
-         MessageBox.Show(
-             "OCR is not available.\n\n" +
-             "Please manually enter the text in the Name field.",
-             "OCR Not Available",
-             MessageBoxButton.OK,
-             MessageBoxImage.Information);
-         TxtName.Focus();
-         return;
-     }
-     
-     // Clear any existing selection and scan full image
-     _cropRect = Rect.Empty;
-     CropRectangle.Visibility = Visibility.Collapsed;
-     ExitCropMode();
-     
-     await PerformOcrScanAsync();
- }
+ BtnScanName.Content = "Scan Selected Area";
+ BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
+ StatusHint.Text = "Draw a green box around the text area, then click 'Scan Selected Area' to extract text.";
  }
  catch (Exception ex)
  {

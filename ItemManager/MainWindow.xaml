@@ -343,8 +343,19 @@ VerticalAlignment="Center"
                                 <Rectangle x:Name="ScanRectangle" 
                                            Stroke="LimeGreen" 
                                            StrokeThickness="3" 
-                                           StrokeDashArray="4 2"
-                                           Visibility="Collapsed"/>
+                                           StrokeDashArray="6 3"
+                                           Visibility="Collapsed">
+                                    <Rectangle.Triggers>
+                                        <EventTrigger RoutedEvent="Rectangle.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard RepeatBehavior="Forever">
+                                                    <DoubleAnimation Storyboard.TargetProperty="StrokeDashOffset"
+                                                                    From="0" To="9" Duration="0:0:1"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Rectangle.Triggers>
+                                </Rectangle>
                             </Canvas>
                         </Border>
 

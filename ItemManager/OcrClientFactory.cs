@@ -21,21 +21,6 @@ namespace ItemManager
             {
                 switch (provider)
                 {
-                    case OcrProvider.Tesseract:
-                        if (TesseractOcrClient.IsAvailable())
-                        {
-                            return new TesseractOcrClient();
-                        }
-                        break;
-
-                    case OcrProvider.Gemini:
-                        string? apiKey = GeminiConfig.LoadApiKey();
-                        if (!string.IsNullOrWhiteSpace(apiKey))
-                        {
-                            return new GeminiOcrClient(apiKey);
-                        }
-                        break;
-
                     case OcrProvider.Llama:
                         if (PythonLlamaOcrClient.IsAvailable())
                         {
@@ -44,25 +29,10 @@ namespace ItemManager
                         break;
 
                     case OcrProvider.Auto:
-                        // Return first available provider in priority order:
-                        // 1. Gemini (best accuracy if online)
-                        // 2. Llama (AI-powered, private)
-                        // 3. Tesseract (fallback)
-                        
-                        string? geminiKey = GeminiConfig.LoadApiKey();
-                        if (!string.IsNullOrWhiteSpace(geminiKey))
-                        {
-                            return new GeminiOcrClient(geminiKey);
-                        }
-
+                        // Return Llama as the only available provider
                         if (PythonLlamaOcrClient.IsAvailable())
                         {
                             return new PythonLlamaOcrClient();
-                        }
-
-                        if (TesseractOcrClient.IsAvailable())
-                        {
-                            return new TesseractOcrClient();
                         }
                         break;
                 }
@@ -84,13 +54,10 @@ namespace ItemManager
         {
             var statuses = new List<OcrProviderStatus>();
 
-            // Check Tesseract
-            statuses.Add(await CheckTesseractStatusAsync());
-
+            // Tesseract removed - not working reliably
             // Gemini removed - no internet connection
-            // statuses.Add(await CheckGeminiStatusAsync());
 
-            // Check Llama
+            // Check Llama (only provider)
             statuses.Add(await CheckPythonLlamaStatusAsync());
 
             return statuses;
