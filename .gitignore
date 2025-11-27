@@ -390,3 +390,13 @@ ItemManager_Setup*.exe
 ItemManager/Resources/LlamaModel/
 *.safetensors
 
+
+# Installer outputs
+Installers/App/*.exe
+Installers/Model/*.msi
+Installers/Model/*.wxs
+Installers/Model/*.wixobj
+Installers/Combined/Setup.bat
+Installers/Combined/*.exe
+Installers/Combined/*.msi
+Installers/Combined/README.txt
