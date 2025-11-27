@@ -13,31 +13,56 @@ def print_err(*args, **kwargs):
 # Using smaller 11B model - perfect for laptops with 16GB RAM
 # The 90B model requires 64GB+ RAM even with quantization
 
-# Check for local model first (for offline use)
-LOCAL_MODEL_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'ItemManager', 'Resources', 'LlamaModel')
-if os.path.exists(LOCAL_MODEL_PATH) and os.path.isdir(LOCAL_MODEL_PATH):
-    # Check if model files exist
-    config_file = os.path.join(LOCAL_MODEL_PATH, 'config.json')
-    if os.path.exists(config_file):
-        MODEL_ID = LOCAL_MODEL_PATH
-        print_err(f"Using local model from: {MODEL_ID}")
-        print_err("(Offline mode - no internet required)")
-    else:
-        # Local path exists but no model files - use HuggingFace
-        MODEL_ID = os.environ.get('LLAMA_MODEL_PATH', 'meta-llama/Llama-3.2-11B-Vision-Instruct')
-else:
-    # No local model - use HuggingFace or environment variable
-    MODEL_ID = os.environ.get('LLAMA_MODEL_PATH', 'meta-llama/Llama-3.2-11B-Vision-Instruct')
+# Check for local model in multiple locations
+MODEL_ID = None
 
-# If the path exists as a directory, use it directly. Otherwise download from HuggingFace
-if os.path.isdir(MODEL_ID):
-    print_err(f"Using local model from: {MODEL_ID}")
-else:
-    print_err(f"Using HuggingFace model: {MODEL_ID}")
+# Priority 1: Environment variable (highest priority)
+if 'LLAMA_MODEL_PATH' in os.environ:
+    env_path = os.environ['LLAMA_MODEL_PATH']
+    if os.path.exists(env_path) and os.path.isdir(env_path):
+        config_file = os.path.join(env_path, 'config.json')
+        if os.path.exists(config_file):
+            MODEL_ID = env_path
+            print_err(f"Using model from LLAMA_MODEL_PATH: {MODEL_ID}")
+            print_err("(Offline mode - no internet required)")
+
+# Priority 2: C:\llama\LlamaModel (your specified location)
+if MODEL_ID is None:
+    llama_path = r'C:\llama\LlamaModel'
+    if os.path.exists(llama_path) and os.path.isdir(llama_path):
+        config_file = os.path.join(llama_path, 'config.json')
+        if os.path.exists(config_file):
+            MODEL_ID = llama_path
+            print_err(f"Using local model from: {MODEL_ID}")
+            print_err("(Offline mode - no internet required)")
+
+# Priority 3: Resources\LlamaModel (relative to script - for portable installs)
+if MODEL_ID is None:
+    # Script is in ItemManager\bin\Release\net8.0-windows\extract_text.py
+    # So Resources would be ItemManager\bin\Release\net8.0-windows\Resources\LlamaModel
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    resources_path = os.path.join(script_dir, 'Resources', 'LlamaModel')
+    if os.path.exists(resources_path) and os.path.isdir(resources_path):
+        config_file = os.path.join(resources_path, 'config.json')
+        if os.path.exists(config_file):
+            MODEL_ID = resources_path
+            print_err(f"Using local model from: {MODEL_ID}")
+            print_err("(Offline mode - no internet required)")
+
+# Priority 4: HuggingFace auto-download (fallback)
+if MODEL_ID is None:
+    MODEL_ID = 'meta-llama/Llama-3.2-11B-Vision-Instruct'
+    print_err(f"No local model found. Will use HuggingFace: {MODEL_ID}")
     print_err("First run will download model (~8GB, may take 10-20 minutes)")
     print_err("Note: You may need to accept the Llama license at:")
     print_err(f"https://huggingface.co/{MODEL_ID}")
-    # Model will be cached in: C:\Users\{user}\.cache\huggingface\hub\
+    print_err("Model will be cached in: C:\\Users\\{user}\\.cache\\huggingface\\hub\\")
+
+# Final check if MODEL_ID is a directory (local) or needs download
+if os.path.isdir(MODEL_ID):
+    print_err(f"Confirmed: Using local model from {MODEL_ID}")
+else:
+    print_err(f"Confirmed: Will download from HuggingFace: {MODEL_ID}")
 
 def main():
     # 1. Check Arguments

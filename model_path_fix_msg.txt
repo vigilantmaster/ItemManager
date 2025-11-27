@@ -1,0 +1,25 @@
+Fix Llama model path detection for local models
+
+Problem:
+- Script was looking for model in wrong relative path
+- Was trying to use meta-llama/Llama-3.2-3B-Vision-Instruct
+- Should use C:\llama\LlamaModel for local model
+
+Solution - Priority order for model location:
+1. LLAMA_MODEL_PATH environment variable (highest priority)
+2. C:\llama\LlamaModel (your specified location)
+3. Resources\LlamaModel (relative to script for portable)
+4. HuggingFace download (fallback - meta-llama/Llama-3.2-11B-Vision-Instruct)
+
+Changes:
+- Fixed path construction logic
+- Added multiple location checks with priorities
+- Proper config.json validation at each location
+- Clear debug output showing which path is being used
+- Offline mode message when local model found
+
+Now supports:
+- Local model at C:\llama\LlamaModel
+- Environment variable override
+- Portable installations with bundled model
+- Auto-download fallback if no local model
