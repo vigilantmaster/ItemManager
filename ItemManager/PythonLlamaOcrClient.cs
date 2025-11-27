@@ -8,22 +8,23 @@ using System.Windows.Media.Imaging;
 namespace ItemManager
 {
     /// <summary>
-    /// OCR client that uses Python + Llama 3.2 Vision model (90B) via subprocess.
-    /// Model should be located at C:/llama/Llama-3.2-90B-Vision-Instruct
+    /// OCR client that uses Python + Llama 3.2 Vision model (11B) via subprocess.
+    /// Model should be located at C:/llama/LlamaModel or auto-downloads from HuggingFace.
     /// </summary>
     public class PythonLlamaOcrClient : IOcrClient
     {
         private readonly string _pythonScriptPath;
         private readonly string _modelPath;
-        private const string DefaultModelPath = @"C:\llama\Llama-3.2-90B-Vision-Instruct";
-        private const int TimeoutSeconds = 300; // 5 minutes for large model
+        private const string DefaultModelPath = @"C:\llama\LlamaModel";
+        private const int TimeoutSeconds = 300; // 5 minutes for model loading and inference
 
         /// <summary>
         /// Initializes a new instance of PythonLlamaOcrClient.
+        /// Uses Llama 3.2 11B Vision model (optimized for 16GB laptops).
         /// </summary>
         public PythonLlamaOcrClient()
         {
-            // Python script should be in the solution root
+            // Python script should be in the application directory
             _pythonScriptPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "extract_text.py");
             _modelPath = LlamaConfig.GetModelPath() ?? DefaultModelPath;
 
@@ -34,7 +35,7 @@ namespace ItemManager
         /// <summary>
         /// Gets the provider name.
         /// </summary>
-        public string ProviderName => "Llama 90B (Python)";
+        public string ProviderName => "Llama 11B Vision";
 
         /// <summary>
         /// Checks if the Python Llama OCR is available.
