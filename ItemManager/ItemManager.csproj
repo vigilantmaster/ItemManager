@@ -10,14 +10,14 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     
     <!-- Version and Product Information -->
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <Company>Your Name</Company>
     <Authors>Your Name</Authors>
     <Product>ItemManager</Product>
     <Description>Inventory Management System with OCR and Webcam Integration</Description>
-    <Copyright>Copyright © 2024 Your Name. All rights reserved.</Copyright>
+    <Copyright>Copyright © 2025 Your Name. All rights reserved.</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
