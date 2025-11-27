@@ -1400,6 +1400,12 @@ namespace ItemManager
 
  // Create OCR client for selected provider
  var ocrClient = OcrClientFactory.CreateClient(selectedProvider.Provider);
+ if (ocrClient == null)
+ {
+     progressWindow?.Close();
+     MessageBox.Show("OCR provider could not be initialized.", "OCR Error", MessageBoxButton.OK, MessageBoxImage.Error);
+     return;
+ }
  System.Diagnostics.Debug.WriteLine($"[OCR] Created {ocrClient.ProviderName} client");
 
  // Perform OCR in background thread with frozen, thread-safe bitmap
