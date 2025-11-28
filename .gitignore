@@ -386,9 +386,11 @@ ItemManager_Setup_*.bat
 *_Setup_*.exe
 ItemManager_Setup*.exe
 
-# Llama Model files (too large for git)
+# Model files (too large for git - use download scripts)
 ItemManager/Resources/LlamaModel/
+ItemManager/Resources/EasyOCR/
 *.safetensors
+*.pth
 
 
 # Installer outputs
