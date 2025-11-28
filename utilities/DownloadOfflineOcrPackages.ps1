@@ -83,7 +83,8 @@ foreach ($pkg in $packages) {
     
     try {
         # Download package and all dependencies
-        python -m pip download $pkg --dest $offlinePackagesDir --platform win_amd64 --python-version 3.10
+        # Use --only-binary=:all: to satisfy pip requirements when using platform constraints
+        python -m pip download $pkg --dest $offlinePackagesDir --only-binary=:all: --platform win_amd64 --python-version 3.10
         
         if ($LASTEXITCODE -eq 0) {
             Write-Host "  ? $pkg downloaded successfully" -ForegroundColor Green
