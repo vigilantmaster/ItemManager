@@ -36,19 +36,12 @@
  <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
  <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
  <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
- <Setter Property="Padding" Value="5"/>
+  <Setter Property="Padding" Value="6,4,6,4"/>
  <Setter Property="BorderThickness" Value="1"/>
+  <Setter Property="VerticalContentAlignment" Value="Center"/>
  <Setter Property="ToolTipService.InitialShowDelay" Value="1200"/>
  <Setter Property="ToolTipService.ShowDuration" Value="6000"/>
- <Setter Property="Template">
- <Setter.Value>
- <ControlTemplate TargetType="TextBox">
- <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
- <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
- </Border>
- </ControlTemplate>
- </Setter.Value>
- </Setter>
+  <!-- Use default TextBox template to avoid clipping -->
  </Style>
 
  <!-- Button style with tooltip timing (rich tooltip content provided per-control via ToolTip resource) -->
@@ -436,19 +429,27 @@ VerticalAlignment="Center"
                         </Grid>
 
                         <Label Content="Name" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtName" Height="44" TabIndex="1" Margin="0,0,0,10" Padding="6,8,6,8" ToolTip="{StaticResource TipName}"/>
+                        <Border CornerRadius="6" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Background="{DynamicResource ControlBackgroundBrush}" Margin="0,0,0,10">
+                            <TextBox x:Name="TxtName" Height="36" TabIndex="1" Padding="6,6,6,6" BorderThickness="0" Background="Transparent" ToolTip="{StaticResource TipName}"/>
+                        </Border>
 
                         <Label Content="Company" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtCompany" Margin="0,0,0,10" Height="44" Padding="6,8,6,8" TabIndex="2" ToolTip="{StaticResource TipCompany}"/>
+                        <Border CornerRadius="6" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Background="{DynamicResource ControlBackgroundBrush}" Margin="0,0,0,10">
+                            <TextBox x:Name="TxtCompany" Height="36" Padding="6,6,6,6" BorderThickness="0" Background="Transparent" TabIndex="2" ToolTip="{StaticResource TipCompany}"/>
+                        </Border>
 
                         <Label Content="Location" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtLocation" Margin="0,0,0,10" Height="32" TabIndex="3" ToolTip="{StaticResource TipLocation}"/>
+                        <Border CornerRadius="6" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Background="{DynamicResource ControlBackgroundBrush}" Margin="0,0,0,10">
+                            <TextBox x:Name="TxtLocation" Height="32" BorderThickness="0" Background="Transparent" TabIndex="3" ToolTip="{StaticResource TipLocation}"/>
+                        </Border>
 
                         <Label Content="Description" FontWeight="Bold"/>
                         <TextBox x:Name="TxtDescription" Height="80" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10" TabIndex="4" ToolTip="{StaticResource TipDescription}"/>
 
                         <Label Content="Value (Price)" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtValue" Margin="0,0,0,20" Height="44" Padding="6,8,6,8" TabIndex="5" ToolTip="{StaticResource TipValue}"/>
+                        <Border CornerRadius="6" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Background="{DynamicResource ControlBackgroundBrush}" Margin="0,0,0,20">
+                            <TextBox x:Name="TxtValue" Height="36" Padding="6,6,6,6" BorderThickness="0" Background="Transparent" TabIndex="5" ToolTip="{StaticResource TipValue}"/>
+                        </Border>
 
                         <!-- Submit/Update button uses AccentBrush for prominence -->
                         <Button x:Name="BtnSubmit" Content="Submit Item" FontWeight="Bold" Height="40" Click="BtnSubmit_Click" Background="{DynamicResource AccentBrush}" TabIndex="6" ToolTip="{StaticResource TipSubmit}"/>
@@ -576,10 +577,15 @@ VerticalAlignment="Center"
                                                 BorderThickness="1" 
                                                 Margin="2"
                                                 Background="{DynamicResource ControlBackgroundBrush}">
+                                            <Border.ToolTip>
+                                                <Image Source="{Binding ImagePath}" Width="400" Height="400" Stretch="Uniform"/>
+                                            </Border.ToolTip>
                                             <Image Source="{Binding ImagePath, Converter={StaticResource ThumbConverter}}" 
                                                    Stretch="Uniform" 
                                                    Width="70" 
-                                                   Height="70"/>
+                                                   Height="70"
+                                                   ToolTipService.InitialShowDelay="0"
+                                                   ToolTipService.ShowDuration="6000"/>
                                         </Border>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
