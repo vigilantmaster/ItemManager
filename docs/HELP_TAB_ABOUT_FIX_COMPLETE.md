@@ -47,11 +47,11 @@ Using Gmail's `+` alias feature for automatic filtering:
    - User feedback
 
 3. **General Inquiries**
-   ```
-   TanelHelmik@gmail.com
-   ```
-   - General questions
-   - Other topics
+```
+TanelHelmik+ItemManagerGeneral@gmail.com
+```
+- General questions
+- Other topics
 
 ### **How Gmail Aliases Work**
 

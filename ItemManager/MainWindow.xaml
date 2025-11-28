@@ -1459,8 +1459,8 @@ VerticalAlignment="Center"
                                            Margin="0,5,0,0">
                                     • <Run FontWeight="Bold">General Inquiries:</Run>
                                     <LineBreak/>
-                                      <Hyperlink NavigateUri="mailto:TanelHelmik@gmail.com" RequestNavigate="Hyperlink_RequestNavigate">
-                                        TanelHelmik@gmail.com
+                                      <Hyperlink NavigateUri="mailto:TanelHelmik+ItemManagerGeneral@gmail.com" RequestNavigate="Hyperlink_RequestNavigate">
+                                        TanelHelmik+ItemManagerGeneral@gmail.com
                                     </Hyperlink>
                                 </TextBlock>
                                 
