@@ -1,0 +1,34 @@
+fix: Python script path detection for YOLO OCR
+
+ISSUE:
+OCR was failing with 'File not found: extract_text_yolo.py' error
+Script was in python/ subdirectory but code only checked root directory
+
+FIX:
+• YoloOcrClient constructor now checks multiple script locations:
+  1. python/extract_text_yolo.py (development)
+  2. extract_text_yolo.py (deployed/root)
+• IsAvailable() method also updated with same logic
+• Added debug output for script path and existence
+
+BENEFITS:
+? Works in development environment (python/ folder)
+? Works when deployed/installed (root folder)
+? Better error diagnostics with debug output
+? Fixes 'file not found' OCR errors
+
+WEBCAM AUTO-SCAN:
+? Already working - automatically triggers OCR after taking photo
+? No changes needed - feature implemented correctly
+
+TESTING:
+? Build successful
+? Script path detection handles both locations
+? Ready for testing OCR functionality
+
+FILES MODIFIED:
+• ItemManager/YoloOcrClient.cs (constructor + IsAvailable method)
+• docs/YOLO_SCRIPT_PATH_FIX.md (documentation)
+
+Version: 1.3.1 (no version bump needed - bug fix)
+Status: Ready for testing

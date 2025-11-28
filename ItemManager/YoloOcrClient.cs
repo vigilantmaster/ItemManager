@@ -18,8 +18,28 @@ namespace ItemManager
 
         public YoloOcrClient()
         {
-            _pythonScriptPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "extract_text_yolo.py");
+            // Try multiple possible locations for the Python script
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            
+            // First try: python subdirectory (development)
+            string pythonSubdir = Path.Combine(baseDir, "python", "extract_text_yolo.py");
+            if (File.Exists(pythonSubdir))
+            {
+                _pythonScriptPath = pythonSubdir;
+            }
+            // Second try: root directory (deployed)
+            else if (File.Exists(Path.Combine(baseDir, "extract_text_yolo.py")))
+            {
+                _pythonScriptPath = Path.Combine(baseDir, "extract_text_yolo.py");
+            }
+            // Fallback: assume python subdirectory
+            else
+            {
+                _pythonScriptPath = pythonSubdir;
+            }
+            
             System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Script path: {_pythonScriptPath}");
+            System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Script exists: {File.Exists(_pythonScriptPath)}");
         }
 
         public string ProviderName => "YOLO + EasyOCR";
@@ -49,11 +69,17 @@ namespace ItemManager
         {
             try
             {
-                // Check if Python script exists
-                string scriptPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "extract_text_yolo.py");
+                // Check if Python script exists in multiple locations
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string scriptPath = Path.Combine(baseDir, "python", "extract_text_yolo.py");
                 if (!File.Exists(scriptPath))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Script not found: {scriptPath}");
+                    scriptPath = Path.Combine(baseDir, "extract_text_yolo.py");
+                }
+                
+                if (!File.Exists(scriptPath))
+                {
+                    System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Script not found in python/ or root");
                     return false;
                 }
 
