@@ -157,19 +157,19 @@ if (-not (Test-Path $sfxModule)) {
     exit 1
 }
 
-# Combine SFX module + config + archive
+# Combine SFX module + config + archive using copy command (handles files >2GB)
 try {
-    $sfxBytes = [System.IO.File]::ReadAllBytes($sfxModule)
-    $configBytes = [System.IO.File]::ReadAllBytes($sfxConfigPath)
-    $archiveBytes = [System.IO.File]::ReadAllBytes($archivePath)
+    Write-Host "Combining SFX components..." -ForegroundColor Yellow
     
-    $outputStream = [System.IO.File]::Create($outputFile)
-    $outputStream.Write($sfxBytes, 0, $sfxBytes.Length)
-    $outputStream.Write($configBytes, 0, $configBytes.Length)
-    $outputStream.Write($archiveBytes, 0, $archiveBytes.Length)
-    $outputStream.Close()
+    # Use cmd copy command which handles large files
+    # /b = binary mode
+    cmd /c "copy /b `"$sfxModule`"+`"$sfxConfigPath`"+`"$archivePath`" `"$outputFile`"" | Out-Null
     
-    Write-Host "? Self-extracting EXE created" -ForegroundColor Green
+    if (Test-Path $outputFile) {
+        Write-Host "? Self-extracting EXE created" -ForegroundColor Green
+    } else {
+        throw "Output file not created"
+    }
 } catch {
     Write-Host "? Failed to create SFX: $_" -ForegroundColor Red
     Remove-Item $tempDir -Recurse -Force -ErrorAction SilentlyContinue
