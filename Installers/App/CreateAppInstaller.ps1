@@ -33,6 +33,12 @@ New-Item -Path "$tempPath\Files\Prerequisites" -ItemType Directory -Force | Out-
 Write-Host "Copying application files..." -ForegroundColor Yellow
 Copy-Item -Path "ItemManager\bin\Release\net8.0-windows\*" -Destination "$tempPath\Files\ItemManager\" -Recurse -Force
 
+# Copy OCR dependency check script
+if (Test-Path "utilities\CheckAndInstallOcrDependencies.ps1") {
+    Copy-Item -Path "utilities\CheckAndInstallOcrDependencies.ps1" -Destination "$tempPath\Files\ItemManager\" -Force
+    Write-Host "  ? OCR dependency checker included" -ForegroundColor Green
+}
+
 # Copy .NET installer if available
 $resourcesPath = "ItemManager\Resources\Prerequisites"
 $resourceDotnet = Get-ChildItem -Path $resourcesPath -Filter "windowsdesktop-runtime-8.0*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -115,7 +121,18 @@ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManage
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayIcon" "`$INSTDIR\ItemManager.exe"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.1.0"
 
-MessageBox MB_OK "ItemManager installed successfully!`$\r`$\n`$\r`$\nNote: Llama 11B Vision model not included.`$\r`$\nInstall model separately or copy to: C:\llama\LlamaModel\"
+; Ask user if they want to set up OCR dependencies
+MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nDo you want to set up OCR dependencies (YOLO/EasyOCR) now?`$\r`$\n`$\r`$\nNote: This requires internet connection and takes ~5-10 minutes.`$\r`$\n(You can do this later by running CheckAndInstallOcrDependencies.ps1)" IDYES SetupOCR IDNO SkipOCR
+
+SetupOCR:
+DetailPrint "Launching OCR setup..."
+ExecShell "open" "powershell.exe" '-ExecutionPolicy Bypass -File "`$INSTDIR\CheckAndInstallOcrDependencies.ps1"' SW_SHOWNORMAL
+Goto EndInstall
+
+SkipOCR:
+MessageBox MB_OK "OCR setup skipped.`$\r`$\n`$\r`$\nTo enable OCR features later, run:`$\r`$\n`$INSTDIR\CheckAndInstallOcrDependencies.ps1`$\r`$\n`$\r`$\nNote: OCR will not work until Python packages are installed."
+
+EndInstall:
 SectionEnd
 
 Section "Uninstall"
@@ -156,7 +173,8 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host "`nContents:" -ForegroundColor Yellow
     Write-Host "  • ItemManager v1.1.0" -ForegroundColor Green
     Write-Host "  • .NET 8 Runtime" -ForegroundColor Green
-    Write-Host "  • NO model (install separately)" -ForegroundColor Yellow
+    Write-Host "  • OCR dependency checker (interactive)" -ForegroundColor Green
+    Write-Host "  • NO model (install separately if needed)" -ForegroundColor Yellow
 } else {
     Write-Host "`n? NSIS compilation failed!" -ForegroundColor Red
 }

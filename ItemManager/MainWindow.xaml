@@ -525,7 +525,7 @@ VerticalAlignment="Center"
                         </Grid.ColumnDefinitions>
                         
                         <!-- Search box filters the DataGrid items -->
-                        <TextBox x:Name="TxtSearch" Grid.Column="0" Margin="0,0,10,0" Height="32" TextChanged="TxtSearch_TextChanged" />
+                        <TextBox x:Name="TxtSearch" Grid.Column="0" Margin="0,0,10,0" Height="40" VerticalContentAlignment="Center" TextChanged="TxtSearch_TextChanged" />
                       
                         <!-- Total value display -->
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
