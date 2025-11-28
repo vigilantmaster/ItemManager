@@ -15,14 +15,14 @@ def print_err(*args, **kwargs):
     print(*args, file=sys.stderr, **kwargs)
 
 def extract_text_yolo(image_path):
-    """
-    Extract text from image using YOLO detection + EasyOCR recognition
-    
-    Args:
-        image_path: Path to image file
-        
-    Returns:
-        Extracted text as string
+    """Extract text and bounding boxes using EasyOCR (YOLO + EasyOCR pipeline).
+
+    Emits one line per detection to STDOUT so the C# host can parse it:
+        DETECTION:x1,y1,x2,y2|TEXT:raw text|CONF:0.93
+    Final line:
+        COMBINED:full combined text
+    Errors are emitted ONLY to stderr so stdout stays parseable.
+    Returns combined text (for backward compatibility) also printed in COMBINED line.
     """
     try:
         # Check for bundled models in Resources folder first
@@ -48,32 +48,34 @@ def extract_text_yolo(image_path):
         # Read text from image with bounding boxes
         print_err(f"Processing image: {image_path}")
         result = reader.readtext(image_path, detail=1)  # detail=1 returns (bbox, text, confidence)
-        
-        # Process results
-        if result:
-            # Format: Each detection is (bbox, text, confidence)
-            # bbox is [[x1,y1], [x2,y2], [x3,y3], [x4,y4]]
-            texts = []
-            for detection in result:
-                bbox, text, confidence = detection
-                # Extract bounding box coordinates (top-left and bottom-right)
-                x_coords = [point[0] for point in bbox]
-                y_coords = [point[1] for point in bbox]
-                x1, y1 = int(min(x_coords)), int(min(y_coords))
-                x2, y2 = int(max(x_coords)), int(max(y_coords))
-                
-                texts.append(text)
-                # Log bounding box to stderr (for debugging)
-                print_err(f"  [{x1},{y1},{x2},{y2}] '{text}' (confidence: {confidence:.2f})")
-            
-            # Combine all detected text
-            combined_text = ' '.join(texts)
-            print_err(f"Detected {len(texts)} text region(s)")
-            print_err(f"Combined text: {combined_text[:100]}..." if len(combined_text) > 100 else f"Combined text: {combined_text}")
-            return combined_text
-        else:
+
+        if not result:
             print_err("No text detected in image")
+            # Emit explicit no-detections marker so host can differentiate
+            print("COMBINED:")
             return ""
+
+        texts = []
+        for detection in result:
+            bbox, text, confidence = detection
+            # bbox is list of 4 points; derive rectangle
+            x_coords = [int(point[0]) for point in bbox]
+            y_coords = [int(point[1]) for point in bbox]
+            x1, y1 = min(x_coords), min(y_coords)
+            x2, y2 = max(x_coords), max(y_coords)
+            texts.append(text)
+            # Emit parseable detection line to STDOUT
+            safe_text = text.replace('\n', ' ').replace('|', ' ').strip()
+            print(f"DETECTION:{x1},{y1},{x2},{y2}|TEXT:{safe_text}|CONF:{confidence:.4f}")
+            print_err(f"  [{x1},{y1},{x2},{y2}] '{safe_text}' (confidence: {confidence:.2f})")
+
+        combined_text = ' '.join(texts).strip()
+        print_err(f"Detected {len(texts)} text region(s)")
+        print_err(f"Combined text length: {len(combined_text)}")
+        # Emit final combined line
+        safe_combined = combined_text.replace('\n', ' ').replace('|', ' ').strip()
+        print(f"COMBINED:{safe_combined}")
+        return combined_text
             
     except Exception as e:
         print_err(f"Error during text extraction: {e}")

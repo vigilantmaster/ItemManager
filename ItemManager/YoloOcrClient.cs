@@ -1,4 +1,6 @@
 using System;
+using System;
+using System.Linq;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -8,188 +10,150 @@ using System.Windows.Media.Imaging;
 namespace ItemManager
 {
     /// <summary>
-    /// OCR client using YOLO detection + EasyOCR recognition via Python
-    /// Fast, accurate, modern OCR solution
+    /// OCR client for YOLO + EasyOCR (Python script execution).
     /// </summary>
     public class YoloOcrClient : IOcrClient
     {
         private readonly string _pythonScriptPath;
-        private const int TimeoutSeconds = 60; // 1 minute timeout
+        private const int TimeoutSeconds = 60;
 
         public YoloOcrClient()
         {
-            // Try multiple possible locations for the Python script
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            
-            // First try: python subdirectory (development)
             string pythonSubdir = Path.Combine(baseDir, "python", "extract_text_yolo.py");
             if (File.Exists(pythonSubdir))
             {
                 _pythonScriptPath = pythonSubdir;
             }
-            // Second try: root directory (deployed)
             else if (File.Exists(Path.Combine(baseDir, "extract_text_yolo.py")))
             {
                 _pythonScriptPath = Path.Combine(baseDir, "extract_text_yolo.py");
             }
-            // Fallback: assume python subdirectory
             else
             {
-                _pythonScriptPath = pythonSubdir;
+                _pythonScriptPath = pythonSubdir; // fallback
             }
-            
-            System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Script path: {_pythonScriptPath}");
-            System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Script exists: {File.Exists(_pythonScriptPath)}");
+
+            Debug.WriteLine($"[YOLO-OCR] Script path: {_pythonScriptPath}");
+            Debug.WriteLine($"[YOLO-OCR] Script exists: {File.Exists(_pythonScriptPath)}");
         }
 
         public string ProviderName => "YOLO + EasyOCR";
 
-        /// <summary>
-        /// Test connection - YOLO is local so always returns true if available
-        /// </summary>
         public async Task<(bool Success, string Message)> TestConnectionAsync()
         {
-            return await Task.Run(() =>
-            {
-                if (IsAvailable())
-                {
-                    return (true, "YOLO + EasyOCR is ready");
-                }
-                else
-                {
-                    return (false, "Python or EasyOCR not found. Run: pip install easyocr");
-                }
-            });
+            return await Task.Run(() => IsAvailable() ? (true, "YOLO + EasyOCR is ready") : (false, "Python or EasyOCR not found. Run: pip install easyocr"));
         }
 
-        /// <summary>
-        /// Checks if YOLO OCR is available (Python + easyocr installed)
-        /// </summary>
         public static bool IsAvailable()
         {
             try
             {
-                // Check if Python script exists in multiple locations
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
                 string scriptPath = Path.Combine(baseDir, "python", "extract_text_yolo.py");
-                if (!File.Exists(scriptPath))
-                {
-                    scriptPath = Path.Combine(baseDir, "extract_text_yolo.py");
-                }
-                
-                if (!File.Exists(scriptPath))
-                {
-                    System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Script not found in python/ or root");
-                    return false;
-                }
+                if (!File.Exists(scriptPath)) scriptPath = Path.Combine(baseDir, "extract_text_yolo.py");
+                if (!File.Exists(scriptPath)) return false;
 
-                // Check if Python is available
-                try
+                var pythonCheck = Process.Start(new ProcessStartInfo
                 {
-                    var pythonCheck = Process.Start(new ProcessStartInfo
-                    {
-                        FileName = "python",
-                        Arguments = "--version",
-                        UseShellExecute = false,
-                        RedirectStandardOutput = true,
-                        CreateNoWindow = true
-                    });
+                    FileName = "python",
+                    Arguments = "--version",
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    CreateNoWindow = true
+                });
+                pythonCheck?.WaitForExit();
+                if (pythonCheck == null || pythonCheck.ExitCode != 0) return false;
 
-                    if (pythonCheck != null)
-                    {
-                        pythonCheck.WaitForExit();
-                        if (pythonCheck.ExitCode != 0)
-                        {
-                            System.Diagnostics.Debug.WriteLine("[YOLO-OCR] Python not available");
-                            return false;
-                        }
-                    }
-                }
-                catch (Exception ex)
+                var packageCheck = Process.Start(new ProcessStartInfo
                 {
-                    System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Python check failed: {ex.Message}");
-                    return false;
-                }
-
-                // Quick check for easyocr package
-                try
-                {
-                    var packageCheck = Process.Start(new ProcessStartInfo
-                    {
-                        FileName = "python",
-                        Arguments = "-c \"import easyocr\"",
-                        UseShellExecute = false,
-                        RedirectStandardError = true,
-                        CreateNoWindow = true
-                    });
-
-                    if (packageCheck != null)
-                    {
-                        packageCheck.WaitForExit(5000); // 5 second timeout
-                        bool available = packageCheck.ExitCode == 0;
-                        System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] EasyOCR available: {available}");
-                        return available;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Package check failed: {ex.Message}");
-                    return false;
-                }
-
-                return false;
+                    FileName = "python",
+                    Arguments = "-c \"import easyocr\"",
+                    UseShellExecute = false,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                });
+                packageCheck?.WaitForExit(5000);
+                return packageCheck != null && packageCheck.ExitCode == 0;
             }
-            catch (Exception ex)
+            catch
             {
-                System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Availability check failed: {ex.Message}");
                 return false;
             }
         }
 
         public async Task<string> ExtractTextFromImageAsync(BitmapSource bitmapSource)
         {
-            if (bitmapSource == null)
-            {
-                return string.Empty;
-            }
+            var result = await ExtractResultFromImageAsync(bitmapSource);
+            return result.CombinedText;
+        }
 
+        public async Task<OcrResult> ExtractResultFromImageAsync(BitmapSource bitmapSource)
+        {
+            var result = new OcrResult();
+            if (bitmapSource == null) return result;
             string tempImagePath = Path.Combine(Path.GetTempPath(), $"yolo_ocr_{Guid.NewGuid()}.jpg");
-
             try
             {
-                // Save bitmap to temporary file
                 await Task.Run(() => SaveBitmapToFile(bitmapSource, tempImagePath));
-
-                System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Saved temp image: {tempImagePath}");
-                System.Diagnostics.Debug.WriteLine("[YOLO-OCR] Starting Python process...");
-
-                // Run Python script
-                string result = await RunPythonScriptAsync(tempImagePath);
-
-                System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Result length: {result?.Length ?? 0}");
-
-                return result ?? string.Empty;
+                string raw = await RunPythonScriptAsync(tempImagePath);
+                result.RawOutput = raw;
+                ParseOcrOutput(raw, result);
+                return result;
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Error: {ex.Message}");
-                return $"[ERROR: {ex.Message}]";
+                result.CombinedText = $"[ERROR: {ex.Message}]";
+                return result;
             }
             finally
             {
-                // Clean up temp file
-                try
+                try { if (File.Exists(tempImagePath)) File.Delete(tempImagePath); } catch { }
+            }
+        }
+
+        private void ParseOcrOutput(string raw, OcrResult target)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return;
+            using var reader = new StringReader(raw);
+            string? line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                if (line.StartsWith("DETECTION:"))
                 {
-                    if (File.Exists(tempImagePath))
+                    try
                     {
-                        File.Delete(tempImagePath);
-                        System.Diagnostics.Debug.WriteLine("[YOLO-OCR] Cleaned up temp file");
+                        var payload = line.Substring("DETECTION:".Length);
+                        var segments = payload.Split('|');
+                        var coordTokens = segments[0].Split(',');
+                        if (coordTokens.Length != 4) continue;
+                        int x1 = int.Parse(coordTokens[0]);
+                        int y1 = int.Parse(coordTokens[1]);
+                        int x2 = int.Parse(coordTokens[2]);
+                        int y2 = int.Parse(coordTokens[3]);
+                        string text = segments.FirstOrDefault(s => s.StartsWith("TEXT:"))?.Substring(5) ?? string.Empty;
+                        string confStr = segments.FirstOrDefault(s => s.StartsWith("CONF:"))?.Substring(5) ?? "0";
+                        double conf = double.TryParse(confStr, out var c) ? c : 0.0;
+                        target.Detections.Add(new OcrDetection
+                        {
+                            Bounds = new System.Windows.Rect(x1, y1, Math.Max(1, x2 - x1), Math.Max(1, y2 - y1)),
+                            Text = text,
+                            Confidence = conf
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"[YOLO-OCR] Parse detection failed: {ex.Message}");
                     }
                 }
-                catch (Exception ex)
+                else if (line.StartsWith("COMBINED:"))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Cleanup failed: {ex.Message}");
+                    target.CombinedText = line.Substring("COMBINED:".Length).Trim();
                 }
+            }
+            if (string.IsNullOrWhiteSpace(target.CombinedText) && target.Detections.Count > 0)
+            {
+                target.CombinedText = string.Join(" ", target.Detections.Select(d => d.Text)).Trim();
             }
         }
 
@@ -204,68 +168,35 @@ namespace ItemManager
                 RedirectStandardError = true,
                 CreateNoWindow = true
             };
-
-            using (var process = new Process { StartInfo = startInfo })
+            using var process = new Process { StartInfo = startInfo };
+            var output = new StringBuilder();
+            var errors = new StringBuilder();
+            process.OutputDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) output.AppendLine(e.Data); };
+            process.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) errors.AppendLine(e.Data); };
+            process.Start();
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            await Task.Run(() =>
             {
-                var output = new StringBuilder();
-                var errors = new StringBuilder();
-
-                process.OutputDataReceived += (sender, e) =>
+                if (!process.WaitForExit(TimeoutSeconds * 1000))
                 {
-                    if (!string.IsNullOrEmpty(e.Data))
-                    {
-                        output.AppendLine(e.Data);
-                    }
-                };
-
-                process.ErrorDataReceived += (sender, e) =>
-                {
-                    if (!string.IsNullOrEmpty(e.Data))
-                    {
-                        System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] {e.Data}");
-                        errors.AppendLine(e.Data);
-                    }
-                };
-
-                process.Start();
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-
-                await Task.Run(() =>
-                {
-                    if (!process.WaitForExit(TimeoutSeconds * 1000))
-                    {
-                        try
-                        {
-                            process.Kill();
-                            throw new TimeoutException($"Python script exceeded {TimeoutSeconds} second timeout");
-                        }
-                        catch (InvalidOperationException)
-                        {
-                            // Process already exited
-                        }
-                    }
-                });
-
-                if (process.ExitCode != 0)
-                {
-                    string errorMsg = errors.ToString();
-                    System.Diagnostics.Debug.WriteLine($"[YOLO-OCR] Process failed with code {process.ExitCode}");
-                    return $"[ERROR: Process exited with code {process.ExitCode}. {errorMsg}]";
+                    try { process.Kill(); } catch { }
+                    output.AppendLine($"[ERROR: Timeout after {TimeoutSeconds}s]");
                 }
-
-                return output.ToString().Trim();
+            });
+            if (process.ExitCode != 0)
+            {
+                return $"[ERROR: Process exited with code {process.ExitCode}. {errors}]";
             }
+            return output.ToString().Trim();
         }
 
         private void SaveBitmapToFile(BitmapSource bitmapSource, string filePath)
         {
-            using (var fileStream = new FileStream(filePath, FileMode.Create))
-            {
-                BitmapEncoder encoder = new JpegBitmapEncoder();
-                encoder.Frames.Add(BitmapFrame.Create(bitmapSource));
-                encoder.Save(fileStream);
-            }
+            using var fileStream = new FileStream(filePath, FileMode.Create);
+            BitmapEncoder encoder = new JpegBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmapSource));
+            encoder.Save(fileStream);
         }
     }
 }

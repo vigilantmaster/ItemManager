@@ -356,6 +356,8 @@ VerticalAlignment="Center"
                                         </EventTrigger>
                                     </Rectangle.Triggers>
                                 </Rectangle>
+                                <!-- OCR Detection Overlay Canvas (bounding boxes + labels) -->
+                                <Canvas x:Name="OcrOverlayCanvas" IsHitTestVisible="False" />
                             </Canvas>
                         </Border>
 

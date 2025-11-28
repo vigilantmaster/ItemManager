@@ -114,36 +114,29 @@ namespace ItemManager
      scanSource = bitmapSource;
  }
 
- // Now run OCR in background with frozen, thread-safe bitmap
- var resultText = await Task.Run(async () =>
- {
-     try
-     {
-         // scanSource is already frozen and thread-safe
-         var text = await _ocrHelper!.ExtractTextFromImage(scanSource);
-         return text ?? string.Empty;
-     }
-     catch (Exception ex)
-     {
-         return $"[ERROR: {ex.Message}]";
-     }
- });
+ // Run structured OCR
+ var ocrResult = await Task.Run(async () => await _ocrHelper!.ExtractResultFromImage(scanSource));
 
  progressWindow.Close();
  progressWindow = null;
 
- if (string.IsNullOrWhiteSpace(resultText)) return;
- if (resultText.StartsWith("[ERROR:")) return;
+ if (ocrResult.HasError || string.IsNullOrWhiteSpace(ocrResult.CombinedText))
+ {
+     return; // Silent fail for auto-trigger
+ }
 
- string productName = _ocrHelper!.ExtractProductName(resultText);
+ // Draw detections (use full image coordinate space; Python outputs original image coords)
+ DrawOcrDetections(ocrResult);
+
+ string productName = _ocrHelper!.ExtractProductName(ocrResult.CombinedText);
  if (string.IsNullOrWhiteSpace(productName)) return;
 
  var scanResult = MessageBox.Show($"Product name detected:\n\n\"{productName}\"\n\nWould you like to use this as the item name?", "Product Name Found", MessageBoxButton.YesNo, MessageBoxImage.Question);
  if (scanResult == MessageBoxResult.Yes)
  {
- TxtName.Text = productName;
- TxtName.Focus();
- TxtName.SelectAll();
+     TxtName.Text = productName;
+      TxtName.Focus();
+      TxtName.SelectAll();
  }
  }
  catch (Exception ex)
@@ -1409,34 +1402,13 @@ namespace ItemManager
  System.Diagnostics.Debug.WriteLine($"[OCR] Created {ocrClient.ProviderName} client");
 
  // Perform OCR in background thread with frozen, thread-safe bitmap
- var resultText = await Task.Run(async () =>
- {
-     try
-     {
-         // scanSource is already frozen and thread-safe
-         var rawText = await ocrClient.ExtractTextFromImageAsync(scanSource);
-
-         if (string.IsNullOrWhiteSpace(rawText) || rawText.StartsWith("[ERROR"))
-         {
-             return rawText ?? string.Empty;
-         }
-
-         // Extract product name from OCR text
-         var productName = _ocrHelper!.ExtractProductName(rawText);
-         return productName ?? string.Empty;
-     }
-     catch (Exception ex)
-     {
-         System.Diagnostics.Debug.WriteLine($"[OCR] Error: {ex.Message}");
-         return $"[ERROR: {ex.Message}]";
-     }
- });
+ var ocrResult = await Task.Run(async () => await ocrClient.ExtractResultFromImageAsync(scanSource));
 
  progressWindow?.Close();
  progressWindow = null;
 
  // Display results
- if (string.IsNullOrWhiteSpace(resultText))
+ if (ocrResult.HasError || string.IsNullOrWhiteSpace(ocrResult.CombinedText))
  {
  MessageBox.Show(
  "No text was detected in the " +
@@ -1449,30 +1421,22 @@ namespace ItemManager
  MessageBoxButton.OK,
  MessageBoxImage.Information);
  }
- else if (resultText.StartsWith("[ERROR"))
- {
- MessageBox.Show(
- $"OCR scanning failed:\n{resultText}\n\n" +
- "Please ensure Python and EasyOCR are properly installed.\n\n" +
- "Run: pip install easyocr Pillow",
- "OCR Error",
- MessageBoxButton.OK,
- MessageBoxImage.Error);
- }
  else
  {
  // Success! Insert the detected name
+ var detectedName = _ocrHelper!.ExtractProductName(ocrResult.CombinedText).Trim();
+ if (string.IsNullOrWhiteSpace(detectedName)) detectedName = ocrResult.CombinedText.Trim();
+ double bestConf = ocrResult.Detections.OrderByDescending(d => d.Confidence).FirstOrDefault()?.Confidence ?? 0;
  var scanResult = MessageBox.Show(
- $"? Text detected successfully!\n\n" +
- $"Found: \"{resultText.Trim()}\"\n\n" +
- "Would you like to use this as the item name?",
- "Product Name Found",
- MessageBoxButton.YesNo,
- MessageBoxImage.Question);
+     $"? Text detected successfully!\n\nFound: \"{detectedName}\"\nConfidence (best region): {bestConf:0.00}\n\n" +
+     "Use this as the item name?",
+     "Product Name Found",
+     MessageBoxButton.YesNo,
+     MessageBoxImage.Question);
 
  if (scanResult == MessageBoxResult.Yes)
  {
- TxtName.Text = resultText.Trim();
+     TxtName.Text = detectedName;
 
  // Reset crop mode if active
  if (_isCropModeActive)
@@ -1485,8 +1449,8 @@ namespace ItemManager
  }
 
  // Focus on the Name textbox so user can review/edit
- TxtName.Focus();
- TxtName.SelectAll();
+     TxtName.Focus();
+     TxtName.SelectAll();
  }
  }
  }
@@ -1506,6 +1470,63 @@ namespace ItemManager
  {
  return Path.GetInvalidFileNameChars().Aggregate(name, (current, c) => current.Replace(c.ToString(), string.Empty));
  }
+
+    // Draw OCR detection bounding boxes on overlay canvas
+    private void DrawOcrDetections(OcrResult result)
+    {
+        try
+        {
+            var overlay = this.FindName("OcrOverlayCanvas") as Canvas;
+            if (overlay == null) return;
+            overlay.Children.Clear();
+
+            if (ImgPreview.Source is not BitmapSource bmp) return;
+            double imgW = bmp.PixelWidth;
+            double imgH = bmp.PixelHeight;
+            if (imgW <= 0 || imgH <= 0) return;
+
+            // Canvas actual size (after layout)
+            double canvasW = ImageCanvas.ActualWidth;
+            double canvasH = ImageCanvas.ActualHeight;
+            if (canvasW <= 0 || canvasH <= 0) return;
+
+            double scaleX = canvasW / imgW;
+            double scaleY = canvasH / imgH;
+
+            foreach (var det in result.Detections)
+            {
+                var rect = new System.Windows.Shapes.Rectangle
+                {
+                    Width = det.Bounds.Width * scaleX,
+                    Height = det.Bounds.Height * scaleY,
+                    Stroke = Brushes.LimeGreen,
+                    StrokeThickness = 2,
+                    Fill = new SolidColorBrush(Color.FromArgb(40, 0, 255, 0)),
+                    ToolTip = $"Text: {det.Text}\nConfidence: {det.Confidence:0.00}"
+                };
+                Canvas.SetLeft(rect, det.Bounds.X * scaleX);
+                Canvas.SetTop(rect, det.Bounds.Y * scaleY);
+                overlay.Children.Add(rect);
+
+                var label = new TextBlock
+                {
+                    Text = det.Text.Length > 25 ? det.Text.Substring(0, 25) + "…" : det.Text,
+                    FontSize = 11,
+                    Foreground = Brushes.White,
+                    Background = new SolidColorBrush(Color.FromArgb(160, 0, 128, 0)),
+                    Padding = new Thickness(4, 2, 4, 2),
+                    ToolTip = $"Confidence: {det.Confidence:0.00}"
+                };
+                Canvas.SetLeft(label, det.Bounds.X * scaleX);
+                Canvas.SetTop(label, (det.Bounds.Y * scaleY) - label.FontSize - 6);
+                overlay.Children.Add(label);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[OCR] Draw detections failed: {ex.Message}");
+        }
+    }
 
  private void BtnEnterCropMode_Click(object sender, RoutedEventArgs e)
  {

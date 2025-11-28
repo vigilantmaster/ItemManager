@@ -84,6 +84,27 @@ namespace ItemManager
         }
 
         /// <summary>
+        /// Performs OCR and returns structured result (detections + combined text).
+        /// </summary>
+        public async Task<OcrResult> ExtractResultFromImage(BitmapSource bitmapSource, OcrProvider provider = OcrProvider.Auto)
+        {
+            var empty = new OcrResult();
+            if (bitmapSource == null) return empty;
+            if (provider == OcrProvider.Auto) provider = DetermineProvider();
+            try
+            {
+                var client = OcrClientFactory.CreateClient(provider);
+                if (client == null) { empty.CombinedText = $"[ERROR: {provider} OCR client unavailable]"; return empty; }
+                return await client.ExtractResultFromImageAsync(bitmapSource);
+            }
+            catch (Exception ex)
+            {
+                empty.CombinedText = $"[ERROR: {ex.Message}]";
+                return empty;
+            }
+        }
+
+        /// <summary>
         /// Extracts product name from OCR text using utility class.
         /// </summary>
         /// <param name="ocrText">The full OCR text</param>

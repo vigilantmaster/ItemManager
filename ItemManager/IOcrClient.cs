@@ -22,6 +22,11 @@ namespace ItemManager
         Task<string> ExtractTextFromImageAsync(BitmapSource bitmapSource);
 
         /// <summary>
+        /// Extracts structured OCR result: detected boxes, per-text confidence and combined text.
+        /// </summary>
+        Task<OcrResult> ExtractResultFromImageAsync(BitmapSource bitmapSource);
+
+        /// <summary>
         /// Tests if the OCR provider is working correctly.
         /// </summary>
         /// <returns>Tuple of (success status, message)</returns>
