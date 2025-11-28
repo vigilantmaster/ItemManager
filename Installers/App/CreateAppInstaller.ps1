@@ -202,8 +202,8 @@ Pop `$1 ; output
 StrCmp `$0 "0" CheckOcrInstalled NoPython
 
 CheckOcrInstalled:
-; Check if OCR packages are already installed
-nsExec::ExecToStack 'python -c "import easyocr; import PIL; import pytesseract; print(\"installed\")"'
+; Check if OCR packages are already installed (only check YOLO requirements)
+nsExec::ExecToStack 'python -c "import easyocr; import PIL; print(\"installed\")"'
 Pop `$0 ; exit code
 Pop `$1 ; output
 
@@ -211,12 +211,22 @@ StrCmp `$1 "installed" OcrAlreadyInstalled AskOcrSetup
 
 NoPython:
 ; Python not detected
-MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nPython is not detected on your system.`$\r`$\n`$\r`$\nOCR features require Python 3.10+ and packages (EasyOCR, Pillow, pytesseract).`$\r`$\n`$\r`$\nWould you like to set up OCR dependencies now?`$\r`$\n(This will guide you through the setup process)" IDYES SetupOCR IDNO SkipOCR
+MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nPython is not detected on your system.`$\r`$\n`$\r`$\nOCR features require Python 3.10+ and packages (EasyOCR, Pillow).`$\r`$\n`$\r`$\nWould you like to set up OCR dependencies now?`$\r`$\n(This will guide you through the setup process)" IDYES SetupOCR IDNO SkipOCR
 Goto EndPythonCheck
 
 AskOcrSetup:
-; OCR packages not detected
-MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nPython detected, but OCR packages are not installed.`$\r`$\n`$\r`$\nDo you want to install OCR dependencies (YOLO/EasyOCR) now?`$\r`$\n`$\r`$\nNote: This requires internet connection and takes ~5-10 minutes.`$\r`$\n(You can do this later by running CheckAndInstallOcrDependencies.ps1)" IDYES SetupOCR IDNO SkipOCR
+; OCR packages not detected - check if offline packages are available
+IfFileExists "`$INSTDIR\Resources\PythonPackages\*.whl" AskOfflineInstall AskOnlineInstall
+
+AskOfflineInstall:
+; Offline packages are bundled
+MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nPython detected, but OCR packages are not installed.`$\r`$\n`$\r`$\nDo you want to install OCR dependencies (YOLO/EasyOCR) now?`$\r`$\n`$\r`$\nInstallation: FROM BUNDLED PACKAGES (NO INTERNET NEEDED)`$\r`$\nTime: 1-2 minutes`$\r`$\n`$\r`$\n(You can do this later by running CheckAndInstallOcrDependencies.ps1)" IDYES SetupOCR IDNO SkipOCR
+Goto EndPythonCheck
+
+AskOnlineInstall:
+; No offline packages - requires internet
+MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nPython detected, but OCR packages are not installed.`$\r`$\n`$\r`$\nDo you want to install OCR dependencies (YOLO/EasyOCR) now?`$\r`$\n`$\r`$\nInstallation: DOWNLOAD FROM INTERNET`$\r`$\nTime: 5-10 minutes (requires internet)`$\r`$\n`$\r`$\n(You can do this later by running CheckAndInstallOcrDependencies.ps1)" IDYES SetupOCR IDNO SkipOCR
+Goto EndPythonCheck
 
 EndPythonCheck:
 

@@ -52,13 +52,12 @@ try {
     exit 1
 }
 
-# Check existing packages
+# Check existing packages (only YOLO requirements)
 Write-Host "`nChecking installed OCR packages..." -ForegroundColor Yellow
 
 $packages = @{
     "easyocr" = $false
     "PIL" = $false
-    "pytesseract" = $false
 }
 
 # Create array copy of keys to avoid "Collection was modified" error
@@ -81,8 +80,7 @@ if (-not $needsInstall) {
     Write-Host "========================================`n" -ForegroundColor Green
     
     Write-Host "Your system is ready for:" -ForegroundColor Cyan
-    Write-Host "  ? YOLO + EasyOCR (Fast, accurate)" -ForegroundColor Green
-    Write-Host "  ? Tesseract (Fallback)" -ForegroundColor Green
+    Write-Host "  ? YOLO + EasyOCR (Fast, accurate, offline)" -ForegroundColor Green
     
     Write-Host "`nPress any key to exit..."
     $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
@@ -130,13 +128,10 @@ Write-Host "========================================`n" -ForegroundColor Yellow
 
 Write-Host "The following packages need to be installed:" -ForegroundColor Cyan
 if (-not $packages["easyocr"]) {
-    Write-Host "  • EasyOCR (~100 MB + models)" -ForegroundColor White
+    Write-Host "  • EasyOCR (YOLO OCR engine + models)" -ForegroundColor White
 }
 if (-not $packages["PIL"]) {
     Write-Host "  • Pillow (image processing)" -ForegroundColor White
-}
-if (-not $packages["pytesseract"]) {
-    Write-Host "  • pytesseract (Tesseract support)" -ForegroundColor White
 }
 
 if ($hasOfflinePackages) {
@@ -170,7 +165,6 @@ Write-Host "========================================`n" -ForegroundColor Cyan
 $packagesToInstall = @()
 if (-not $packages["easyocr"]) { $packagesToInstall += "easyocr" }
 if (-not $packages["PIL"]) { $packagesToInstall += "Pillow" }
-if (-not $packages["pytesseract"]) { $packagesToInstall += "pytesseract" }
 
 $totalPackages = $packagesToInstall.Count
 $currentPackage = 0

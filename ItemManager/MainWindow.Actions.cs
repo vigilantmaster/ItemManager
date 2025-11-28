@@ -1453,7 +1453,8 @@ namespace ItemManager
  {
  MessageBox.Show(
  $"OCR scanning failed:\n{resultText}\n\n" +
- "Please ensure Tesseract OCR is properly installed with eng.traineddata file.",
+ "Please ensure Python and EasyOCR are properly installed.\n\n" +
+ "Run: pip install easyocr Pillow",
  "OCR Error",
  MessageBoxButton.OK,
  MessageBoxImage.Error);
