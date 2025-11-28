@@ -576,7 +576,7 @@ VerticalAlignment="Center"
                             <DataGridTextColumn Header="Company" Binding="{Binding Company}" Width="*"/>
                             <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="*"/>
                             <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="2*"/>
-                            <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="Auto"/>
+                            <DataGridTextColumn Header="Value" Binding="{Binding Value, StringFormat=C2}" Width="Auto"/>
                         </DataGrid.Columns>
                     </DataGrid>
    

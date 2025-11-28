@@ -2,8 +2,8 @@
 # Creates app-only installer using NSIS (no model)
 
 Write-Host "`n========================================" -ForegroundColor Cyan
-Write-Host "  Build App-Only Installer v1.1.0" -ForegroundColor Cyan
-Write-Host "  NSIS - No Model Included" -ForegroundColor Cyan
+Write-Host "  Build App-Only Installer v1.3.1" -ForegroundColor Cyan
+Write-Host "  NSIS - YOLO OCR Only (Offline)" -ForegroundColor Cyan
 Write-Host "========================================`n" -ForegroundColor Cyan
 
 $outputPath = ".\Installers\App"
@@ -110,7 +110,7 @@ $nsisScript = @"
 !include "MUI2.nsh"
 
 Name "ItemManager"
-OutFile "$outPath\ItemManager_App_v1.1.0.exe"
+OutFile "$outPath\ItemManager_App_v1.3.1.exe"
 InstallDir "`$LOCALAPPDATA\ItemManager"
 RequestExecutionLevel user
 
@@ -152,7 +152,7 @@ WriteUninstaller "`$INSTDIR\Uninstall.exe"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayName" "ItemManager"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "UninstallString" "`$INSTDIR\Uninstall.exe"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayIcon" "`$INSTDIR\ItemManager.exe"
-WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.1.0"
+WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.3.1"
 
 ; Ask user if they want to set up OCR dependencies
 MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nDo you want to set up OCR dependencies (YOLO/EasyOCR) now?`$\r`$\n`$\r`$\nNote: This requires internet connection and takes ~5-10 minutes.`$\r`$\n(You can do this later by running CheckAndInstallOcrDependencies.ps1)" IDYES SetupOCR IDNO SkipOCR
@@ -194,17 +194,17 @@ if ($LASTEXITCODE -eq 0) {
     # Cleanup
     Remove-Item $tempPath -Recurse -Force
     
-    $installer = "$outputPath\ItemManager_App_v1.1.0.exe"
+    $installer = "$outputPath\ItemManager_App_v1.3.1.exe"
     $size = [math]::Round((Get-Item $installer).Length / 1MB, 2)
     
     Write-Host "`n========================================" -ForegroundColor Green
     Write-Host "  ? App Installer Created!" -ForegroundColor Green
     Write-Host "========================================" -ForegroundColor Green
-    Write-Host "`nFile: ItemManager_App_v1.1.0.exe" -ForegroundColor Cyan
+    Write-Host "`nFile: ItemManager_App_v1.3.1.exe" -ForegroundColor Cyan
     Write-Host "Size: $size MB" -ForegroundColor Cyan
     Write-Host "Location: $outputPath" -ForegroundColor Cyan
     Write-Host "`nContents:" -ForegroundColor Yellow
-    Write-Host "  • ItemManager v1.1.0" -ForegroundColor Green
+    Write-Host "  • ItemManager v1.3.1 (YOLO-Only Offline OCR)" -ForegroundColor Green
     Write-Host "  • .NET 8 Runtime" -ForegroundColor Green
     Write-Host "  • OCR dependency checker (interactive)" -ForegroundColor Green
     if ($includeEasyOcrModels) {
