@@ -436,10 +436,10 @@ VerticalAlignment="Center"
                         </Grid>
 
                         <Label Content="Name" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtName" Height="32" TabIndex="1" Margin="0,0,0,10" ToolTip="{StaticResource TipName}"/>
+                        <TextBox x:Name="TxtName" Height="44" TabIndex="1" Margin="0,0,0,10" Padding="6,8,6,8" ToolTip="{StaticResource TipName}"/>
 
                         <Label Content="Company" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtCompany" Margin="0,0,0,10" Height="32" TabIndex="2" ToolTip="{StaticResource TipCompany}"/>
+                        <TextBox x:Name="TxtCompany" Margin="0,0,0,10" Height="44" Padding="6,8,6,8" TabIndex="2" ToolTip="{StaticResource TipCompany}"/>
 
                         <Label Content="Location" FontWeight="Bold"/>
                         <TextBox x:Name="TxtLocation" Margin="0,0,0,10" Height="32" TabIndex="3" ToolTip="{StaticResource TipLocation}"/>
@@ -448,7 +448,7 @@ VerticalAlignment="Center"
                         <TextBox x:Name="TxtDescription" Height="80" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10" TabIndex="4" ToolTip="{StaticResource TipDescription}"/>
 
                         <Label Content="Value (Price)" FontWeight="Bold"/>
-                        <TextBox x:Name="TxtValue" Margin="0,0,0,20" Height="32" TabIndex="5" ToolTip="{StaticResource TipValue}"/>
+                        <TextBox x:Name="TxtValue" Margin="0,0,0,20" Height="44" Padding="6,8,6,8" TabIndex="5" ToolTip="{StaticResource TipValue}"/>
 
                         <!-- Submit/Update button uses AccentBrush for prominence -->
                         <Button x:Name="BtnSubmit" Content="Submit Item" FontWeight="Bold" Height="40" Click="BtnSubmit_Click" Background="{DynamicResource AccentBrush}" TabIndex="6" ToolTip="{StaticResource TipSubmit}"/>
@@ -511,6 +511,15 @@ VerticalAlignment="Center"
                                     ToolTip="Restore the original image (undo crop)."/>
                         </Grid>
                     </StackPanel>
+                    <!-- Decorative inventory image bottom-right -->
+                    <Image Source="Resources/ItemIventoryFancyImage.png"
+                           Grid.ColumnSpan="2"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Bottom"
+                           Margin="0,0,10,10"
+                           Width="140"
+                           Opacity="0.85"
+                           ToolTip="Inventory reference"/>
                 </Grid>
             </TabItem>
 
