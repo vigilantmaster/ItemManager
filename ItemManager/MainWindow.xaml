@@ -397,7 +397,7 @@ VerticalAlignment="Center"
                         <ComboBox x:Name="CmbCategory" IsEditable="True" Margin="0,0,0,10" Height="32" TabIndex="0" ToolTip="{StaticResource TipCategory}"/>
 
                         <!-- OCR Provider Selector (temporarily disabled) -->
-                        <Grid Margin="0,0,0,10" Visibility="Collapsed">
+                        <Grid Margin="0,0,0,10" Visibility="Collapsed" ToolTip="OCR scanning is currently disabled.">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
@@ -486,7 +486,8 @@ VerticalAlignment="Center"
                                     Click="BtnClearSelection_Click" 
                                     Margin="0,0,0,5" 
                                     Height="36"
-                                    Visibility="Collapsed"/>
+                                    Visibility="Collapsed"
+                                    ToolTip="Clear the current crop selection so you can draw a new one."/>
                         
                             <!-- Crop and Reset buttons -->
                             <Button x:Name="BtnCropImage" 
@@ -496,7 +497,8 @@ VerticalAlignment="Center"
                                     Click="BtnCropImage_Click" 
                                     Margin="0,0,5,0" 
                                     Height="36"
-                                    Visibility="Collapsed"/>
+                                    Visibility="Collapsed"
+                                    ToolTip="Apply the crop to the selected area and replace the preview with the cropped image."/>
                         
                             <Button x:Name="BtnResetCrop" 
                                     Grid.Row="1"
@@ -505,7 +507,8 @@ VerticalAlignment="Center"
                                     Click="BtnResetCrop_Click" 
                                     Margin="5,0,0,0" 
                                     Height="36"
-                                    Visibility="Collapsed"/>
+                                    Visibility="Collapsed"
+                                    ToolTip="Restore the original image (undo crop)."/>
                         </Grid>
                     </StackPanel>
                 </Grid>
@@ -527,11 +530,11 @@ VerticalAlignment="Center"
                         </Grid.ColumnDefinitions>
                         
                         <!-- Search box filters the DataGrid items -->
-                        <TextBox x:Name="TxtSearch" Grid.Column="0" Margin="0,0,10,0" Height="40" VerticalContentAlignment="Center" TextChanged="TxtSearch_TextChanged" />
+                        <TextBox x:Name="TxtSearch" Grid.Column="0" Margin="0,0,10,0" Height="40" VerticalContentAlignment="Center" TextChanged="TxtSearch_TextChanged" ToolTip="Type to filter items by ID, category, name, company, location, or description."/>
                       
                         <!-- Total value display -->
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Label Content="Total Value:" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}"/>
+                            <Label Content="Total Value:" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}" ToolTip="Sum of the Value column for all items currently displayed."/>
                             <TextBlock x:Name="TxtTotalValue" 
                                        Text="$0.00" 
                                        FontWeight="Bold" 
@@ -553,7 +556,8 @@ VerticalAlignment="Center"
                               EnableRowVirtualization="True"
                               EnableColumnVirtualization="True"
                               VirtualizingPanel.IsVirtualizing="True"
-                              VirtualizingPanel.VirtualizationMode="Recycling">
+                              VirtualizingPanel.VirtualizationMode="Recycling"
+                              ToolTip="List of all items. Select a row to see details and actions below. Double-click to edit." >
                         <DataGrid.Columns>
                             <!-- Image thumbnail column -->
                             <DataGridTemplateColumn Header="Image" Width="100">
@@ -620,12 +624,14 @@ VerticalAlignment="Center"
        Height="35" 
         Margin="0,0,0,10"
           Click="BtnEditItem_Click"
-          Background="{DynamicResource AccentBrush}"/>
+          Background="{DynamicResource AccentBrush}"
+          ToolTip="Load the selected item into the form to modify its details."/>
     <Button x:Name="BtnDeleteItem" 
       Content="Delete Item" 
  Width="100" 
         Height="35"
-    Click="BtnDeleteItem_Click"/>
+    Click="BtnDeleteItem_Click"
+    ToolTip="Permanently delete the selected item and its image file."/>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -648,67 +654,8 @@ VerticalAlignment="Center"
                                    Foreground="{DynamicResource ForegroundBrush}"
                                    Margin="0,0,0,30"/>
                         
-                        <!-- OCR Setup Tool -->
-                        <Border x:Name="OcrSetupBorder" 
-                                BorderBrush="#2196F3" 
-                                BorderThickness="2" 
-                                Background="{DynamicResource ControlBackgroundBrush}"
-                                Padding="15"
-                                Margin="0,0,0,20">
-                            <StackPanel>
-                                <TextBlock Text="🔍 OCR Text Recognition Setup" 
-                                           FontSize="18" 
-                                           FontWeight="Bold"
-                                           Foreground="#2196F3"
-                                           Margin="0,0,0,10"/>
-                                
-                                <TextBlock x:Name="OcrStatusText"
-                                           TextWrapping="Wrap" 
-                                           FontSize="12"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,10">
-                                    <Run FontWeight="Bold">Checking OCR status...</Run>
-                                </TextBlock>
-                                
-                                <TextBlock TextWrapping="Wrap" 
-                                           FontSize="12"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,10">
-                                    <Run FontWeight="Bold">What OCR does:</Run>
-                                    <LineBreak/>
-                                    • Scans product labels to extract text automatically
-                                    <LineBreak/>
-                                    • Detects product names, brands, and other text
-                                    <LineBreak/>
-                                    • Fast (2-3 seconds) and accurate
-                                    <LineBreak/>
-                                    • Works offline (no internet needed)
-                                </TextBlock>
-                                
-                                <TextBlock TextWrapping="Wrap" 
-                                           FontSize="12"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,15">
-                                    <Run FontWeight="Bold">Requirements:</Run>
-                                    <LineBreak/>
-                                    ✅ Python 3.10+ (must be installed separately)
-                                    <LineBreak/>
-                                    ✅ EasyOCR package
-                                    <LineBreak/>
-                                    ✅ Pillow (image processing)
-                                    <LineBreak/>
-                                    💡 Click the button below to check and install
-                                </TextBlock>
-                                
-                                <Button x:Name="BtnSetupOcr"
-                                        Content="🔍 Check and Install OCR Dependencies"
-                                        Click="BtnSetupOcr_Click"
-                                        Height="40"
-                                        Background="#2196F3"
-                                        Foreground="White"
-                                        FontWeight="Bold"/>
-                            </StackPanel>
-                        </Border>
+                        <!-- OCR Setup Tool (disabled) -->
+                        <Border x:Name="OcrSetupBorder" Visibility="Collapsed" />
                         
                         <!-- Backup Data Tool -->
                         <Border BorderBrush="#4CAF50" 
