@@ -12,9 +12,8 @@ namespace ItemManager
     /// </summary>
     public enum OcrProvider
     {
-        Yolo,    // YOLO + EasyOCR (primary - fast, accurate, offline)
-        Gemini,  // Google Gemini (online - requires API key)
-        Auto     // Automatically choose best available (prefers YOLO)
+        Yolo,    // YOLO + EasyOCR (only provider - fast, accurate, offline)
+        Auto     // Same as YOLO (kept for compatibility)
     }
 
     /// <summary>
@@ -31,11 +30,10 @@ namespace ItemManager
     /// <summary>
     /// Helper class for performing Optical Character Recognition (OCR) on images
     /// to extract text, particularly product names.
-    /// Supports YOLO + EasyOCR (offline) and Google Gemini API (online).
+    /// Supports YOLO + EasyOCR (offline only).
     /// </summary>
     public class OcrHelper
     {
-        private GeminiOcrClient? _geminiClient;
         private YoloOcrClient? _yoloClient;
 
         /// <summary>
@@ -43,13 +41,9 @@ namespace ItemManager
         /// </summary>
         public OcrHelper()
         {
-            // Initialize Gemini client if API key is available
-            InitializeGeminiClient();
-            
-            // Initialize YOLO client if available
+            // Initialize YOLO client (only OCR provider)
             InitializeYoloClient();
             
-            System.Diagnostics.Debug.WriteLine($"[OCR] Gemini available: {_geminiClient != null}");
             System.Diagnostics.Debug.WriteLine($"[OCR] YOLO available: {_yoloClient != null}");
         }
 
@@ -79,33 +73,8 @@ namespace ItemManager
         }
 
         /// <summary>
-        /// Initializes the Gemini OCR client if an API key is configured.
-        /// </summary>
-        private void InitializeGeminiClient()
-        {
-            try
-            {
-                string? apiKey = GeminiConfig.LoadApiKey();
-                if (!string.IsNullOrWhiteSpace(apiKey))
-                {
-                    _geminiClient = new GeminiOcrClient(apiKey);
-                    System.Diagnostics.Debug.WriteLine("[OCR] Gemini client initialized");
-                }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine("[OCR] No Gemini API key found");
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[OCR] Failed to initialize Gemini: {ex.Message}");
-                _geminiClient = null;
-            }
-        }
-
-        /// <summary>
         /// Performs OCR on a BitmapSource image and returns the extracted text.
-        /// Automatically selects the best available OCR provider.
+        /// Uses YOLO + EasyOCR (only provider).
         /// </summary>
         /// <param name="bitmapSource">The image to perform OCR on</param>
         /// <returns>Extracted text from the image</returns>
@@ -177,64 +146,12 @@ namespace ItemManager
         }
 
         /// <summary>
-        /// Extracts text using Google Gemini API.
-        /// </summary>
-        private async Task<string> ExtractTextWithGemini(BitmapSource bitmapSource)
-        {
-            if (_geminiClient == null)
-            {
-                // Try to reinitialize
-                InitializeGeminiClient();
-                
-                if (_geminiClient == null)
-                {
-                    return "[ERROR: Gemini API key not configured]";
-                }
-            }
-
-            return await _geminiClient.ExtractTextFromImageAsync(bitmapSource);
-        }
-
-        /// <summary>
         /// Determines which OCR provider to use based on availability.
         /// </summary>
         private OcrProvider DetermineProvider()
         {
-            // Check configured preference
-            string configuredProvider = GeminiConfig.GetOcrProvider();
-            
-            // Priority 1: YOLO (fastest, most accurate for product labels)
-            if (configuredProvider == "YOLO" && _yoloClient != null)
-            {
-                return OcrProvider.Yolo;
-            }
-            
-            // Priority 2: Gemini (online, good accuracy)
-            if (configuredProvider == "Gemini" && _geminiClient != null)
-            {
-                return OcrProvider.Gemini;
-            }
-            
-            // Priority 3: Auto-select best available
-            if (configuredProvider == "Auto" || string.IsNullOrEmpty(configuredProvider))
-            {
-                // Prefer YOLO if available (faster, offline)
-                if (_yoloClient != null)
-                {
-                    System.Diagnostics.Debug.WriteLine("[OCR] Auto-selected YOLO");
-                    return OcrProvider.Yolo;
-                }
-                
-                // Fall back to Gemini if available
-                if (_geminiClient != null)
-                {
-                    System.Diagnostics.Debug.WriteLine("[OCR] Auto-selected Gemini");
-                    return OcrProvider.Gemini;
-                }
-            }
-            
-            // Priority 4: YOLO as fallback (user needs to install)
-            System.Diagnostics.Debug.WriteLine("[OCR] No provider configured, returning YOLO");
+            // YOLO is the only provider
+            System.Diagnostics.Debug.WriteLine("[OCR] Using YOLO (only provider)");
             return OcrProvider.Yolo;
         }
 
@@ -255,81 +172,6 @@ namespace ItemManager
         {
             // Use the factory to get statuses
             return await OcrClientFactory.GetAllProviderStatusesAsync();
-        }
-
-        /// <summary>
-        /// Checks if Gemini API is available (requires internet and API key).
-        /// </summary>
-        private static async Task<OcrProviderStatus> CheckGeminiStatusAsync()
-        {
-            var status = new OcrProviderStatus
-            {
-                Provider = OcrProvider.Gemini,
-                DisplayName = "Gemini (Online)"
-            };
-
-            try
-            {
-                // Check if API key exists
-                string? apiKey = GeminiConfig.LoadApiKey();
-                if (string.IsNullOrWhiteSpace(apiKey))
-                {
-                    status.IsAvailable = false;
-                    status.StatusMessage = "? No API key configured";
-                    return status;
-                }
-
-                // Check internet connectivity
-                if (!await CheckInternetConnectivityAsync())
-                {
-                    status.IsAvailable = false;
-                    status.StatusMessage = "? No internet connection";
-                    return status;
-                }
-
-                // Try to test the connection
-                var client = new GeminiOcrClient(apiKey);
-                var testResult = await client.TestConnectionAsync();
-
-                if (testResult.Success)
-                {
-                    status.IsAvailable = true;
-                    status.StatusMessage = "? Available - Online, requires internet";
-                }
-                else
-                {
-                    status.IsAvailable = false;
-                    status.StatusMessage = $"? API Error: {testResult.Message}";
-                }
-            }
-            catch (Exception ex)
-            {
-                status.IsAvailable = false;
-                status.StatusMessage = $"? Error: {ex.Message}";
-            }
-
-            return status;
-        }
-
-        /// <summary>
-        /// Checks if internet connectivity is available.
-        /// </summary>
-        private static async Task<bool> CheckInternetConnectivityAsync()
-        {
-            try
-            {
-                using var httpClient = new System.Net.Http.HttpClient();
-                httpClient.Timeout = TimeSpan.FromSeconds(5);
-
-                // Try to reach Google's DNS (reliable and fast)
-                var response = await httpClient.GetAsync("http://clients3.google.com/generate_204");
-                return response.IsSuccessStatusCode;
-            }
-            catch
-            {
-                // No internet connection
-                return false;
-            }
         }
     }
 }

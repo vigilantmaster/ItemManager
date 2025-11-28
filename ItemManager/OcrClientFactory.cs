@@ -22,35 +22,13 @@ namespace ItemManager
                 switch (provider)
                 {
                     case OcrProvider.Yolo:
-                        if (YoloOcrClient.IsAvailable())
-                        {
-                            return new YoloOcrClient();
-                        }
-                        break;
-
-                    case OcrProvider.Gemini:
-                        string? apiKey = GeminiConfig.LoadApiKey();
-                        if (!string.IsNullOrWhiteSpace(apiKey))
-                        {
-                            return new GeminiOcrClient(apiKey);
-                        }
-                        break;
-
                     case OcrProvider.Auto:
-                        // Auto-select best available provider
-                        // Priority: YOLO > Gemini
+                        // YOLO is the only provider
                         if (YoloOcrClient.IsAvailable())
                         {
                             return new YoloOcrClient();
                         }
-                        
-                        string? geminiKey = GeminiConfig.LoadApiKey();
-                        if (!string.IsNullOrWhiteSpace(geminiKey))
-                        {
-                            return new GeminiOcrClient(geminiKey);
-                        }
-                        
-                        // If nothing available, return YOLO anyway (will guide user to install)
+                        // Return anyway to guide user to install
                         return new YoloOcrClient();
                 }
 
@@ -71,9 +49,8 @@ namespace ItemManager
         {
             var statuses = new List<OcrProviderStatus>();
 
-            // Check available providers (Tesseract removed - not reliable)
+            // YOLO is the only provider (offline, no internet needed)
             statuses.Add(await CheckYoloStatusAsync());
-            statuses.Add(await CheckGeminiStatusAsync());
 
             return statuses;
         }
@@ -112,79 +89,6 @@ namespace ItemManager
 
                 return status;
             });
-        }
-
-        /// <summary>
-        /// Checks Gemini API availability.
-        /// </summary>
-        private static async Task<OcrProviderStatus> CheckGeminiStatusAsync()
-        {
-            var status = new OcrProviderStatus
-            {
-                Provider = OcrProvider.Gemini,
-                DisplayName = "Gemini (Online)"
-            };
-
-            try
-            {
-                // Check if API key exists
-                string? apiKey = GeminiConfig.LoadApiKey();
-                if (string.IsNullOrWhiteSpace(apiKey))
-                {
-                    status.IsAvailable = false;
-                    status.StatusMessage = "? No API key configured";
-                    return status;
-                }
-
-                // Check internet connectivity
-                if (!await CheckInternetConnectivityAsync())
-                {
-                    status.IsAvailable = false;
-                    status.StatusMessage = "? No internet connection";
-                    return status;
-                }
-
-                // Try to test the connection
-                var client = new GeminiOcrClient(apiKey);
-                var testResult = await client.TestConnectionAsync();
-
-                if (testResult.Success)
-                {
-                    status.IsAvailable = true;
-                    status.StatusMessage = "? Available - Online, requires internet";
-                }
-                else
-                {
-                    status.IsAvailable = false;
-                    status.StatusMessage = $"? API Error: {testResult.Message}";
-                }
-            }
-            catch (Exception ex)
-            {
-                status.IsAvailable = false;
-                status.StatusMessage = $"? Error: {ex.Message}";
-            }
-
-            return status;
-        }
-
-        /// <summary>
-        /// Checks internet connectivity.
-        /// </summary>
-        private static async Task<bool> CheckInternetConnectivityAsync()
-        {
-            try
-            {
-                using var httpClient = new System.Net.Http.HttpClient();
-                httpClient.Timeout = TimeSpan.FromSeconds(5);
-
-                var response = await httpClient.GetAsync("http://clients3.google.com/generate_204");
-                return response.IsSuccessStatusCode;
-            }
-            catch
-            {
-                return false;
-            }
         }
 
         /// <summary>
