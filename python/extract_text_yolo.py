@@ -1,6 +1,5 @@
 """
-"""
-YOLO + EasyOCR Text Extraction
+YOLO + EasyOCR Text Extraction.
 Fast, accurate text detection and recognition using YOLO for detection and EasyOCR for recognition
 Perfect for product labels, packaging, and document text
 """
@@ -14,7 +13,7 @@ def print_err(*args, **kwargs):
     """Print to stderr to avoid polluting stdout"""
     print(*args, file=sys.stderr, **kwargs)
 
-def extract_text_yolo(image_path):
+def extract_text_yolo(image_path: str) -> str:
     """Extract text and bounding boxes using EasyOCR (YOLO + EasyOCR pipeline).
 
     Emits one line per detection to STDOUT so the C# host can parse it:
@@ -26,7 +25,7 @@ def extract_text_yolo(image_path):
     """
     try:
         # Check for bundled models in Resources folder first
-        script_dir = os.path.dirname(os.path.abspath(__file__))
+        script_dir = os.path.dirname(__file__)
         resources_model_path = os.path.join(script_dir, 'Resources', 'EasyOCR')
         
         model_storage_directory = None
@@ -39,7 +38,7 @@ def extract_text_yolo(image_path):
         # Initialize EasyOCR reader (English only for speed)
         # Will use bundled models if available, otherwise downloads (~100MB)
         print_err("Initializing EasyOCR reader...")
-        reader = easyocr.Reader(
+        reader = easyocr.Reader( # type: ignore
             ['en'], 
             gpu=False,  # CPU mode for compatibility
             model_storage_directory=model_storage_directory
@@ -49,7 +48,7 @@ def extract_text_yolo(image_path):
         print_err(f"Processing image: {image_path}")
         result = reader.readtext(image_path, detail=1)  # detail=1 returns (bbox, text, confidence)
 
-        if not result:
+        if not result: # type: ignore
             print_err("No text detected in image")
             # Emit explicit no-detections marker so host can differentiate
             print("COMBINED:")
@@ -57,7 +56,7 @@ def extract_text_yolo(image_path):
 
         texts = []
         for detection in result:
-            bbox, text, confidence = detection
+            bbox, text, confidence = detection # type: ignore
             # bbox is list of 4 points; derive rectangle
             x_coords = [int(point[0]) for point in bbox]
             y_coords = [int(point[1]) for point in bbox]
@@ -81,7 +80,7 @@ def extract_text_yolo(image_path):
         print_err(f"Error during text extraction: {e}")
         return f"[ERROR: {str(e)}]"
 
-def main():
+def main() -> None:
     # Check arguments
     if len(sys.argv) < 2:
         print_err("Error: No image path provided")
