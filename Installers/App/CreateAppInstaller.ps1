@@ -154,6 +154,14 @@ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManage
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayIcon" "`$INSTDIR\ItemManager.exe"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.3.1"
 
+; Check if OCR is already installed
+nsExec::ExecToStack 'python -c "import easyocr; import PIL; import pytesseract; print(\"installed\")"'
+Pop `$0 ; exit code
+Pop `$1 ; output
+
+StrCmp `$1 "installed" OcrAlreadyInstalled AskOcrSetup
+
+AskOcrSetup:
 ; Ask user if they want to set up OCR dependencies
 MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nDo you want to set up OCR dependencies (YOLO/EasyOCR) now?`$\r`$\n`$\r`$\nNote: This requires internet connection and takes ~5-10 minutes.`$\r`$\n(You can do this later by running CheckAndInstallOcrDependencies.ps1)" IDYES SetupOCR IDNO SkipOCR
 
@@ -164,6 +172,11 @@ Goto EndInstall
 
 SkipOCR:
 MessageBox MB_OK "OCR setup skipped.`$\r`$\n`$\r`$\nTo enable OCR features later, run:`$\r`$\n`$INSTDIR\CheckAndInstallOcrDependencies.ps1`$\r`$\n`$\r`$\nNote: OCR will not work until Python packages are installed."
+Goto EndInstall
+
+OcrAlreadyInstalled:
+DetailPrint "OCR dependencies already installed - skipping setup"
+MessageBox MB_OK "ItemManager installed successfully!`$\r`$\n`$\r`$\nOCR dependencies are already installed.`$\r`$\nThe application is ready to use."
 
 EndInstall:
 SectionEnd

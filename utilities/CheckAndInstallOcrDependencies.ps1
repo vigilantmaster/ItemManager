@@ -61,7 +61,9 @@ $packages = @{
     "pytesseract" = $false
 }
 
-foreach ($pkg in $packages.Keys) {
+# Create array copy of keys to avoid "Collection was modified" error
+$packageKeys = @($packages.Keys)
+foreach ($pkg in $packageKeys) {
     $installed = Test-PythonPackage $pkg
     $packages[$pkg] = $installed
     if ($installed) {
@@ -170,7 +172,9 @@ Write-Host "  Verifying Installation" -ForegroundColor Cyan
 Write-Host "========================================`n" -ForegroundColor Cyan
 
 $allInstalled = $true
-foreach ($pkg in $packages.Keys) {
+# Create array copy of keys to avoid "Collection was modified" error
+$packageKeys = @($packages.Keys)
+foreach ($pkg in $packageKeys) {
     $installed = Test-PythonPackage $pkg
     if ($installed) {
         Write-Host "  ? $pkg verified" -ForegroundColor Green
