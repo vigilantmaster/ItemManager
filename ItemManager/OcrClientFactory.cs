@@ -28,10 +28,6 @@ namespace ItemManager
                         }
                         break;
 
-                    case OcrProvider.Tesseract:
-                        // Tesseract always available as fallback
-                        return new TesseractOcrClient();
-
                     case OcrProvider.Gemini:
                         string? apiKey = GeminiConfig.LoadApiKey();
                         if (!string.IsNullOrWhiteSpace(apiKey))
@@ -42,7 +38,7 @@ namespace ItemManager
 
                     case OcrProvider.Auto:
                         // Auto-select best available provider
-                        // Priority: YOLO > Gemini > Tesseract
+                        // Priority: YOLO > Gemini
                         if (YoloOcrClient.IsAvailable())
                         {
                             return new YoloOcrClient();
@@ -54,7 +50,8 @@ namespace ItemManager
                             return new GeminiOcrClient(geminiKey);
                         }
                         
-                        return new TesseractOcrClient();
+                        // If nothing available, return YOLO anyway (will guide user to install)
+                        return new YoloOcrClient();
                 }
 
                 return null;
@@ -74,10 +71,9 @@ namespace ItemManager
         {
             var statuses = new List<OcrProviderStatus>();
 
-            // Check all providers
+            // Check available providers (Tesseract removed - not reliable)
             statuses.Add(await CheckYoloStatusAsync());
             statuses.Add(await CheckGeminiStatusAsync());
-            statuses.Add(await CheckTesseractStatusAsync());
 
             return statuses;
         }
@@ -112,42 +108,6 @@ namespace ItemManager
                 {
                     status.IsAvailable = false;
                     status.StatusMessage = $"Error: {ex.Message}";
-                }
-
-                return status;
-            });
-        }
-
-        /// <summary>
-        /// Checks Tesseract availability.
-        /// </summary>
-        private static async Task<OcrProviderStatus> CheckTesseractStatusAsync()
-        {
-            return await Task.Run(() =>
-            {
-                var status = new OcrProviderStatus
-                {
-                    Provider = OcrProvider.Tesseract,
-                    DisplayName = "Tesseract"
-                };
-
-                try
-                {
-                    if (TesseractOcrClient.IsAvailable())
-                    {
-                        status.IsAvailable = true;
-                        status.StatusMessage = "Available";
-                    }
-                    else
-                    {
-                        status.IsAvailable = false;
-                        status.StatusMessage = "Missing data file";
-                    }
-                }
-                catch (Exception ex)
-                {
-                    status.IsAvailable = false;
-                    status.StatusMessage = $"? Error: {ex.Message}";
                 }
 
                 return status;

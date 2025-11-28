@@ -1,9 +1,9 @@
 using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
-using Tesseract;
 
 namespace ItemManager
 {
@@ -12,10 +12,9 @@ namespace ItemManager
     /// </summary>
     public enum OcrProvider
     {
-        Tesseract,
-        Gemini,
-        Yolo,  // YOLO + EasyOCR (fast, accurate)
-        Auto // Automatically choose best available
+        Yolo,    // YOLO + EasyOCR (primary - fast, accurate, offline)
+        Gemini,  // Google Gemini (online - requires API key)
+        Auto     // Automatically choose best available (prefers YOLO)
     }
 
     /// <summary>
@@ -32,12 +31,10 @@ namespace ItemManager
     /// <summary>
     /// Helper class for performing Optical Character Recognition (OCR) on images
     /// to extract text, particularly product names.
-    /// Supports Tesseract (offline) and Google Gemini API (online).
+    /// Supports YOLO + EasyOCR (offline) and Google Gemini API (online).
     /// </summary>
     public class OcrHelper
     {
-        private readonly string _tessDataPath;
-        private const string TessDataFolder = "tessdata";
         private GeminiOcrClient? _geminiClient;
         private YoloOcrClient? _yoloClient;
 
@@ -46,36 +43,12 @@ namespace ItemManager
         /// </summary>
         public OcrHelper()
         {
-            // Try data folder first (Pictures\Item manager\tessdata)
-            string dataPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
-                "Item manager",
-                TessDataFolder);
-            
-            // Check if tessdata exists in data folder
-            if (Directory.Exists(dataPath) && File.Exists(Path.Combine(dataPath, "eng.traineddata")))
-            {
-                _tessDataPath = dataPath;
-            }
-            else
-            {
-                // Fall back to app directory
-                _tessDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, TessDataFolder);
-            }
-
-            // Check if tessdata folder exists, if not, provide guidance
-            if (!Directory.Exists(_tessDataPath))
-            {
-                Directory.CreateDirectory(_tessDataPath);
-            }
-            
             // Initialize Gemini client if API key is available
             InitializeGeminiClient();
             
             // Initialize YOLO client if available
             InitializeYoloClient();
             
-            System.Diagnostics.Debug.WriteLine($"[OCR] Using tessdata path: {_tessDataPath}");
             System.Diagnostics.Debug.WriteLine($"[OCR] Gemini available: {_geminiClient != null}");
             System.Diagnostics.Debug.WriteLine($"[OCR] YOLO available: {_yoloClient != null}");
         }
@@ -172,18 +145,8 @@ namespace ItemManager
 
             System.Diagnostics.Debug.WriteLine($"[OCR] Using provider: {provider}");
 
-            // Try primary provider
+            // Extract text using provider
             string result = await ExtractTextWithProvider(bitmapSource, provider);
-
-            // If primary fails and fallback is enabled, try Tesseract
-            if (result.StartsWith("[ERROR") && 
-                provider == OcrProvider.Gemini && 
-                GeminiConfig.GetFallbackToTesseract() &&
-                IsOcrAvailable())
-            {
-                System.Diagnostics.Debug.WriteLine("[OCR] Gemini failed, falling back to Tesseract");
-                result = await ExtractTextWithProvider(bitmapSource, OcrProvider.Tesseract);
-            }
 
             return result;
         }
@@ -233,45 +196,6 @@ namespace ItemManager
         }
 
         /// <summary>
-        /// Extracts text using Tesseract OCR.
-        /// </summary>
-        private async Task<string> ExtractTextWithTesseract(BitmapSource bitmapSource)
-        {
-            return await Task.Run(() =>
-            {
-                try
-                {
-                    // Check if trained data exists
-                    string engTrainedData = Path.Combine(_tessDataPath, "eng.traineddata");
-                    if (!File.Exists(engTrainedData))
-                    {
-                        return "[ERROR: Tesseract data not found. Please download eng.traineddata]";
-                    }
-
-                    // Convert BitmapSource to byte array
-                    byte[] imageBytes = BitmapSourceToBytes(bitmapSource);
-
-                    // Use Tesseract to perform OCR
-                    using (var engine = new TesseractEngine(_tessDataPath, "eng", EngineMode.Default))
-                    {
-                        using (var img = Pix.LoadFromMemory(imageBytes))
-                        {
-                            using (var page = engine.Process(img))
-                            {
-                                return page.GetText();
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[OCR] Tesseract Error: {ex.Message}");
-                    return $"[ERROR: {ex.Message}]";
-                }
-            });
-        }
-
-        /// <summary>
         /// Determines which OCR provider to use based on availability.
         /// </summary>
         private OcrProvider DetermineProvider()
@@ -309,44 +233,18 @@ namespace ItemManager
                 }
             }
             
-            // Priority 4: Tesseract (always available fallback)
-            System.Diagnostics.Debug.WriteLine("[OCR] Using Tesseract (fallback)");
-            return OcrProvider.Tesseract;
+            // Priority 4: YOLO as fallback (user needs to install)
+            System.Diagnostics.Debug.WriteLine("[OCR] No provider configured, returning YOLO");
+            return OcrProvider.Yolo;
         }
 
         /// <summary>
-        /// Converts a BitmapSource to byte array.
-        /// </summary>
-        private byte[] BitmapSourceToBytes(BitmapSource bitmapSource)
-        {
-            BitmapEncoder encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(bitmapSource));
-
-            using (var stream = new MemoryStream())
-            {
-                encoder.Save(stream);
-                return stream.ToArray();
-            }
-        }
-
-        /// <summary>
-        /// Checks if OCR is available (Tesseract data files are present).
+        /// Checks if OCR is available (YOLO/EasyOCR).
         /// </summary>
         /// <returns>True if OCR is available, false otherwise</returns>
         public static bool IsOcrAvailable()
         {
-            // Use TesseractOcrClient for consistency
-            return TesseractOcrClient.IsAvailable();
-        }
-
-        /// <summary>
-        /// Gets the path where Tesseract data files should be placed.
-        /// Returns the data folder path if it exists, otherwise app directory.
-        /// </summary>
-        public static string GetTessDataPath()
-        {
-            // Use TesseractOcrClient for consistency
-            return TesseractOcrClient.GetTessDataPath();
+            return YoloOcrClient.IsAvailable();
         }
 
         /// <summary>
@@ -357,45 +255,6 @@ namespace ItemManager
         {
             // Use the factory to get statuses
             return await OcrClientFactory.GetAllProviderStatusesAsync();
-        }
-
-        /// <summary>
-        /// Checks if Tesseract OCR is available.
-        /// </summary>
-        private static async Task<OcrProviderStatus> CheckTesseractStatusAsync()
-        {
-            return await Task.Run(() =>
-            {
-                var status = new OcrProviderStatus
-                {
-                    Provider = OcrProvider.Tesseract,
-                    DisplayName = "Tesseract (Offline)"
-                };
-
-                try
-                {
-                    string tessDataPath = GetTessDataPath();
-                    string engTrainedData = Path.Combine(tessDataPath, "eng.traineddata");
-
-                    if (File.Exists(engTrainedData))
-                    {
-                        status.IsAvailable = true;
-                        status.StatusMessage = "? Available - Offline OCR";
-                    }
-                    else
-                    {
-                        status.IsAvailable = false;
-                        status.StatusMessage = "? Missing: eng.traineddata file";
-                    }
-                }
-                catch (Exception ex)
-                {
-                    status.IsAvailable = false;
-                    status.StatusMessage = $"? Error: {ex.Message}";
-                }
-
-                return status;
-            });
         }
 
         /// <summary>

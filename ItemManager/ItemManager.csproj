@@ -35,7 +35,7 @@
     <PackageReference Include="AForge.Video.DirectShow" Version="2.2.5" />
     <PackageReference Include="ClosedXML" Version="0.105.0" />
     <PackageReference Include="System.Drawing.Common" Version="9.0.10" />
-    <PackageReference Include="Tesseract" Version="5.2.0" />
+    <!-- Tesseract removed - YOLO + EasyOCR used instead -->
   </ItemGroup>
 
   <ItemGroup>
@@ -54,12 +54,8 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>extract_text_yolo.py</Link>
     </None>
-    <None Include="..\python\extract_text_tesseract.py">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Link>extract_text_tesseract.py</Link>
-    </None>
     
-    <!-- Note: Python packages (easyocr, pytesseract) installed separately -->
+    <!-- Note: Python packages (easyocr) installed separately or bundled in Resources -->
   </ItemGroup>
 
   <ItemGroup>
