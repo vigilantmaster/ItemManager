@@ -21,20 +21,40 @@ namespace ItemManager
             {
                 switch (provider)
                 {
-                    case OcrProvider.Llama:
-                        if (PythonLlamaOcrClient.IsAvailable())
+                    case OcrProvider.Yolo:
+                        if (YoloOcrClient.IsAvailable())
                         {
-                            return new PythonLlamaOcrClient();
+                            return new YoloOcrClient();
+                        }
+                        break;
+
+                    case OcrProvider.Tesseract:
+                        // Tesseract always available as fallback
+                        return new TesseractOcrClient();
+
+                    case OcrProvider.Gemini:
+                        string? apiKey = GeminiConfig.LoadApiKey();
+                        if (!string.IsNullOrWhiteSpace(apiKey))
+                        {
+                            return new GeminiOcrClient(apiKey);
                         }
                         break;
 
                     case OcrProvider.Auto:
-                        // Return Llama as the only available provider
-                        if (PythonLlamaOcrClient.IsAvailable())
+                        // Auto-select best available provider
+                        // Priority: YOLO > Gemini > Tesseract
+                        if (YoloOcrClient.IsAvailable())
                         {
-                            return new PythonLlamaOcrClient();
+                            return new YoloOcrClient();
                         }
-                        break;
+                        
+                        string? geminiKey = GeminiConfig.LoadApiKey();
+                        if (!string.IsNullOrWhiteSpace(geminiKey))
+                        {
+                            return new GeminiOcrClient(geminiKey);
+                        }
+                        
+                        return new TesseractOcrClient();
                 }
 
                 return null;
@@ -54,13 +74,48 @@ namespace ItemManager
         {
             var statuses = new List<OcrProviderStatus>();
 
-            // Tesseract removed - not working reliably
-            // Gemini removed - no internet connection
-
-            // Check Llama (only provider)
-            statuses.Add(await CheckPythonLlamaStatusAsync());
+            // Check all providers
+            statuses.Add(await CheckYoloStatusAsync());
+            statuses.Add(await CheckGeminiStatusAsync());
+            statuses.Add(await CheckTesseractStatusAsync());
 
             return statuses;
+        }
+        
+        /// <summary>
+        /// Checks YOLO + EasyOCR availability.
+        /// </summary>
+        private static async Task<OcrProviderStatus> CheckYoloStatusAsync()
+        {
+            return await Task.Run(() =>
+            {
+                var status = new OcrProviderStatus
+                {
+                    Provider = OcrProvider.Yolo,
+                    DisplayName = "YOLO + EasyOCR (Recommended)"
+                };
+
+                try
+                {
+                    if (YoloOcrClient.IsAvailable())
+                    {
+                        status.IsAvailable = true;
+                        status.StatusMessage = "Available - Fast & Accurate";
+                    }
+                    else
+                    {
+                        status.IsAvailable = false;
+                        status.StatusMessage = "Install: pip install easyocr";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    status.IsAvailable = false;
+                    status.StatusMessage = $"Error: {ex.Message}";
+                }
+
+                return status;
+            });
         }
 
         /// <summary>
@@ -151,42 +206,6 @@ namespace ItemManager
             }
 
             return status;
-        }
-
-        /// <summary>
-        /// Checks Python Llama availability.
-        /// </summary>
-        private static async Task<OcrProviderStatus> CheckPythonLlamaStatusAsync()
-        {
-            return await Task.Run(() =>
-            {
-                var status = new OcrProviderStatus
-                {
-                    Provider = OcrProvider.Llama,
-                    DisplayName = "Llama 11B Vision"
-                };
-
-                try
-                {
-                    if (PythonLlamaOcrClient.IsAvailable())
-                    {
-                        status.IsAvailable = true;
-                        status.StatusMessage = "Available";
-                    }
-                    else
-                    {
-                        status.IsAvailable = false;
-                        status.StatusMessage = "Python/Model not found";
-                    }
-                }
-                catch (Exception ex)
-                {
-                    status.IsAvailable = false;
-                    status.StatusMessage = $"Error: {ex.Message}";
-                }
-
-                return status;
-            });
         }
 
         /// <summary>

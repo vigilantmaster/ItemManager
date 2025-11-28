@@ -14,7 +14,7 @@ namespace ItemManager
     {
         Tesseract,
         Gemini,
-        Llama,  // Local Llama model
+        Yolo,  // YOLO + EasyOCR (fast, accurate)
         Auto // Automatically choose best available
     }
 
@@ -39,7 +39,7 @@ namespace ItemManager
         private readonly string _tessDataPath;
         private const string TessDataFolder = "tessdata";
         private GeminiOcrClient? _geminiClient;
-        private LlamaOcrClient? _llamaClient;
+        private YoloOcrClient? _yoloClient;
 
         /// <summary>
         /// Initializes a new instance of the OcrHelper class.
@@ -72,36 +72,36 @@ namespace ItemManager
             // Initialize Gemini client if API key is available
             InitializeGeminiClient();
             
-            // Initialize Llama client if model is available
-            InitializeLlamaClient();
+            // Initialize YOLO client if available
+            InitializeYoloClient();
             
             System.Diagnostics.Debug.WriteLine($"[OCR] Using tessdata path: {_tessDataPath}");
             System.Diagnostics.Debug.WriteLine($"[OCR] Gemini available: {_geminiClient != null}");
-            System.Diagnostics.Debug.WriteLine($"[OCR] Llama available: {_llamaClient != null}");
+            System.Diagnostics.Debug.WriteLine($"[OCR] YOLO available: {_yoloClient != null}");
         }
 
         /// <summary>
-        /// Initializes the Llama OCR client if a local model is available.
+        /// Initializes the YOLO OCR client if Python + EasyOCR is available.
         /// </summary>
-        private void InitializeLlamaClient()
+        private void InitializeYoloClient()
         {
             try
             {
-                // Check if Python Llama model is available
-                if (PythonLlamaOcrClient.IsAvailable())
+                // Check if YOLO OCR is available (Python + easyocr)
+                if (YoloOcrClient.IsAvailable())
                 {
-                    _llamaClient = new LlamaOcrClient();
-                    System.Diagnostics.Debug.WriteLine("[OCR] Python Llama model initialized");
+                    _yoloClient = new YoloOcrClient();
+                    System.Diagnostics.Debug.WriteLine("[OCR] YOLO + EasyOCR initialized");
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine("[OCR] Python Llama model not found");
+                    System.Diagnostics.Debug.WriteLine("[OCR] YOLO + EasyOCR not available");
                 }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[OCR] Failed to initialize Llama: {ex.Message}");
-                _llamaClient = null;
+                System.Diagnostics.Debug.WriteLine($"[OCR] Failed to initialize YOLO: {ex.Message}");
+                _yoloClient = null;
             }
         }
 
@@ -279,16 +279,38 @@ namespace ItemManager
             // Check configured preference
             string configuredProvider = GeminiConfig.GetOcrProvider();
             
+            // Priority 1: YOLO (fastest, most accurate for product labels)
+            if (configuredProvider == "YOLO" && _yoloClient != null)
+            {
+                return OcrProvider.Yolo;
+            }
+            
+            // Priority 2: Gemini (online, good accuracy)
             if (configuredProvider == "Gemini" && _geminiClient != null)
             {
                 return OcrProvider.Gemini;
             }
             
-            if (configuredProvider == "Gemini" && _geminiClient == null)
+            // Priority 3: Auto-select best available
+            if (configuredProvider == "Auto" || string.IsNullOrEmpty(configuredProvider))
             {
-                System.Diagnostics.Debug.WriteLine("[OCR] Gemini preferred but not available, using Tesseract");
+                // Prefer YOLO if available (faster, offline)
+                if (_yoloClient != null)
+                {
+                    System.Diagnostics.Debug.WriteLine("[OCR] Auto-selected YOLO");
+                    return OcrProvider.Yolo;
+                }
+                
+                // Fall back to Gemini if available
+                if (_geminiClient != null)
+                {
+                    System.Diagnostics.Debug.WriteLine("[OCR] Auto-selected Gemini");
+                    return OcrProvider.Gemini;
+                }
             }
-
+            
+            // Priority 4: Tesseract (always available fallback)
+            System.Diagnostics.Debug.WriteLine("[OCR] Using Tesseract (fallback)");
             return OcrProvider.Tesseract;
         }
 
@@ -431,42 +453,6 @@ namespace ItemManager
         }
 
         /// <summary>
-        /// Checks if local Llama model is available.
-        /// </summary>
-        private static async Task<OcrProviderStatus> CheckLlamaStatusAsync()
-        {
-            return await Task.Run(() =>
-            {
-                var status = new OcrProviderStatus
-                {
-                    Provider = OcrProvider.Llama,
-                    DisplayName = "Llama (Local AI)"
-                };
-
-                try
-                {
-                    if (LlamaOcrClient.IsModelAvailable())
-                    {
-                        status.IsAvailable = true;
-                        status.StatusMessage = "? Available - Local AI model";
-                    }
-                    else
-                    {
-                        status.IsAvailable = false;
-                        status.StatusMessage = "? Model not found - Download required";
-                    }
-                }
-                catch (Exception ex)
-                {
-                    status.IsAvailable = false;
-                    status.StatusMessage = $"? Error: {ex.Message}";
-                }
-
-                return status;
-            });
-        }
-
-        /// <summary>
         /// Checks if internet connectivity is available.
         /// </summary>
         private static async Task<bool> CheckInternetConnectivityAsync()
@@ -485,25 +471,6 @@ namespace ItemManager
                 // No internet connection
                 return false;
             }
-        }
-
-        /// <summary>
-        /// Extracts text using local Llama model.
-        /// </summary>
-        private async Task<string> ExtractTextWithLlama(BitmapSource bitmapSource)
-        {
-            if (_llamaClient == null)
-            {
-                // Try to reinitialize
-                InitializeLlamaClient();
-
-                if (_llamaClient == null)
-                {
-                    return "[ERROR: Llama model not available]";
-                }
-            }
-
-            return await _llamaClient.ExtractTextFromImageAsync(bitmapSource);
         }
     }
 }

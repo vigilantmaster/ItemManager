@@ -49,13 +49,17 @@
       <Link>Prerequisites\%(Filename)%(Extension)</Link>
     </None>
     
-    <!-- Include Python OCR script -->
-    <None Include="..\python\extract_text.py">
+    <!-- Include Python OCR scripts -->
+    <None Include="..\python\extract_text_yolo.py">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Link>extract_text.py</Link>
+      <Link>extract_text_yolo.py</Link>
+    </None>
+    <None Include="..\python\extract_text_tesseract.py">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>extract_text_tesseract.py</Link>
     </None>
     
-    <!-- Note: Llama Model (20GB) is copied by installer script, not included in builds -->
+    <!-- Note: Python packages (easyocr, pytesseract) installed separately -->
   </ItemGroup>
 
   <ItemGroup>
