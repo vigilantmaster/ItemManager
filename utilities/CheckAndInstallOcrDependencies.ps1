@@ -89,16 +89,35 @@ if (-not $needsInstall) {
     exit 0
 }
 
+# Check for offline packages
+$offlinePackagesDir = Join-Path $PSScriptRoot "Resources\PythonPackages"
+$hasOfflinePackages = $false
+
+if (Test-Path $offlinePackagesDir) {
+    $offlineFiles = Get-ChildItem -Path $offlinePackagesDir -Filter "*.whl" -ErrorAction SilentlyContinue
+    if ($offlineFiles -and $offlineFiles.Count -gt 0) {
+        $hasOfflinePackages = $true
+        Write-Host "`n? Offline packages found! ($($offlineFiles.Count) files)" -ForegroundColor Green
+        Write-Host "  No internet connection required for installation." -ForegroundColor Cyan
+    }
+}
+
 # Check internet connection
 Write-Host "`nChecking internet connection..." -ForegroundColor Yellow
 $hasInternet = Test-InternetConnection
 
 if ($hasInternet) {
     Write-Host "? Internet connection available" -ForegroundColor Green
+} elseif ($hasOfflinePackages) {
+    Write-Host "? No internet connection detected" -ForegroundColor Yellow
+    Write-Host "? But offline packages are available!" -ForegroundColor Green
+    Write-Host "  Will use offline installation method." -ForegroundColor Cyan
 } else {
     Write-Host "? No internet connection detected" -ForegroundColor Red
-    Write-Host "`nOCR packages require internet to download." -ForegroundColor Yellow
+    Write-Host "`nOCR packages require internet to download, or offline packages." -ForegroundColor Yellow
     Write-Host "Please connect to the internet and run this script again." -ForegroundColor Gray
+    Write-Host "`nAlternatively, run DownloadOfflineOcrPackages.ps1 on a machine with internet," -ForegroundColor Cyan
+    Write-Host "then copy the Resources folder to this machine." -ForegroundColor Cyan
     Write-Host "`nNote: After initial installation, OCR works offline." -ForegroundColor Cyan
     pause
     exit 1
@@ -120,8 +139,14 @@ if (-not $packages["pytesseract"]) {
     Write-Host "  • pytesseract (Tesseract support)" -ForegroundColor White
 }
 
-Write-Host "`nEstimated download: ~150-200 MB" -ForegroundColor Gray
-Write-Host "Installation time: ~5-10 minutes" -ForegroundColor Gray
+if ($hasOfflinePackages) {
+    Write-Host "`nInstallation method: Offline (from bundled packages)" -ForegroundColor Green
+    Write-Host "Installation time: ~1-2 minutes" -ForegroundColor Gray
+} else {
+    Write-Host "`nInstallation method: Online (download from PyPI)" -ForegroundColor Yellow
+    Write-Host "Estimated download: ~150-200 MB" -ForegroundColor Gray
+    Write-Host "Installation time: ~5-10 minutes" -ForegroundColor Gray
+}
 
 Write-Host "`n" -NoNewline
 $response = Read-Host "Do you want to install these packages now? (Y/N)"
@@ -135,7 +160,11 @@ if ($response -ne 'Y' -and $response -ne 'y') {
 
 # Install packages
 Write-Host "`n========================================" -ForegroundColor Cyan
-Write-Host "  Installing OCR Packages" -ForegroundColor Cyan
+if ($hasOfflinePackages) {
+    Write-Host "  Installing OCR Packages (Offline)" -ForegroundColor Cyan
+} else {
+    Write-Host "  Installing OCR Packages (Online)" -ForegroundColor Cyan
+}
 Write-Host "========================================`n" -ForegroundColor Cyan
 
 $packagesToInstall = @()
@@ -151,7 +180,13 @@ foreach ($pkg in $packagesToInstall) {
     Write-Host "[$currentPackage/$totalPackages] Installing $pkg..." -ForegroundColor Cyan
     
     try {
-        python -m pip install $pkg --no-warn-script-location
+        if ($hasOfflinePackages) {
+            # Install from offline cache
+            python -m pip install --no-index --find-links="$offlinePackagesDir" $pkg --no-warn-script-location
+        } else {
+            # Install from online PyPI
+            python -m pip install $pkg --no-warn-script-location
+        }
         
         if ($LASTEXITCODE -eq 0) {
             Write-Host "  ? $pkg installed successfully" -ForegroundColor Green

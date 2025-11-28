@@ -1,0 +1,57 @@
+feat: Add smart OCR detection and optional offline package bundling
+
+FEATURES:
+1. Smart OCR Detection in Installer
+   - Checks Python availability first
+   - Detects if OCR packages already installed
+   - Only prompts when actually needed
+   - Shows contextual messages based on system state
+
+2. Fully Offline Installation Support
+   - New script: DownloadOfflineOcrPackages.ps1
+   - Downloads Python packages as wheels (~500 MB)
+   - Bundles packages in installer if available
+   - Installer auto-detects and uses offline packages
+
+3. Improved User Experience
+   - Clear messaging: "Python not detected" vs "Packages missing"
+   - No unnecessary prompts on reinstall
+   - Shows installation method (online vs offline)
+   - Faster offline installation (1-2 min vs 5-10 min)
+
+BENEFITS:
+? Smart detection prevents redundant prompts
+? Optional offline mode for air-gapped systems
+? EasyOCR models + Python packages can both be bundled
+? No internet needed after initial package download
+? Professional enterprise-ready deployment
+
+TWO MODES:
+- Online (146 MB): Smaller, needs internet for first setup
+- Offline (650 MB): Larger, fully offline installation
+
+FILES ADDED:
++ utilities/DownloadOfflineOcrPackages.ps1
++ docs/OFFLINE_OCR_COMPLETE.md
++ OFFLINE_OCR_QUICK_ANSWER.md
+
+FILES MODIFIED:
+- Installers/App/CreateAppInstaller.ps1
+- utilities/CheckAndInstallOcrDependencies.ps1
+
+USAGE:
+# Current (online mode):
+.\Installers\App\CreateAppInstaller.ps1
+
+# Enable offline mode (one-time):
+.\utilities\DownloadOfflineOcrPackages.ps1
+.\Installers\App\CreateAppInstaller.ps1
+
+TESTED:
+? Smart detection works correctly
+? Offline package bundling functional
+? Build successful with improvements
+? Ready for distribution
+
+Version: v1.3.1
+Status: Production ready

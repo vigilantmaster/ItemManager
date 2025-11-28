@@ -72,6 +72,46 @@ if ($includeEasyOcrModels) {
     Write-Host "  ? EasyOCR models included in installer" -ForegroundColor Green
 }
 
+# Check for offline Python packages
+$pythonPackagesPath = "ItemManager\Resources\PythonPackages"
+$includePythonPackages = $false
+
+if (Test-Path $pythonPackagesPath) {
+    $packageFiles = Get-ChildItem $pythonPackagesPath -File -Recurse -ErrorAction SilentlyContinue
+    if ($packageFiles) {
+        $packageSize = [math]::Round(($packageFiles | Measure-Object -Property Length -Sum).Sum / 1MB, 2)
+        
+        Write-Host "`nOffline Python packages found in Resources:" -ForegroundColor Cyan
+        Write-Host "  Files: $($packageFiles.Count)" -ForegroundColor Green
+        Write-Host "  Size: $packageSize MB" -ForegroundColor Green
+        Write-Host "  ? Python packages will be included (no internet needed on target machine)" -ForegroundColor Green
+        
+        $includePythonPackages = $true
+    }
+} else {
+    Write-Host "`n? Offline Python packages not found" -ForegroundColor Yellow
+    Write-Host "  Users will need internet connection to install OCR packages." -ForegroundColor Gray
+    Write-Host "`n  To enable fully offline installation:" -ForegroundColor Cyan
+    Write-Host "    1. Run: .\utilities\DownloadOfflineOcrPackages.ps1" -ForegroundColor White
+    Write-Host "    2. Rebuild installer with: .\Installers\App\CreateAppInstaller.ps1" -ForegroundColor White
+    Write-Host ""
+}
+
+# Copy offline Python packages if available
+if ($includePythonPackages) {
+    Write-Host "  Copying offline Python packages to installer..." -ForegroundColor Yellow
+    New-Item -Path "$tempPath\Files\ItemManager\Resources\PythonPackages" -ItemType Directory -Force | Out-Null
+    Copy-Item -Path "$pythonPackagesPath\*" -Destination "$tempPath\Files\ItemManager\Resources\PythonPackages\" -Recurse -Force
+    Write-Host "  ? Offline Python packages included in installer" -ForegroundColor Green
+    
+    # Also copy the offline installer script
+    $offlineInstallScript = "ItemManager\Resources\InstallOfflineOcrPackages.ps1"
+    if (Test-Path $offlineInstallScript) {
+        Copy-Item -Path $offlineInstallScript -Destination "$tempPath\Files\ItemManager\" -Force
+        Write-Host "  ? Offline installation script included" -ForegroundColor Green
+    }
+}
+
 # Copy .NET installer if available
 $resourcesPath = "ItemManager\Resources\Prerequisites"
 $resourceDotnet = Get-ChildItem -Path $resourcesPath -Filter "windowsdesktop-runtime-8.0*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -154,16 +194,31 @@ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManage
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayIcon" "`$INSTDIR\ItemManager.exe"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.3.1"
 
-; Check if OCR is already installed
+; Check if Python is available first
+nsExec::ExecToStack 'python --version'
+Pop `$0 ; exit code
+Pop `$1 ; output
+
+StrCmp `$0 "0" CheckOcrInstalled NoPython
+
+CheckOcrInstalled:
+; Check if OCR packages are already installed
 nsExec::ExecToStack 'python -c "import easyocr; import PIL; import pytesseract; print(\"installed\")"'
 Pop `$0 ; exit code
 Pop `$1 ; output
 
 StrCmp `$1 "installed" OcrAlreadyInstalled AskOcrSetup
 
+NoPython:
+; Python not detected
+MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nPython is not detected on your system.`$\r`$\n`$\r`$\nOCR features require Python 3.10+ and packages (EasyOCR, Pillow, pytesseract).`$\r`$\n`$\r`$\nWould you like to set up OCR dependencies now?`$\r`$\n(This will guide you through the setup process)" IDYES SetupOCR IDNO SkipOCR
+Goto EndPythonCheck
+
 AskOcrSetup:
-; Ask user if they want to set up OCR dependencies
-MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nDo you want to set up OCR dependencies (YOLO/EasyOCR) now?`$\r`$\n`$\r`$\nNote: This requires internet connection and takes ~5-10 minutes.`$\r`$\n(You can do this later by running CheckAndInstallOcrDependencies.ps1)" IDYES SetupOCR IDNO SkipOCR
+; OCR packages not detected
+MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nPython detected, but OCR packages are not installed.`$\r`$\n`$\r`$\nDo you want to install OCR dependencies (YOLO/EasyOCR) now?`$\r`$\n`$\r`$\nNote: This requires internet connection and takes ~5-10 minutes.`$\r`$\n(You can do this later by running CheckAndInstallOcrDependencies.ps1)" IDYES SetupOCR IDNO SkipOCR
+
+EndPythonCheck:
 
 SetupOCR:
 DetailPrint "Launching OCR setup..."
