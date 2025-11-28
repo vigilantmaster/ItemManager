@@ -408,6 +408,9 @@ Installers/SinglePackage/*.exe
 Installers/SinglePackage/*.7z
 Installers/SinglePackage/Temp/
 
+# App installer temp output
+Installers/App/Temp/
+
 # Model SFX output
 Installers/Model/*.exe
 Installers/Model/*.7z
