@@ -39,6 +39,39 @@ if (Test-Path "utilities\CheckAndInstallOcrDependencies.ps1") {
     Write-Host "  ? OCR dependency checker included" -ForegroundColor Green
 }
 
+# Check for EasyOCR models
+$easyOcrModelPath = "ItemManager\Resources\EasyOCR"
+$includeEasyOcrModels = $false
+
+if (Test-Path "$easyOcrModelPath\model") {
+    $modelFiles = Get-ChildItem "$easyOcrModelPath\model" -File -Recurse -ErrorAction SilentlyContinue
+    if ($modelFiles) {
+        $modelSize = [math]::Round(($modelFiles | Measure-Object -Property Length -Sum).Sum / 1MB, 2)
+        
+        Write-Host "`nEasyOCR models found in Resources:" -ForegroundColor Cyan
+        Write-Host "  Files: $($modelFiles.Count)" -ForegroundColor Green
+        Write-Host "  Size: $modelSize MB" -ForegroundColor Green
+        Write-Host "  ? Models will be included (no download needed on target machine)" -ForegroundColor Green
+        
+        $includeEasyOcrModels = $true
+    }
+} else {
+    Write-Host "`n? EasyOCR models not found in Resources folder" -ForegroundColor Yellow
+    Write-Host "  Users will need to download models (~100 MB) on first OCR scan." -ForegroundColor Gray
+    Write-Host "`n  To include models in installer:" -ForegroundColor Cyan
+    Write-Host "    1. Run: .\utilities\DownloadEasyOcrModels.ps1" -ForegroundColor White
+    Write-Host "    2. Rebuild installer with: .\Installers\App\CreateAppInstaller.ps1" -ForegroundColor White
+    Write-Host ""
+}
+
+# Copy EasyOCR models if available
+if ($includeEasyOcrModels) {
+    Write-Host "  Copying EasyOCR models to installer..." -ForegroundColor Yellow
+    New-Item -Path "$tempPath\Files\ItemManager\Resources\EasyOCR" -ItemType Directory -Force | Out-Null
+    Copy-Item -Path "$easyOcrModelPath\*" -Destination "$tempPath\Files\ItemManager\Resources\EasyOCR\" -Recurse -Force
+    Write-Host "  ? EasyOCR models included in installer" -ForegroundColor Green
+}
+
 # Copy .NET installer if available
 $resourcesPath = "ItemManager\Resources\Prerequisites"
 $resourceDotnet = Get-ChildItem -Path $resourcesPath -Filter "windowsdesktop-runtime-8.0*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -174,7 +207,11 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host "  • ItemManager v1.1.0" -ForegroundColor Green
     Write-Host "  • .NET 8 Runtime" -ForegroundColor Green
     Write-Host "  • OCR dependency checker (interactive)" -ForegroundColor Green
-    Write-Host "  • NO model (install separately if needed)" -ForegroundColor Yellow
+    if ($includeEasyOcrModels) {
+        Write-Host "  • EasyOCR models (~100 MB) - No download needed!" -ForegroundColor Green
+    } else {
+        Write-Host "  • EasyOCR models will download on first use (~100 MB)" -ForegroundColor Yellow
+    }
 } else {
     Write-Host "`n? NSIS compilation failed!" -ForegroundColor Red
 }

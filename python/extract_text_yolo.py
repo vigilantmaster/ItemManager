@@ -14,20 +14,35 @@ def print_err(*args, **kwargs):
     print(*args, file=sys.stderr, **kwargs)
 
 def extract_text_yolo(image_path):
-    """
-    Extract text from image using YOLO detection + EasyOCR recognition
+"""
+Extract text from image using YOLO detection + EasyOCR recognition
     
-    Args:
-        image_path: Path to image file
+Args:
+    image_path: Path to image file
         
-    Returns:
-        Extracted text as string
-    """
-    try:
-        # Initialize EasyOCR reader (English only for speed)
-        # First run will download models (~100MB)
-        print_err("Initializing EasyOCR reader...")
-        reader = easyocr.Reader(['en'], gpu=False)  # CPU mode for compatibility
+Returns:
+    Extracted text as string
+"""
+try:
+    # Check for bundled models in Resources folder first
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    resources_model_path = os.path.join(script_dir, 'Resources', 'EasyOCR')
+        
+    model_storage_directory = None
+    if os.path.exists(resources_model_path):
+        print_err(f"Using bundled EasyOCR models from: {resources_model_path}")
+        model_storage_directory = resources_model_path
+    else:
+        print_err("Using default EasyOCR model location (will download if needed)")
+        
+    # Initialize EasyOCR reader (English only for speed)
+    # Will use bundled models if available, otherwise downloads (~100MB)
+    print_err("Initializing EasyOCR reader...")
+    reader = easyocr.Reader(
+        ['en'], 
+        gpu=False,  # CPU mode for compatibility
+        model_storage_directory=model_storage_directory
+    )
         
         # Read text from image
         print_err(f"Processing image: {image_path}")
