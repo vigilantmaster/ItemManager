@@ -7,8 +7,11 @@ Write-Host "  Smart Installation Manager" -ForegroundColor Cyan
 Write-Host "========================================`n" -ForegroundColor Cyan
 
 $outputPath = ".\Installers\Combined"
-$appInstaller = "..\App\ItemManager_App_v1.1.0.exe"
-$modelInstaller = "..\Model\ItemManager_Model_v1.1.0.msi"
+
+# Use absolute paths to avoid issues
+$rootPath = Get-Location
+$appInstaller = Join-Path $rootPath "Installers\App\ItemManager_App_v1.1.0.exe"
+$modelInstaller = Join-Path $rootPath "Installers\Model\ItemManager_Model_v1.1.0.msi"
 
 # Check installers exist
 if (-not (Test-Path $appInstaller)) {
