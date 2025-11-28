@@ -45,15 +45,32 @@ def extract_text_yolo(image_path):
             model_storage_directory=model_storage_directory
         )
         
-        # Read text from image
+        # Read text from image with bounding boxes
         print_err(f"Processing image: {image_path}")
-        result = reader.readtext(image_path, detail=0)  # detail=0 returns only text
+        result = reader.readtext(image_path, detail=1)  # detail=1 returns (bbox, text, confidence)
         
-        # Combine all detected text
+        # Process results
         if result:
-            text = ' '.join(result)
-            print_err(f"Detected text: {text[:100]}..." if len(text) > 100 else f"Detected text: {text}")
-            return text
+            # Format: Each detection is (bbox, text, confidence)
+            # bbox is [[x1,y1], [x2,y2], [x3,y3], [x4,y4]]
+            texts = []
+            for detection in result:
+                bbox, text, confidence = detection
+                # Extract bounding box coordinates (top-left and bottom-right)
+                x_coords = [point[0] for point in bbox]
+                y_coords = [point[1] for point in bbox]
+                x1, y1 = int(min(x_coords)), int(min(y_coords))
+                x2, y2 = int(max(x_coords)), int(max(y_coords))
+                
+                texts.append(text)
+                # Log bounding box to stderr (for debugging)
+                print_err(f"  [{x1},{y1},{x2},{y2}] '{text}' (confidence: {confidence:.2f})")
+            
+            # Combine all detected text
+            combined_text = ' '.join(texts)
+            print_err(f"Detected {len(texts)} text region(s)")
+            print_err(f"Combined text: {combined_text[:100]}..." if len(combined_text) > 100 else f"Combined text: {combined_text}")
+            return combined_text
         else:
             print_err("No text detected in image")
             return ""
