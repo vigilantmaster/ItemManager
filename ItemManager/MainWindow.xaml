@@ -1009,13 +1009,11 @@ VerticalAlignment="Center"
                                     • Click "Choose Image File" to load an existing photo
                                     <LineBreak/>
                                     <LineBreak/>
-                                    2️⃣ <Run FontWeight="Bold">Scan Product Name (Optional)</Run>
+                                    2️⃣ <Run FontWeight="Bold">(Optional) Enter Product Name</Run>
                                     <LineBreak/>
-                                    • Click "🔍 Scan" button
+                                    • Type the product name manually
                                     <LineBreak/>
-                                    • Choose to select text area or scan whole image
-                                    <LineBreak/>
-                                    • OCR will detect product name automatically
+                                    • Use consistent naming for easy searching
                                     <LineBreak/>
                                     <LineBreak/>
                                     3️⃣ <Run FontWeight="Bold">Fill in Details</Run>
@@ -1082,29 +1080,7 @@ VerticalAlignment="Center"
                                     💡 <Run FontStyle="Italic">Tip: Webcam automatically switches to selected camera</Run>
                                 </TextBlock>
                                 
-                                <!-- OCR Button -->
-                                <TextBlock TextWrapping="Wrap" 
-                                           FontSize="13"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,8">
-                                    <Run FontWeight="Bold" Foreground="#2196F3">🔍 OCR Text Recognition:</Run>
-                                </TextBlock>
-                                
-                                <TextBlock TextWrapping="Wrap" 
-                                           FontSize="12"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="15,0,0,15"
-                                           LineHeight="20">
-                                    • <Run FontWeight="Bold">Scan Button:</Run> Extracts text from image
-                                    <LineBreak/>
-                                    • Choose "Select area" for best accuracy
-                                    <LineBreak/>
-                                    • Draw a box around product name
-                                    <LineBreak/>
-                                    • App automatically detects and fills name field
-                                    <LineBreak/><LineBreak/>
-                                    💡 <Run FontStyle="Italic">Tip: Select just the text area for better results!</Run>
-                                </TextBlock>
+                                <!-- OCR section removed -->
                                 
                                 <!-- Crop Buttons -->
                                 <TextBlock TextWrapping="Wrap" 
@@ -1119,7 +1095,7 @@ VerticalAlignment="Center"
                                            Foreground="{DynamicResource ForegroundBrush}"
                                            Margin="15,0,0,15"
                                            LineHeight="20">
-                                    • <Run FontWeight="Bold">Enable Crop Mode:</Run> Activate/deactivate cropping
+                                    • <Run FontWeight="Bold">Enable Crop Mode:</Run> Activate cropping feature
                                     <LineBreak/>
                                     • <Run FontWeight="Bold">Clear Selection:</Run> Remove current selection
                                     <LineBreak/>
