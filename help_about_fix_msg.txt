@@ -1,0 +1,43 @@
+fix: Update Help tab About section with correct OCR info and email contacts
+
+FIXES:
+1. OCR Engine Name
+   - Changed from "Tesseract 5.x" to "YOLO + EasyOCR (Fast, Accurate, Offline)"
+   - Reflects actual OCR system being used
+   - Highlights key features (fast, accurate, offline)
+
+2. Version Number
+   - Updated from 1.0.0 to 1.3.1
+   - Matches current release version
+
+3. Contact System
+   - Removed GitHub links (private repo, not accessible to users)
+   - Added 3 email contacts with purpose-specific aliases:
+     * TanelHelmik+ItemManagerSupport@gmail.com (Technical Support)
+     * TanelHelmik+ItemManagerComments@gmail.com (Feedback & Suggestions)
+     * TanelHelmik@gmail.com (General Inquiries)
+   - All email addresses are clickable (NavigateUri)
+
+4. Features List
+   - Updated to mention "Fast offline OCR text recognition (2-3 seconds)"
+   - More accurate description of capabilities
+
+BENEFITS:
+? Users see correct OCR technology (YOLO + EasyOCR vs Tesseract)
+? Contact information always works (email vs private GitHub links)
+? Purpose-specific aliases for better email organization
+? Professional support system for users
+? Gmail + aliases enable automatic filtering and labeling
+
+GMAIL ALIAS BENEFITS:
+- All emails go to TanelHelmik@gmail.com
+- Can create filters based on alias (+ItemManagerSupport, +ItemManagerComments)
+- Know email type before opening
+- Track support volume vs feedback
+- Professional organization
+
+FILES MODIFIED:
+- ItemManager/MainWindow.xaml (Help tab About section)
+
+VERSION: v1.3.1
+STATUS: Build successful, ready for distribution
