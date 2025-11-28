@@ -9,7 +9,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Net.Http;
-using System.Diagnostics;
 
 namespace ItemManager
 {
@@ -1543,6 +1542,73 @@ namespace ItemManager
          EnterCropMode();
 }
 
+// OCR Setup handler (Tools tab)
+private async void BtnSetupOcr_Click(object sender, RoutedEventArgs e)
+{
+    try
+    {
+        // Launch the OCR dependency checker script
+        string scriptPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "CheckAndInstallOcrDependencies.ps1");
+        
+        if (!File.Exists(scriptPath))
+        {
+            MessageBox.Show(
+                "OCR setup script not found.\n\n" +
+                "Expected location:\n" +
+                scriptPath + "\n\n" +
+                "Please ensure the application was installed correctly.",
+                "Setup Script Missing",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            return;
+        }
+
+        // Show info message
+        var result = MessageBox.Show(
+            "This will check your Python installation and OCR packages.\n\n" +
+            "If packages are missing, you'll be guided through installation.\n\n" +
+            "The setup window will open in a moment...",
+            "OCR Setup",
+            MessageBoxButton.OKCancel,
+            MessageBoxImage.Information);
+
+        if (result == MessageBoxResult.Cancel) return;
+
+        // Launch PowerShell script
+        var processInfo = new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "powershell.exe",
+            Arguments = $"-ExecutionPolicy Bypass -File \"{scriptPath}\"",
+            UseShellExecute = true,
+            Verb = "open"
+        };
+
+        var process = System.Diagnostics.Process.Start(processInfo);
+        
+        // Wait for process to complete
+        await Task.Run(() => process?.WaitForExit());
+        
+        // Refresh OCR status
+        await RefreshOcrStatusAsync();
+        
+        MessageBox.Show(
+            "OCR setup completed.\n\n" +
+            "Please check the status above to verify everything is installed correctly.",
+            "Setup Complete",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+    catch (Exception ex)
+    {
+        LogError("OCR setup failed", ex);
+        MessageBox.Show(
+            $"Error launching OCR setup:\n\n{ex.Message}",
+            "Setup Error",
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
+    }
+}
+
 // Diagnostic helper handlers
  private void BtnDiagnostic_Click(object sender, RoutedEventArgs e)
  {
@@ -2317,122 +2383,5 @@ namespace ItemManager
  }
 
  // Test button and methods removed - OCR providers are tested automatically on launch
-
- /// <summary>
- /// Launches the OCR dependency installer script
- /// </summary>
- private async void BtnSetupOcr_Click(object sender, RoutedEventArgs e)
- {
-     try
-     {
-         // Check if script exists
-         string scriptPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "CheckAndInstallOcrDependencies.ps1");
-         if (!File.Exists(scriptPath))
-         {
-             MessageBox.Show(
-                 "OCR setup script not found.\n\n" +
-                 $"Expected location:\n{scriptPath}\n\n" +
-                 "Please ensure the application is installed correctly.",
-                 "Script Not Found",
-                 MessageBoxButton.OK,
-                 MessageBoxImage.Error);
-             return;
-         }
-
-         // Launch PowerShell script
-         var startInfo = new ProcessStartInfo
-         {
-             FileName = "powershell.exe",
-             Arguments = $"-ExecutionPolicy Bypass -File \"{scriptPath}\"",
-             UseShellExecute = true,
-             Verb = "runas" // Run as administrator if needed
-         };
-
-         var process = Process.Start(startInfo);
-         if (process != null)
-         {
-             // Wait for completion
-             await Task.Run(() => process.WaitForExit());
-
-             // Refresh OCR status
-             await UpdateOcrStatusAsync();
-
-             MessageBox.Show(
-                 "OCR setup completed!\n\n" +
-                 "The OCR status has been updated.\n" +
-                 "If OCR is now available, you can use the Scan feature.",
-                 "Setup Complete",
-                 MessageBoxButton.OK,
-                 MessageBoxImage.Information);
-         }
-     }
-     catch (Exception ex)
-     {
-         MessageBox.Show(
-             $"Failed to launch OCR setup:\n\n{ex.Message}\n\n" +
-             "You can manually run:\n" +
-             "CheckAndInstallOcrDependencies.ps1",
-             "Setup Error",
-             MessageBoxButton.OK,
-             MessageBoxImage.Error);
-     }
- }
-
- /// <summary>
- /// Updates the OCR status display in the Tools tab
- /// </summary>
- private async Task UpdateOcrStatusAsync()
- {
-     try
-     {
-         // Find UI elements (they may not exist yet)
-         var txtOcrStatus = this.FindName("TxtOcrStatus") as TextBlock;
-         var btnSetupOcr = this.FindName("BtnSetupOcr") as Button;
-         var borderOcrSetup = this.FindName("BorderOcrSetup") as Border;
-         
-         if (txtOcrStatus == null || btnSetupOcr == null) return;
-         
-         bool ocrAvailable = YoloOcrClient.IsAvailable();
-         
-         if (ocrAvailable)
-         {
-             txtOcrStatus.Text = "? OCR is ready to use!\n\n" +
-                                "• YOLO + EasyOCR is installed and available\n" +
-                                "• Fast, accurate text recognition (2-3 seconds)\n" +
-                                "• Works offline (no internet needed)";
-             txtOcrStatus.Foreground = new SolidColorBrush(Color.FromRgb(76, 175, 80)); // Green
-             
-             btnSetupOcr.Content = "? OCR Ready - Reinstall/Update";
-             btnSetupOcr.Background = new SolidColorBrush(Color.FromRgb(76, 175, 80)); // Green
-             
-             if (borderOcrSetup != null)
-             {
-                 borderOcrSetup.BorderBrush = new SolidColorBrush(Color.FromRgb(76, 175, 80)); // Green
-             }
-         }
-         else
-         {
-             txtOcrStatus.Text = "?? OCR is not available\n\n" +
-                                "• Python or EasyOCR packages are not installed\n" +
-                                "• OCR text scanning will not work\n" +
-                                "• Click the button below to install dependencies";
-             txtOcrStatus.Foreground = new SolidColorBrush(Color.FromRgb(255, 152, 0)); // Orange
-             
-             btnSetupOcr.Content = "?? Install OCR Dependencies";
-             btnSetupOcr.Background = new SolidColorBrush(Color.FromRgb(33, 150, 243)); // Blue
-             
-             if (borderOcrSetup != null)
-             {
-                 borderOcrSetup.BorderBrush = new SolidColorBrush(Color.FromRgb(255, 152, 0)); // Orange
-             }
-         }
-     }
-     catch (Exception ex)
-     {
-         System.Diagnostics.Debug.WriteLine($"[OCR Status] Error: {ex.Message}");
-     }
-     
-     await Task.CompletedTask;
- }
  }
 }

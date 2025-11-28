@@ -195,7 +195,7 @@ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManage
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.3.1"
 
 ; Installation complete - show simple message
-MessageBox MB_OK "ItemManager installed successfully!`$\r`$\n`$\r`$\n?? Next Steps:`$\r`$\n`$\r`$\n1. Launch ItemManager from Start Menu or Desktop`$\r`$\n2. If you want to use OCR text scanning, go to Tools tab`$\r`$\n3. Click 'Check & Install OCR Dependencies' in Tools tab`$\r`$\n`$\r`$\nThe app will check your system and guide you through OCR setup if needed.`$\r`$\n`$\r`$\nEnjoy using ItemManager!"
+MessageBox MB_OK "ItemManager installed successfully!`$\r`$\n`$\r`$\n?? Start Menu: ItemManager`$\r`$\n?? Desktop: ItemManager shortcut`$\r`$\n`$\r`$\n?? OCR Text Recognition:`$\r`$\nGo to Tools tab in the app to set up OCR if you want to scan product labels.`$\r`$\n`$\r`$\nThe app is ready to use!"
 
 EndInstall:
 SectionEnd
