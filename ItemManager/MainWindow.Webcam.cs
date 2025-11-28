@@ -2,6 +2,7 @@ using AForge.Video;
 using AForge.Video.DirectShow;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.IO;
@@ -15,6 +16,8 @@ namespace ItemManager
  private FilterInfoCollection? _videoDevices;
  // `_videoSource` is the currently active video capture device instance.
  private VideoCaptureDevice? _videoSource;
+  // Flag to suppress auto-start during initial camera list population
+  private bool _isCameraListInitializing = false;
  // Tracks whether the webcam is currently running (used to toggle UI)
  private bool _isWebcamRunning = false;
  // `_writableBitmap` is the bitmap instance written to on each NewFrame event
@@ -41,6 +44,7 @@ namespace ItemManager
  try
  {
  System.Diagnostics.Debug.WriteLine("[Webcam] Starting camera detection...");
+  _isCameraListInitializing = true; // suppress SelectionChanged auto-start
  
  // Find all available video input devices
  _videoDevices = new FilterInfoCollection(FilterCategory.VideoInputDevice);
@@ -73,6 +77,7 @@ namespace ItemManager
  MessageBoxImage.Information);
  BtnCaptureWebcam.IsEnabled = false; // Disable the button if no cameras exist
  }
+  _isCameraListInitializing = false; // done populating
  }
  catch (Exception ex)
  {
@@ -92,6 +97,35 @@ namespace ItemManager
  BtnCaptureWebcam.IsEnabled = false;
  }
  }
+
+  /// <summary>
+  /// Handles camera selection changes. If a webcam is currently running and this
+  /// is not the initial population phase, the selected camera is started.
+  /// </summary>
+  private void CboCameras_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+  {
+      try
+      {
+          if (_isCameraListInitializing) return; // ignore initial population events
+
+          // Remember selection
+          _lastUsedCameraIndex = CboCameras.SelectedIndex;
+
+          if (_isWebcamRunning)
+          {
+              System.Diagnostics.Debug.WriteLine("[Webcam] Camera selection changed while running - restarting with new device");
+              StartWebcam(); // StartWebcam stops current and starts new
+          }
+          else
+          {
+              System.Diagnostics.Debug.WriteLine("[Webcam] Camera selection changed (webcam inactive) - will use new device on next start");
+          }
+      }
+      catch (Exception ex)
+      {
+          System.Diagnostics.Debug.WriteLine($"[Webcam] Error handling camera selection change: {ex.Message}");
+      }
+  }
 
  /// <summary>
  /// Handler for the Capture/Stop button. Starts or stops the webcam stream

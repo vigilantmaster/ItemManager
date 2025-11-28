@@ -374,7 +374,7 @@ VerticalAlignment="Center"
                             </Grid.ColumnDefinitions>
 
                             <Label Content="Select Camera:" Grid.Row="0" Grid.Column="0" VerticalAlignment="Bottom"/>
-                            <ComboBox x:Name="CboCameras" Grid.Row="0" Grid.Column="1" Margin="5,0,0,0"/>
+                            <ComboBox x:Name="CboCameras" Grid.Row="0" Grid.Column="1" Margin="5,0,0,0" SelectionChanged="CboCameras_SelectionChanged"/>
 
                             <Button x:Name="BtnCaptureWebcam" Grid.Row="1" Grid.Column="0" Content="Start Webcam" Click="BtnCaptureWebcam_Click" Margin="0,10,5,0" Height="30"/>
                             <Button x:Name="BtnChooseFile" Grid.Row="1" Grid.Column="1" Content="Choose Image File" Click="BtnChooseFile_Click" Margin="5,10,0,0" Height="30"/>
@@ -1002,23 +1002,23 @@ VerticalAlignment="Center"
                                            Foreground="{DynamicResource ForegroundBrush}"
                                            Margin="0,0,0,15"
                                            LineHeight="22">
-                                    1️⃣ <Run FontWeight="Bold">Take or Load a Photo</Run>
+                                    1️ <Run FontWeight="Bold">Take or Load a Photo</Run>
                                     <LineBreak/>
                                     • Click "Start Webcam" and "Take Picture", OR
                                     <LineBreak/>
                                     • Click "Choose Image File" to load an existing photo
                                     <LineBreak/>
                                     <LineBreak/>
-                                    2️⃣ <Run FontWeight="Bold">(Optional) Enter Product Name</Run>
+                                    2️ <Run FontWeight="Bold"> Enter Product Name</Run>
                                     <LineBreak/>
                                     • Type the product name manually
                                     <LineBreak/>
                                     • Use consistent naming for easy searching
                                     <LineBreak/>
                                     <LineBreak/>
-                                    3️⃣ <Run FontWeight="Bold">Fill in Details</Run>
+                                    3️ <Run FontWeight="Bold">Fill in Details</Run>
                                     <LineBreak/>
-                                    • Category (e.g., "Electronics", "Furniture")
+                                    • Category (e.g., "Electronics", "Furniture") Creates folder if new
                                     <LineBreak/>
                                     • Name (product name)
                                     <LineBreak/>
@@ -1031,13 +1031,13 @@ VerticalAlignment="Center"
                                     • Value (price/worth)
                                     <LineBreak/>
                                     <LineBreak/>
-                                    4️⃣ <Run FontWeight="Bold">Submit!</Run>
+                                    4️ <Run FontWeight="Bold">Submit!</Run>
                                     <LineBreak/>
                                     • Click "Submit Item"
                                     <LineBreak/>
                                     • Item is saved with auto-generated ID
                                     <LineBreak/>
-                                    • Image is stored in organized folders
+                                    • Image is stored in organized folders by category
                                 </TextBlock>
                             </StackPanel>
                         </Border>
@@ -1080,7 +1080,7 @@ VerticalAlignment="Center"
                                     💡 <Run FontStyle="Italic">Tip: Webcam automatically switches to selected camera</Run>
                                 </TextBlock>
                                 
-                                <!-- OCR section removed -->
+                                
                                 
                                 <!-- Crop Buttons -->
                                 <TextBlock TextWrapping="Wrap" 
@@ -1263,10 +1263,7 @@ VerticalAlignment="Center"
                                     <Run FontWeight="Bold" Foreground="{DynamicResource AccentBrush}">Pro Tips:</Run>
                                     <LineBreak/>
                                     • Use Categories to organize your items
-                                    <LineBreak/>
-                                    • OCR works best with clear, well-lit images
-                                    <LineBreak/>
-                                    • Select just the text area for accurate OCR
+                                   
                                     <LineBreak/>
                                     • Backup regularly to protect your data
                                     <LineBreak/>
@@ -1304,8 +1301,7 @@ VerticalAlignment="Center"
                                     • <Run FontWeight="Bold">Images\</Run> - Folder with all images (organized by category)
                                     <LineBreak/>
                                     • <Run FontWeight="Bold">Backups\</Run> - Automatic backups
-                                    <LineBreak/>
-                                    • <Run FontWeight="Bold">tessdata\</Run> - OCR language data
+                                  
                                     <LineBreak/>
                                     • <Run FontWeight="Bold">error_log.txt</Run> - Error logs (if issues occur)
                                     <LineBreak/>
@@ -1345,15 +1341,8 @@ VerticalAlignment="Center"
                                     <LineBreak/>
                                     → Try "Stop Webcam" then "Start Webcam"
                                     <LineBreak/>
-                                    <LineBreak/>
-                                    <Run FontWeight="Bold" Foreground="#FFA500">❌ OCR not detecting text:</Run>
-                                    <LineBreak/>
-                                    → Use "Select area" option instead of full image
-                                    <LineBreak/>
-                                    → Ensure image is clear and well-lit
-                                    <LineBreak/>
-                                    → Draw selection box around just the text
-                                    <LineBreak/>
+                                   
+                                
                                     <LineBreak/>
                                     <Run FontWeight="Bold" Foreground="#FFA500">❌ Can't click and drag for crop:</Run>
                                     <LineBreak/>
@@ -1367,6 +1356,8 @@ VerticalAlignment="Center"
                                     → Run "Diagnostic Report" to identify problems
                                     <LineBreak/>
                                     → Use "Smart Migration" if IDs are mismatched
+                                    <LineBreak/>
+                                    → If images do not show up use "Fix Image Paths"
                                     <LineBreak/>
                                     → Restore from backup if needed
                                 </TextBlock>
@@ -1396,8 +1387,7 @@ VerticalAlignment="Center"
                                     <Run FontWeight="Bold">Framework:</Run> .NET 8 Desktop Runtime
                                     <LineBreak/>
                                     <Run FontWeight="Bold">Database:</Run> Excel (ClosedXML)
-                                    <LineBreak/>
-                                    <Run FontWeight="Bold">OCR Engine:</Run> YOLO + EasyOCR (Fast, Accurate, Offline)
+                                   
                                     <LineBreak/>
                                     <Run FontWeight="Bold">Webcam:</Run> AForge.NET
                                     <LineBreak/>
@@ -1407,8 +1397,7 @@ VerticalAlignment="Center"
                                     • Excel-based inventory management
                                     <LineBreak/>
                                     • Webcam integration
-                                    <LineBreak/>
-                                    • Fast offline OCR text recognition (2-3 seconds)
+                              
                                     <LineBreak/>
                                     • Image cropping and editing
                                     <LineBreak/>

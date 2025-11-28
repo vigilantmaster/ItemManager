@@ -22,7 +22,6 @@ A comprehensive **Help/About tab** with full feature documentation and troublesh
 **Teaches users how to:**
 - Add their first item
 - Use webcam or load photos
-- Use OCR text scanning
 - Fill in details
 - Submit items
 
@@ -34,10 +33,7 @@ A comprehensive **Help/About tab** with full feature documentation and troublesh
   - Take Picture
   - Choose Image File
   
-- ?? **OCR Text Recognition**
-  - How to use Scan button
-  - Select area vs full image
-  - Best practices
+<!-- OCR Text Recognition section removed (feature deprecated) -->
   
 - ?? **Image Editing**
   - Enable Crop Mode
@@ -86,17 +82,16 @@ A comprehensive **Help/About tab** with full feature documentation and troublesh
 - Database file (Inventory.xlsx)
 - Images folder structure
 - Backups folder
-- OCR data location
 - Error logs
 
 ### 7. Troubleshooting Guide
 
 **Common Issues:**
-- ? Images not showing ? Fix Image Paths
-- ? Webcam not working ? Camera selection
-- ? OCR not detecting ? Selection tips
-- ? Can't crop ? Enable Crop Mode
-- ? Database issues ? Diagnostic tools
+- ? Images not showing: Use Tools tab > Restore File Paths
+- ? Webcam not working: Camera selection
+- ? Can't crop: Enable Crop Mode
+- ? Database issues: Diagnostic tools
+- ? Image paths incorrect: Use Tools tab > Restore File Paths
 
 ### 8. About Section
 
@@ -104,7 +99,6 @@ A comprehensive **Help/About tab** with full feature documentation and troublesh
 - Version number
 - Framework (.NET 8)
 - Database technology (Excel)
-- OCR engine (Tesseract)
 - Webcam library (AForge)
 - Feature list
 - GitHub links
@@ -150,40 +144,31 @@ A comprehensive **Help/About tab** with full feature documentation and troublesh
 ### Quick Start Guide Example:
 
 ```
-1?? Take or Load a Photo
-   • Click "Start Webcam" and "Take Picture", OR
-   • Click "Choose Image File" to load existing photo
+1. Take or Load a Photo
+   - Click "Start Webcam" and "Take Picture", OR
+   - Click "Choose Image File" to load existing photo
 
-2?? Scan Product Name (Optional)
-   • Click "?? Scan" button
-   • Choose to select text area or scan whole image
-   • OCR will detect product name automatically
+2. Fill in Details
+   - Category, Name, Company, Location
+   - Description (optional)
+   - Value
 
-3?? Fill in Details
-   • Category, Name, Company, Location
-   • Description (optional)
-   • Value
-
-4?? Submit!
-   • Click "Submit Item"
-   • Item saved with auto-generated ID
+3. Submit
+   - Click "Submit Item"
+   - Item saved with auto-generated ID
 ```
 
 ### Troubleshooting Example:
 
 ```
 ? Images not showing:
-   ? Go to Tools tab ? Run "Fix Image Paths"
+   ? Tools tab > Restore File Paths
+   ? If still missing, verify Images folder exists under main data folder
 
 ? Webcam not working:
    ? Select correct camera from dropdown
    ? Check if another app is using camera
    ? Try "Stop Webcam" then "Start Webcam"
-
-? OCR not detecting text:
-   ? Use "Select area" option instead of full image
-   ? Ensure image is clear and well-lit
-   ? Draw selection box around just the text
 ```
 
 ---
