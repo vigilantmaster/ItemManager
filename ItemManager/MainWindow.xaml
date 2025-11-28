@@ -298,7 +298,7 @@ VerticalAlignment="Center"
     
     <Grid>
         <!-- TabControl uses the PanelBackgroundBrush for panel areas -->
-      <TabControl Background="{DynamicResource PanelBackgroundBrush}" Foreground="{DynamicResource ForegroundBrush}">
+      <TabControl x:Name="MainTabControl" Background="{DynamicResource PanelBackgroundBrush}" Foreground="{DynamicResource ForegroundBrush}">
             <TabItem Header="Submit New Item">
                 <Grid Margin="10">
                     <Grid.ColumnDefinitions>
@@ -645,6 +645,70 @@ VerticalAlignment="Center"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource ForegroundBrush}"
                                    Margin="0,0,0,30"/>
+                        
+                        <!-- OCR Setup Tool -->
+                        <Border x:Name="BorderOcrSetup"
+                                BorderBrush="#2196F3" 
+                                BorderThickness="2" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="🔍 OCR Text Recognition Setup" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="#2196F3"
+                                           Margin="0,0,0,10"/>
+                                
+                                <TextBlock x:Name="TxtOcrStatus"
+                                           TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10"
+                                           Text="Checking OCR availability..."/>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10">
+                                    <Run FontWeight="Bold">What is OCR?</Run>
+                                    <LineBreak/>
+                                    OCR (Optical Character Recognition) automatically reads text from images.
+                                    <LineBreak/>
+                                    • Scan product labels to extract names
+                                    <LineBreak/>
+                                    • Fast and accurate (2-3 seconds)
+                                    <LineBreak/>
+                                    • Works offline (no internet needed)
+                                </TextBlock>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15">
+                                    <Run FontWeight="Bold">Requirements:</Run>
+                                    <LineBreak/>
+                                    • Python 3.10+ (must be installed separately)
+                                    <LineBreak/>
+                                    • EasyOCR and Pillow packages (can install here)
+                                    <LineBreak/>
+                                    <LineBreak/>
+                                    <Run FontWeight="Bold">Installation:</Run>
+                                    <LineBreak/>
+                                    • With bundled packages: 1-2 minutes (no internet)
+                                    <LineBreak/>
+                                    • Without bundled: 5-10 minutes (requires internet)
+                                </TextBlock>
+                                
+                                <Button x:Name="BtnSetupOcr"
+                                        Content="🔍 Check &amp; Install OCR Dependencies"
+                                        Click="BtnSetupOcr_Click"
+                                        Height="40"
+                                        Background="#2196F3"
+                                        Foreground="White"
+                                        FontWeight="Bold"/>
+                            </StackPanel>
+                        </Border>
                         
                         <!-- Backup Data Tool -->
                         <Border BorderBrush="#4CAF50" 

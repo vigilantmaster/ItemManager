@@ -194,54 +194,8 @@ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManage
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayIcon" "`$INSTDIR\ItemManager.exe"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.3.1"
 
-; Check if Python is available first
-nsExec::ExecToStack 'python --version'
-Pop `$0 ; exit code
-Pop `$1 ; output
-
-StrCmp `$0 "0" CheckOcrInstalled NoPython
-
-CheckOcrInstalled:
-; Check if OCR packages are already installed (only check YOLO requirements)
-nsExec::ExecToStack 'python -c "import easyocr; import PIL; print(\"installed\")"'
-Pop `$0 ; exit code
-Pop `$1 ; output
-
-StrCmp `$1 "installed" OcrAlreadyInstalled AskOcrSetup
-
-NoPython:
-; Python not detected
-MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nPython is not detected on your system.`$\r`$\n`$\r`$\nOCR features require Python 3.10+ and packages (EasyOCR, Pillow).`$\r`$\n`$\r`$\nWould you like to set up OCR dependencies now?`$\r`$\n(This will guide you through the setup process)" IDYES SetupOCR IDNO SkipOCR
-Goto EndPythonCheck
-
-AskOcrSetup:
-; OCR packages not detected - check if offline packages are available
-IfFileExists "`$INSTDIR\Resources\PythonPackages\*.whl" AskOfflineInstall AskOnlineInstall
-
-AskOfflineInstall:
-; Offline packages are bundled
-MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nPython detected, but OCR packages are not installed.`$\r`$\n`$\r`$\nDo you want to install OCR dependencies (YOLO/EasyOCR) now?`$\r`$\n`$\r`$\nInstallation: FROM BUNDLED PACKAGES (NO INTERNET NEEDED)`$\r`$\nTime: 1-2 minutes`$\r`$\n`$\r`$\n(You can do this later by running CheckAndInstallOcrDependencies.ps1)" IDYES SetupOCR IDNO SkipOCR
-Goto EndPythonCheck
-
-AskOnlineInstall:
-; No offline packages - requires internet
-MessageBox MB_YESNO "ItemManager installed successfully!`$\r`$\n`$\r`$\nPython detected, but OCR packages are not installed.`$\r`$\n`$\r`$\nDo you want to install OCR dependencies (YOLO/EasyOCR) now?`$\r`$\n`$\r`$\nInstallation: DOWNLOAD FROM INTERNET`$\r`$\nTime: 5-10 minutes (requires internet)`$\r`$\n`$\r`$\n(You can do this later by running CheckAndInstallOcrDependencies.ps1)" IDYES SetupOCR IDNO SkipOCR
-Goto EndPythonCheck
-
-EndPythonCheck:
-
-SetupOCR:
-DetailPrint "Launching OCR setup..."
-ExecShell "open" "powershell.exe" '-ExecutionPolicy Bypass -File "`$INSTDIR\CheckAndInstallOcrDependencies.ps1"' SW_SHOWNORMAL
-Goto EndInstall
-
-SkipOCR:
-MessageBox MB_OK "OCR setup skipped.`$\r`$\n`$\r`$\nTo enable OCR features later, run:`$\r`$\n`$INSTDIR\CheckAndInstallOcrDependencies.ps1`$\r`$\n`$\r`$\nNote: OCR will not work until Python packages are installed."
-Goto EndInstall
-
-OcrAlreadyInstalled:
-DetailPrint "OCR dependencies already installed - skipping setup"
-MessageBox MB_OK "ItemManager installed successfully!`$\r`$\n`$\r`$\nOCR dependencies are already installed.`$\r`$\nThe application is ready to use."
+; Installation complete - show simple message
+MessageBox MB_OK "ItemManager installed successfully!`$\r`$\n`$\r`$\n?? Next Steps:`$\r`$\n`$\r`$\n1. Launch ItemManager from Start Menu or Desktop`$\r`$\n2. If you want to use OCR text scanning, go to Tools tab`$\r`$\n3. Click 'Check & Install OCR Dependencies' in Tools tab`$\r`$\n`$\r`$\nThe app will check your system and guide you through OCR setup if needed.`$\r`$\n`$\r`$\nEnjoy using ItemManager!"
 
 EndInstall:
 SectionEnd

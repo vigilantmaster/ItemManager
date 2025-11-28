@@ -2,6 +2,7 @@
 using System.IO;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace ItemManager
 {
@@ -74,7 +75,61 @@ namespace ItemManager
             // Initialize OCR provider dropdown
             await InitializeOcrProvidersAsync();
             
+            // Check OCR availability and update Tools tab status
+            await UpdateOcrStatusAsync();
+            
+            // Show friendly notification if OCR is not available
+            CheckOcrAvailabilityAndNotify();
+            
             // Migration check removed - user can run Smart Migration manually from Tools tab
+        }
+
+        /// <summary>
+        /// Checks if OCR is available and shows a friendly one-time notification if not
+        /// </summary>
+        private void CheckOcrAvailabilityAndNotify()
+        {
+            try
+            {
+                // Check if we've already shown the notification this session
+                if (Application.Current.Properties.Contains("OcrNotificationShown"))
+                {
+                    return;
+                }
+
+                bool ocrAvailable = YoloOcrClient.IsAvailable();
+                if (!ocrAvailable)
+                {
+                    // Mark as shown for this session
+                    Application.Current.Properties["OcrNotificationShown"] = true;
+
+                    var result = MessageBox.Show(
+                        "👋 Welcome to ItemManager!\n\n" +
+                        "📸 OCR Text Recognition is not set up yet.\n\n" +
+                        "OCR allows you to automatically scan product names from images.\n" +
+                        "It's fast (2-3 seconds), accurate, and works offline!\n\n" +
+                        "Would you like to set up OCR now?\n\n" +
+                        "(You can also set it up later from the Tools tab)",
+                        "OCR Setup",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Information);
+
+                    if (result == MessageBoxResult.Yes)
+                    {
+                        // Switch to Tools tab
+                        var tabControl = this.FindName("MainTabControl") as TabControl;
+                        if (tabControl != null)
+                        {
+                            // Find Tools tab (index 2: Submit, View, Tools)
+                            tabControl.SelectedIndex = 2;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[OCR Notification] Error: {ex.Message}");
+            }
         }
     }
 }
