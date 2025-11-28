@@ -405,3 +405,8 @@ Installers/Combined/README.txt
 Installers/SinglePackage/*.exe
 Installers/SinglePackage/*.7z
 Installers/SinglePackage/Temp/
+
+# Model SFX output
+Installers/Model/*.exe
+Installers/Model/*.7z
+Installers/Model/TempSFX/

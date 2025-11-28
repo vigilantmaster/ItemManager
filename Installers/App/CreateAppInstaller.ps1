@@ -43,23 +43,39 @@ if ($resourceDotnet) {
 }
 
 # Copy icon
+$hasIcon = $false
 if (Test-Path "ItemManager\Resources\museum.ico") {
-    Copy-Item -Path "ItemManager\Resources\museum.ico" -Destination "$tempPath\museum.ico" -Force
+    $iconPath = Join-Path (Get-Location) "$tempPath\museum.ico"
+    Copy-Item -Path "ItemManager\Resources\museum.ico" -Destination $iconPath -Force
+    $hasIcon = $true
 }
 
 Write-Host "`nCreating NSIS installer script..." -ForegroundColor Yellow
 
-# Create NSIS script
+# Create NSIS script with optional icon
+$iconDefines = ""
+if ($hasIcon) {
+    # Use absolute path for NSIS
+    $iconDefines = @"
+!define MUI_ICON "$iconPath"
+!define MUI_UNICON "$iconPath"
+"@
+}
+
+# Get absolute paths for NSIS
+$filesPath = Join-Path (Get-Location) "$tempPath\Files\ItemManager"
+$prereqPath = Join-Path (Get-Location) "$tempPath\Files\Prerequisites"
+$outPath = Join-Path (Get-Location) $outputPath
+
 $nsisScript = @"
 !include "MUI2.nsh"
 
 Name "ItemManager"
-OutFile "$outputPath\ItemManager_App_v1.1.0.exe"
+OutFile "$outPath\ItemManager_App_v1.1.0.exe"
 InstallDir "`$LOCALAPPDATA\ItemManager"
 RequestExecutionLevel user
 
-!define MUI_ICON "$tempPath\museum.ico"
-!define MUI_UNICON "$tempPath\museum.ico"
+$iconDefines
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -74,13 +90,13 @@ RequestExecutionLevel user
 Section "Install"
 SetOutPath "`$INSTDIR"
 DetailPrint "Installing ItemManager application..."
-File /r "$tempPath\Files\ItemManager\*.*"
+File /r "$filesPath\*.*"
   
-FindFirst `$0 `$1 "$tempPath\Files\Prerequisites\windowsdesktop-runtime-*.exe"
+FindFirst `$0 `$1 "$prereqPath\windowsdesktop-runtime-*.exe"
 StrCmp `$0 "" SkipDotNet
   
 DetailPrint "Installing .NET 8 Desktop Runtime..."
-CopyFiles "$tempPath\Files\Prerequisites\`$1" "`$TEMP\dotnet8.exe"
+CopyFiles "$prereqPath\`$1" "`$TEMP\dotnet8.exe"
 ExecWait '"`$TEMP\dotnet8.exe" /quiet /norestart' `$2
 Delete "`$TEMP\dotnet8.exe"
 FindClose `$0

@@ -21,8 +21,8 @@ namespace ItemManager
         private class ConfigData
         {
             public string? Endpoint { get; set; } = "http://localhost:11434/api/generate";
-            public string? ModelName { get; set; } = "llava"; // Default vision model
-            public string? ModelPath { get; set; } = @"C:\llama\Llama-3.2-90B-Vision-Instruct"; // Python model path
+            public string? ModelName { get; set; } = "llama3.2-vision:11b"; // Llama 3.2 11B Vision
+            public string? ModelPath { get; set; } = null; // Let GetModelPath() auto-detect
             public int TimeoutSeconds { get; set; } = 60;
         }
 
@@ -100,18 +100,56 @@ namespace ItemManager
 
         /// <summary>
         /// Gets the Llama model path (for Python-based client).
+        /// Checks multiple locations in order:
+        /// 1. LLAMA_MODEL_PATH environment variable
+        /// 2. Config file
+        /// 3. C:\llama\LlamaModel (standard location)
+        /// 4. Application Resources\LlamaModel
         /// </summary>
-        /// <returns>Model path or null if not configured</returns>
+        /// <returns>Model path or null if not found</returns>
         public static string? GetModelPath()
         {
             try
             {
+                // 1. Check environment variable (highest priority)
+                string? envPath = Environment.GetEnvironmentVariable("LLAMA_MODEL_PATH");
+                if (!string.IsNullOrEmpty(envPath) && Directory.Exists(envPath))
+                {
+                    System.Diagnostics.Debug.WriteLine($"[LlamaConfig] Using model from env var: {envPath}");
+                    return envPath;
+                }
+
+                // 2. Check config file
                 var config = LoadConfig();
-                return config?.ModelPath ?? @"C:\llama\Llama-3.2-90B-Vision-Instruct";
+                if (!string.IsNullOrEmpty(config?.ModelPath) && Directory.Exists(config.ModelPath))
+                {
+                    System.Diagnostics.Debug.WriteLine($"[LlamaConfig] Using model from config: {config.ModelPath}");
+                    return config.ModelPath;
+                }
+
+                // 3. Check standard location
+                string standardPath = @"C:\llama\LlamaModel";
+                if (Directory.Exists(standardPath))
+                {
+                    System.Diagnostics.Debug.WriteLine($"[LlamaConfig] Using model from standard location: {standardPath}");
+                    return standardPath;
+                }
+
+                // 4. Check application Resources folder
+                string resourcesPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "LlamaModel");
+                if (Directory.Exists(resourcesPath))
+                {
+                    System.Diagnostics.Debug.WriteLine($"[LlamaConfig] Using model from Resources: {resourcesPath}");
+                    return resourcesPath;
+                }
+
+                System.Diagnostics.Debug.WriteLine("[LlamaConfig] Model not found in any location");
+                return null;
             }
-            catch
+            catch (Exception ex)
             {
-                return @"C:\llama\Llama-3.2-90B-Vision-Instruct";
+                System.Diagnostics.Debug.WriteLine($"[LlamaConfig] Error getting model path: {ex.Message}");
+                return null;
             }
         }
 
