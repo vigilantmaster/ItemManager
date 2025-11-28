@@ -512,7 +512,7 @@ VerticalAlignment="Center"
                         </Grid>
                     </StackPanel>
                     <!-- Decorative inventory image bottom-right -->
-                    <Image Source="Resources/ItemIventoryFancyImage.png"
+                    <Image Source="pack://application:,,,/ItemManager;component/Resources/ItemInventoryFancyImage.png"
                            Grid.ColumnSpan="2"
                            HorizontalAlignment="Right"
                            VerticalAlignment="Bottom"

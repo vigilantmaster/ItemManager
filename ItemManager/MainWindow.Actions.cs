@@ -1540,8 +1540,7 @@ private async void BtnSetupOcr_Click(object sender, RoutedEventArgs e)
         // Wait for process to complete
         await Task.Run(() => process?.WaitForExit());
         
-        // Refresh OCR status
-        await RefreshOcrStatusAsync();
+        // OCR status UI removed – skip refresh
         
         MessageBox.Show(
             "OCR setup completed.\n\n" +
