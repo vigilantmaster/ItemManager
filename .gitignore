@@ -400,3 +400,8 @@ Installers/Combined/Setup.bat
 Installers/Combined/*.exe
 Installers/Combined/*.msi
 Installers/Combined/README.txt
+
+# Single package output
+Installers/SinglePackage/*.exe
+Installers/SinglePackage/*.7z
+Installers/SinglePackage/Temp/
