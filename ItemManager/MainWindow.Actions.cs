@@ -987,77 +987,8 @@ namespace ItemManager
 
  private async void BtnScanName_Click(object sender, RoutedEventArgs e)
  {
- try
- {
- // Check if we have an image to scan
- if (ImgPreview.Source == null && _originalImage == null)
- {
- MessageBox.Show(
- "Please load an image first before scanning.\n\n" +
- "You can:\n" +
- "• Start the webcam and take a picture\n" +
- "• Choose an image file from your computer",
- "No Image Available",
- MessageBoxButton.OK,
- MessageBoxImage.Information);
- return;
- }
-
- // Check if a provider is selected
- if (CmbOcrProvider.SelectedItem is not OcrProviderStatus selectedProvider)
- {
-     MessageBox.Show(
-         "Please select an OCR provider first.\n\n" +
-         "Use the dropdown to choose which OCR engine to use.",
-         "No Provider Selected",
-         MessageBoxButton.OK,
-         MessageBoxImage.Warning);
-     return;
- }
-
- // Check if selected provider is available
- if (!selectedProvider.IsAvailable)
-  {
-      MessageBox.Show(
-          $"The selected OCR provider ({selectedProvider.DisplayName}) is not available.\n\n" +
-          $"Status: {selectedProvider.StatusMessage}\n\n" +
-          "Please select an available provider or check the configuration.",
-          "Provider Unavailable",
-          MessageBoxButton.OK,
-          MessageBoxImage.Warning);
-      return;
-  }
- 
- // Check if we're already in scan selection mode with a selection made
- if (_isScanModeActive && _scanRect.Width > 5 && _scanRect.Height > 5)
- {
-     // Perform the actual OCR scan on selected area
-     await PerformOcrScanAsync();
-     
-     // After scanning, exit scan mode and clear selection
-     ExitScanMode();
-     BtnScanName.Content = "Scan";
-     BtnScanName.Background = Brushes.Transparent;
-     return;
- }
- 
- // Automatically enter scan selection mode (like crop mode)
- // User draws green box immediately - no popup dialogs
- EnterScanMode();
- 
- BtnScanName.Content = "Scan Selected Area";
- BtnScanName.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
- StatusHint.Text = "Draw a green box around the text area, then click 'Scan Selected Area' to extract text.";
- }
- catch (Exception ex)
- {
- LogError("OCR scan failed", ex);
- MessageBox.Show(
- $"An error occurred while scanning:\n\n{ex.Message}",
- "Scan Error",
- MessageBoxButton.OK,
- MessageBoxImage.Error);
- }
+ // Feature disabled
+ MessageBox.Show("Text scanning is temporarily disabled.", "Scan Disabled", MessageBoxButton.OK, MessageBoxImage.Information);
  }
 
  // Automatically detects text areas in the image and shows a selection box

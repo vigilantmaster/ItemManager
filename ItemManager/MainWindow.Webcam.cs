@@ -153,8 +153,8 @@ namespace ItemManager
  
  System.Diagnostics.Debug.WriteLine("[Webcam] Image frozen, Crop mode active, ready to draw");
 
- //7. Automatically trigger OCR scan
- await TriggerOcrScanAsync();
+ // OCR scan disabled temporarily
+ // await TriggerOcrScanAsync();
  }
 
  /// <summary>

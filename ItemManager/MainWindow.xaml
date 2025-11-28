@@ -396,8 +396,8 @@ VerticalAlignment="Center"
                         <Label Content="Category" FontWeight="Bold"/>
                         <ComboBox x:Name="CmbCategory" IsEditable="True" Margin="0,0,0,10" Height="32" TabIndex="0" ToolTip="{StaticResource TipCategory}"/>
 
-                        <!-- OCR Provider Selector -->
-                        <Grid Margin="0,0,0,10">
+                        <!-- OCR Provider Selector (temporarily disabled) -->
+                        <Grid Margin="0,0,0,10" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
