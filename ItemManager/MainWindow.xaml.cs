@@ -68,8 +68,8 @@ namespace ItemManager
         {
             InitializeCropOverlay();
             
-            // Update Gemini OCR status
-            UpdateGeminiStatus();
+            // Gemini removed - not needed for offline environment
+            // UpdateGeminiStatus();
             
             // Initialize OCR provider dropdown
             await InitializeOcrProvidersAsync();

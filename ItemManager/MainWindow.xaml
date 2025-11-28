@@ -703,119 +703,6 @@ VerticalAlignment="Center"
                             </StackPanel>
                         </Border>
                         
-                        <!-- Gemini API Settings -->
-                        <Border BorderBrush="#2196F3" 
-                                BorderThickness="2" 
-                                Background="{DynamicResource ControlBackgroundBrush}"
-                                Padding="15"
-                                Margin="0,0,0,20">
-                            <StackPanel>
-                                <TextBlock Text="🤖 Google Gemini OCR Settings" 
-                                           FontSize="18" 
-                                           FontWeight="Bold"
-                                           Foreground="#2196F3"
-                                           Margin="0,0,0,10"/>
-                                
-                                <TextBlock TextWrapping="Wrap" 
-                                           FontSize="12"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,10">
-                                    <Run FontWeight="Bold">Gemini API provides:</Run>
-                                    <LineBreak/>
-                                    ✅ Cloud-based OCR (more accurate than Tesseract)
-                                    <LineBreak/>
-                                    ✅ Better text recognition for product names
-                                    <LineBreak/>
-                                    ✅ Free tier: 15 requests per minute
-                                    <LineBreak/>
-                                    ✅ Automatic fallback to Tesseract if API fails
-                                    <LineBreak/>
-                                    💡 Tesseract remains as offline backup
-                                </TextBlock>
-                                
-                                <TextBlock TextWrapping="Wrap" 
-                                           FontSize="12"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,15">
-                                    <Run FontWeight="Bold">How to get your API key:</Run>
-                                    <LineBreak/>
-                                    1. Visit 
-                                    <Hyperlink NavigateUri="https://aistudio.google.com/app/apikey" RequestNavigate="Hyperlink_RequestNavigate">
-                                        <Run Text="Google AI Studio"/>
-                                    </Hyperlink>
-                                    <LineBreak/>
-                                    2. Sign in with your Google account
-                                    <LineBreak/>
-                                    3. Click "Create API Key" or "Get API Key"
-                                    <LineBreak/>
-                                    4. Copy the key and paste it below
-                                    <LineBreak/>
-                                    5. Your key is encrypted and stored locally
-                                </TextBlock>
-                                
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                    <TextBlock Text="Status: " 
-                                               VerticalAlignment="Center"
-                                               Foreground="{DynamicResource ForegroundBrush}"
-                                               Margin="0,0,5,0"/>
-                                    <TextBlock x:Name="TxtGeminiStatus"
-                                               Text="🔴 Not Configured"
-                                               VerticalAlignment="Center"
-                                               FontWeight="Bold"
-                                               Foreground="#FF5722"/>
-                                </StackPanel>
-                                
-                                <TextBlock Text="API Key:" 
-                                           FontSize="12"
-                                           FontWeight="Bold"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,5"/>
-                                
-                                <PasswordBox x:Name="TxtGeminiApiKey"
-                                             Height="35"
-                                             Margin="0,0,0,10"
-                                             Background="{DynamicResource InputBackgroundBrush}"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             BorderBrush="{DynamicResource ControlBorderBrush}"
-                                             ToolTip="Enter your Google Gemini API key here (starts with 'AIza')"/>
-                                
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                    <Button x:Name="BtnSaveGeminiKey"
-                                            Content="💾 Save API Key"
-                                            Click="BtnSaveGeminiKey_Click"
-                                            Height="35"
-                                            Margin="0,0,10,0"
-                                            Background="#2196F3"
-                                            Foreground="White"
-                                            FontWeight="Bold"
-                                            Padding="15,0"/>
-                                    
-                                    <Button x:Name="BtnTestGemini"
-                                            Content="🧪 Test Connection"
-                                            Click="BtnTestGemini_Click"
-                                            Height="35"
-                                            Margin="0,0,10,0"
-                                            Padding="15,0"/>
-                                    
-                                    <Button x:Name="BtnRemoveGeminiKey"
-                                            Content="🗑️ Remove Key"
-                                            Click="BtnRemoveGeminiKey_Click"
-                                            Height="35"
-                                            Background="#F44336"
-                                            Foreground="White"
-                                            Padding="15,0"/>
-                                </StackPanel>
-                                
-                                <TextBlock TextWrapping="Wrap" 
-                                           FontSize="11"
-                                           Foreground="#666"
-                                           Margin="0,15,0,0"
-                                           FontStyle="Italic">
-                                    🔒 Your API key is encrypted using Windows Data Protection API and stored locally on your computer. It is never shared or transmitted except to Google's Gemini API when you use the scan feature.
-                                </TextBlock>
-                            </StackPanel>
-                        </Border>
-                        
                         <!-- Smart Migration Tool -->
                         <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
                                 BorderThickness="1" 
@@ -1508,7 +1395,7 @@ VerticalAlignment="Center"
                                            LineHeight="20">
                                     <Run FontWeight="Bold">Version:</Run> <Run x:Name="TxtVersion">1.0.0</Run>
                                     <LineBreak/>
-                                    <Run FontWeight="Bold">Author:</Run> Your Name
+                                    <Run FontWeight="Bold">Author:</Run> Tanel Helmik
                                     <LineBreak/>
                                     <Run FontWeight="Bold">Framework:</Run> .NET 8 Desktop Runtime
                                     <LineBreak/>
@@ -1565,7 +1452,7 @@ VerticalAlignment="Center"
                                            Foreground="{DynamicResource ForegroundBrush}"
                                            LineHeight="20"
                                            Margin="0,10,0,0">
-                                    <Run FontWeight="Bold">Copyright:</Run> © 2024 Your Name. All rights reserved.
+                                    <Run FontWeight="Bold">Copyright:</Run> © 2024 Tanel Helmik. All rights reserved.
                                     <LineBreak/>
                                     <LineBreak/>
                                     Made with ❤️ for easy inventory management

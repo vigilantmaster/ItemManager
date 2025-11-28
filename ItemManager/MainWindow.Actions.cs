@@ -2001,10 +2001,11 @@ namespace ItemManager
      {
          MessageBox.Show($"Could not open link: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
      }
- }
+  }
 
- // Gemini API Key Management
- private void BtnSaveGeminiKey_Click(object sender, RoutedEventArgs e)
+  /* Gemini removed - not needed for offline environment
+  // Gemini API Key Management
+  private void BtnSaveGeminiKey_Click(object sender, RoutedEventArgs e)
  {
      try
      {
@@ -2243,11 +2244,12 @@ namespace ItemManager
      }
      catch (Exception ex)
      {
-         System.Diagnostics.Debug.WriteLine($"[Gemini] Error updating status: {ex.Message}");
-     }
- }
+          System.Diagnostics.Debug.WriteLine($"[Gemini] Error updating status: {ex.Message}");
+      }
+  }
+  */ // End of Gemini code block
 
- // OCR Provider Management
+  // OCR Provider Management
  private async Task InitializeOcrProvidersAsync()
  {
      try
