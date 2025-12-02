@@ -1,0 +1,29 @@
+Organize Python and utility scripts into folders
+
+Python Scripts:
+- Moved extract_text.py to python/ folder
+- Moved HuggingFaceLogin.py to python/ folder
+- Updated ItemManager.csproj to reference new location
+- Created python/README.md with documentation
+
+Utility Scripts:
+- Moved CheckDotNet.ps1 to utilities/ folder
+- Moved CleanRepoWithBFG.ps1 to utilities/ folder
+- Moved DownloadTessData.ps1 to utilities/ folder
+- Moved SetupDotNet8Resource.ps1 to utilities/ folder
+- Moved CheckInstallerTools.bat to utilities/ folder
+- Moved CheckOcrStatus.bat to utilities/ folder
+- Updated CreateSimpleNSISInstaller.ps1 reference path
+- Created utilities/README.md with documentation
+
+Build Integration:
+- Updated ItemManager.csproj path: ..\extract_text.py ? ..\python\extract_text.py
+- Verified build still works correctly
+- Python script still copies to output directory
+- No runtime changes needed (application looks in its own directory)
+
+Result: Clean separation of concerns:
+- Root: Main installer script only
+- python/: All Python OCR scripts
+- utilities/: All helper/maintenance scripts
+- Build and runtime functionality preserved

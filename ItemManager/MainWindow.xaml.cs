@@ -1,6 +1,8 @@
 ﻿using System;
 using System.IO;
+using System.Reflection;
 using System.Windows;
+using ItemManager.Views;
 
 namespace ItemManager
 {
@@ -23,10 +25,15 @@ namespace ItemManager
         /// - Ensure data folders and the Inventory Excel file exist
         /// - Load known categories and existing inventory records into the grid
         /// - Register a handler to stop the webcam on window close
+        /// Note: Migration is now manual from the Tools tab
         /// </summary>
         public MainWindow()
         {
             InitializeComponent();
+
+
+            // Load version from assembly
+            LoadVersionInfo();
 
             // Initialize camera list and UI
             LoadCameraDevices();
@@ -42,5 +49,41 @@ namespace ItemManager
             // Ensure any running webcam is stopped when the window closes
             this.Closing += MainWindow_Closing;
         }
+
+        // Events are wired in XAML; no additional bindings required
+
+        private void LoadVersionInfo()
+        {
+            try
+            {
+                var version = Assembly.GetExecutingAssembly().GetName().Version;
+                if (version != null && TxtVersion != null)
+                {
+                    TxtVersion.Text = $"{version.Major}.{version.Minor}.{version.Build}";
+                }
+            }
+            catch
+            {
+                // If version loading fails, keep default
+            }
+        }
+
+        private async void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            // Ensure cameras loaded
+            if (CboCameras.Items.Count == 0)
+            {
+                LoadCameraDevices();
+            }
+            InitializeCropOverlay();
+            
+            // Gemini removed - not needed for offline environment
+            // UpdateGeminiStatus();
+            
+            // OCR disabled – skip provider initialization and notifications
+            
+            // Migration check removed - user can run Smart Migration manually from Tools tab
+        }
+
     }
 }

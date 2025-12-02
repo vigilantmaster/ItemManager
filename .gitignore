@@ -361,3 +361,57 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Installer output folders (contain large exe/bat files)
+PortableInstaller/
+SimpleNSIS/
+InstallerTransferPackage/
+NSISInstaller/
+
+# Large prerequisite installers (all locations)
+# Note: .NET 8 runtime will be downloaded by installer script automatically
+ItemManager/Resources/Prerequisites/*.exe
+**/Prerequisites/*.exe
+**/Prerequisites/*.msi
+
+# Large OCR data files
+*.traineddata
+tessdata/
+
+# Large batch files
+*.bat.large
+ItemManager_Setup_*.bat
+
+# Exclude all installer executables
+*_Setup_*.exe
+ItemManager_Setup*.exe
+
+# Model files (too large for git - use download scripts)
+ItemManager/Resources/LlamaModel/
+ItemManager/Resources/EasyOCR/
+*.safetensors
+*.pth
+
+
+# Installer outputs
+Installers/App/*.exe
+Installers/Model/*.msi
+Installers/Model/*.wxs
+Installers/Model/*.wixobj
+Installers/Combined/Setup.bat
+Installers/Combined/*.exe
+Installers/Combined/*.msi
+Installers/Combined/README.txt
+
+# Single package output
+Installers/SinglePackage/*.exe
+Installers/SinglePackage/*.7z
+Installers/SinglePackage/Temp/
+
+# App installer temp output
+Installers/App/Temp/
+
+# Model SFX output
+Installers/Model/*.exe
+Installers/Model/*.7z
+Installers/Model/TempSFX/

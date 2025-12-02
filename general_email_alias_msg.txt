@@ -1,0 +1,22 @@
+fix: Add ItemManagerGeneral alias to general inquiries email address
+
+Changed general inquiries email from:
+  TanelHelmik@gmail.com
+To:
+  TanelHelmik+ItemManagerGeneral@gmail.com
+
+BENEFITS:
+? Consistent with other emails (all have ItemManager alias)
+? Can create Gmail filter specifically for general inquiries
+? Better email organization and tracking
+? Professional consistency across all contact methods
+
+FILES MODIFIED:
+- ItemManager/MainWindow.xaml (Help tab About section)
+- docs/HELP_TAB_ABOUT_FIX_COMPLETE.md
+- EMAIL_CONTACT_QUICK_REF.md
+
+All three emails now use aliases:
+• TanelHelmik+ItemManagerSupport@gmail.com
+• TanelHelmik+ItemManagerComments@gmail.com
+• TanelHelmik+ItemManagerGeneral@gmail.com

@@ -7,6 +7,20 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Resources\museum.ico</ApplicationIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    
+    <!-- Version and Product Information -->
+    <Version>1.3.1</Version>
+    <AssemblyVersion>1.3.1.0</AssemblyVersion>
+    <FileVersion>1.3.1.0</FileVersion>
+    <Company>Your Name</Company>
+    <Authors>Your Name</Authors>
+    <Product>ItemManager</Product>
+    <Description>Inventory Management System with OCR and Webcam Integration</Description>
+    <Copyright>Copyright © 2025 Your Name. All rights reserved.</Copyright>
+    
+    <!-- Suppress warnings for legacy package compatibility -->
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -14,10 +28,43 @@
     <PackageReference Include="AForge.Video.DirectShow" Version="2.2.5" />
     <PackageReference Include="ClosedXML" Version="0.105.0" />
     <PackageReference Include="System.Drawing.Common" Version="9.0.10" />
+    <!-- Tesseract removed - YOLO + EasyOCR used instead -->
   </ItemGroup>
+
 
   <ItemGroup>
     <Resource Include="Resources\museum.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Include .NET 8 installer if it exists -->
+    <None Include="Resources\Prerequisites\windowsdesktop-runtime-*.exe" Condition="Exists('Resources\Prerequisites\windowsdesktop-runtime-8.0.11-win-x64.exe')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>Prerequisites\%(Filename)%(Extension)</Link>
+    </None>
+    
+    <!-- Include Python OCR scripts -->
+    <None Include="..\python\extract_text_yolo.py">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>extract_text_yolo.py</Link>
+    </None>
+    
+    <!-- Note: Python packages (easyocr) installed separately or bundled in Resources -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Properties\Settings.Designer.cs">
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
   </ItemGroup>
 
 </Project>

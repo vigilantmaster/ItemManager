@@ -1,0 +1,6 @@
+Fix installer checkbox text overflow and ignore model files
+
+- Shortened AI model download message to prevent text cut-off
+- Changed from 67 to 54 characters to fit NSIS checkbox
+- Added LlamaModel folder to .gitignore (files too large for git)
+- Model files should be downloaded locally, not committed to repository

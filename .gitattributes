@@ -58,6 +58,27 @@
 #*.dot   diff=astextplain
 #*.DOT   diff=astextplain
 #*.pdf   diff=astextplain
+
+###############################################################################
+# Custom rules for ItemManager project
+###############################################################################
+
+# Python files should use LF (Unix-style) to match Python conventions
+*.py text eol=lf
+
+# PowerShell and batch files use CRLF
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Markdown and text files
+*.md text eol=crlf
+*.txt text eol=crlf
+
+# Binary files (ensure no conversion)
+*.traineddata binary
+*.dll binary
+*.exe binary
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain

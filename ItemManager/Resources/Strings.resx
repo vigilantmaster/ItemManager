@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+ <xsd:schema id="root" xmlns="http://www.w3.org/2001/XMLSchema" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+ <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+ <xsd:element name="root" msdata:IsDataSet="true">
+ <xsd:complexType>
+ <xsd:choice maxOccurs="unbounded">
+ <xsd:element name="data">
+ <xsd:complexType>
+ <xsd:sequence>
+ <xsd:element name="value" type="xsd:string" minOccurs="0" />
+ <xsd:element name="comment" type="xsd:string" minOccurs="0" />
+ </xsd:sequence>
+ <xsd:attribute name="name" type="xsd:string" use="required" />
+ <xsd:attribute name="type" type="xsd:string" />
+ <xsd:attribute name="mimetype" type="xsd:string" />
+ </xsd:complexType>
+ </xsd:element>
+ <xsd:element name="resheader">
+ <xsd:complexType>
+ <xsd:sequence>
+ <xsd:element name="value" type="xsd:string" minOccurs="0" />
+ </xsd:sequence>
+ <xsd:attribute name="name" type="xsd:string" use="required" />
+ </xsd:complexType>
+ </xsd:element>
+ </xsd:choice>
+ </xsd:complexType>
+ </xsd:element>
+ </xsd:schema>
+ <resheader name="resmimetype">
+ <value>text/microsoft-resx</value>
+ </resheader>
+ <resheader name="version">
+ <value>2.0</value>
+ </resheader>
+ <resheader name="reader">
+ <value>System.Resources.ResXResourceReader, System.Windows.Forms, ...</value>
+ </resheader>
+ <resheader name="writer">
+ <value>System.Resources.ResXResourceWriter, System.Windows.Forms, ...</value>
+ </resheader>
+
+ <data name="CategoryTitle" xml:space="preserve">
+ <value>Category</value>
+ </data>
+ <data name="CategoryDesc" xml:space="preserve">
+ <value>Select or type a category for this item. Categories organize images into folders.</value>
+ </data>
+
+ <data name="NameTitle" xml:space="preserve">
+ <value>Name</value>
+ </data>
+ <data name="NameDesc" xml:space="preserve">
+ <value>The item's name. You can scan the image to suggest a name.</value>
+ </data>
+
+ <data name="CompanyTitle" xml:space="preserve">
+ <value>Company</value>
+ </data>
+ <data name="CompanyDesc" xml:space="preserve">
+ <value>Optional: manufacturer or company that produced the item.</value>
+ </data>
+
+ <data name="LocationTitle" xml:space="preserve">
+ <value>Location</value>
+ </data>
+ <data name="LocationDesc" xml:space="preserve">
+ <value>Optional: where the item is stored (shelf, room, etc.).</value>
+ </data>
+
+ <data name="DescriptionTitle" xml:space="preserve">
+ <value>Description</value>
+ </data>
+ <data name="DescriptionDesc" xml:space="preserve">
+ <value>Any additional details about the item (notes, condition, etc.).</value>
+ </data>
+
+ <data name="ValueTitle" xml:space="preserve">
+ <value>Value</value>
+ </data>
+ <data name="ValueDesc" xml:space="preserve">
+ <value>Numeric value or estimated price. Enter as a decimal (e.g.1234.56).</value>
+ </data>
+
+ <data name="ScanTitle" xml:space="preserve">
+ <value>Scan Image</value>
+ </data>
+ <data name="ScanDesc" xml:space="preserve">
+ <value>Scan the current image for text and suggest a name using OCR.</value>
+ </data>
+
+ <data name="SubmitTitle" xml:space="preserve">
+ <value>Submit</value>
+ </data>
+ <data name="SubmitDesc" xml:space="preserve">
+ <value>Save the item to the inventory (image will be stored in the category folder and Excel updated).</value>
+ </data>
+
+ <data name="CropHintStart" xml:space="preserve">
+ <value>Click and drag on the image to draw a crop area. Release to finish selection. Then click 'Crop Image' to apply or 'Reset Crop' to cancel.</value>
+ </data>
+ <data name="CropHintDragging" xml:space="preserve">
+ <value>Release mouse button to finish selection.</value>
+ </data>
+ <data name="CropHintReady" xml:space="preserve">
+ <value>Selection ready. Click 'Crop Image' to apply or 'Reset Crop' to cancel.</value>
+ </data>
+ <data name="CropOverlayText" xml:space="preserve">
+ <value>Crop mode active - press Esc to cancel</value>
+ </data>
+</root>

@@ -1,0 +1,27 @@
+Fix app installer script - Use absolute paths for NSIS
+
+Fixed issues:
+- Icon path: Now uses absolute path for NSIS
+- File paths: Converted to absolute paths
+- Prerequisites: Fixed path resolution
+
+Changes:
+- Calculate absolute paths before NSIS script
+- Use $filesPath, $prereqPath, $outPath variables
+- NSIS can now find all resources
+
+Result:
+- App installer builds successfully
+- Output: Installers/App/ItemManager_App_v1.1.0.exe
+- Size: 64.68 MB
+- Contents: ItemManager v1.1.0 + .NET 8 Runtime
+- No model included (installed separately)
+
+Testing:
+- Build: .\Installers\App\CreateAppInstaller.ps1
+- Works: App installer compiles without errors
+- Ready: Can be installed and tested
+
+Next:
+- Install WiX for model installer
+- Or test app installer now

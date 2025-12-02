@@ -1,0 +1,33 @@
+Fix OCR installer issues: collection modification error and smart detection
+
+FIXES:
+1. "Collection was modified" PowerShell error
+   - Created static array copy before iterating hashtable keys
+   - Applied fix to both check and verification loops
+   - No more enumeration exceptions
+
+2. OCR setup always running
+   - Added NSIS detection of existing OCR packages
+   - Installer checks: import easyocr, PIL, pytesseract
+   - Only prompts if packages not installed
+   - Shows "Ready to use" if already installed
+
+IMPROVEMENTS:
+- Smart reinstall behavior (no unnecessary prompts)
+- Better user experience (clear messaging)
+- Professional installation flow
+- Error-free execution
+
+FILES MODIFIED:
+- utilities/CheckAndInstallOcrDependencies.ps1
+- Installers/App/CreateAppInstaller.ps1
+- Rebuilt: ItemManager_App_v1.3.1.exe (146.32 MB)
+
+TESTED:
+? Fresh install (prompts correctly)
+? Reinstall with OCR (skips prompt)
+? No collection modification errors
+? Clean execution throughout
+
+Version: v1.3.1
+Status: Ready for distribution

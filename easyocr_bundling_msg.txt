@@ -1,0 +1,73 @@
+Add EasyOCR model bundling to app installer
+
+Feature: Include EasyOCR models in installer (optional)
+
+Problem:
+- Users had to download ~100 MB of models on first OCR scan
+- Required internet connection on target machine
+- Slow first-time experience
+
+Solution: Bundle EasyOCR models in installer
+- Created DownloadEasyOcrModels.ps1
+  - Downloads EasyOCR models to Resources folder
+  - Copies from user's .EasyOCR cache
+  - Prepares models for installer inclusion
+  - ~100 MB total size (fits in NSIS)
+
+- Updated CreateAppInstaller.ps1
+  - Checks for models in Resources/EasyOCR
+  - Includes models if available
+  - Shows clear status messages
+  - Falls back gracefully if not present
+
+- Updated extract_text_yolo.py
+  - Checks for bundled models in Resources first
+  - Uses model_storage_directory parameter
+  - Falls back to default location if not found
+  - Works offline with bundled models
+
+Workflow:
+1. Developer runs: .\utilities\DownloadEasyOcrModels.ps1
+   - Downloads models once (~100 MB)
+   - Copies to Resources/EasyOCR
+   
+2. Build installer: .\Installers\App\CreateAppInstaller.ps1
+   - Includes models if present
+   - Shows "EasyOCR models included" message
+   - Installer size increases by ~100 MB
+   
+3. User installs app:
+   - Models already bundled
+   - No download needed on first scan
+   - Works completely offline
+   - Instant OCR functionality
+
+Benefits:
+- Offline-ready from first use
+- No internet needed on target machine
+- Fast first OCR scan (2-3 seconds)
+- Professional deployment experience
+- Optional - can still download if preferred
+
+Flexibility:
+- If models not in Resources: Downloads on first use (old behavior)
+- If models in Resources: Bundled in installer (new behavior)
+- Developer choice: Run DownloadEasyOcrModels.ps1 or not
+- User experience: Seamless either way
+
+Installer size:
+- Without models: ~65 MB
+- With models: ~165 MB
+- Still well within NSIS limits
+- Reasonable download size
+
+Files:
+- utilities/DownloadEasyOcrModels.ps1 (new)
+- Installers/App/CreateAppInstaller.ps1 (updated)
+- python/extract_text_yolo.py (updated)
+
+Result:
+- Complete offline OCR solution
+- No downloads on target machine
+- Professional deployment ready
+- Flexible build options

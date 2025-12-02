@@ -4,6 +4,8 @@
              xmlns:local="clr-namespace:ItemManager"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <!-- Converters -->
+        <local:AvailabilityToBrushConverter x:Key="AvailabilityToBrushConverter"/>
         <!--
         Application-level resource dictionary.
         This file defines color and brush resources for the dark blue / light blue
@@ -21,8 +23,8 @@
         <Color x:Key="WindowBackgroundColor">#FF062A4E</Color>
         <!-- PanelBackgroundColor: medium blue used for panels like TabControl background -->
         <Color x:Key="PanelBackgroundColor">#FF1E4E9A</Color>
-        <!-- AccentColor: lighter blue used for accents (e.g. primary action button) -->
-        <Color x:Key="AccentColor">#FF69A7FF</Color>
+         <!-- AccentColor: saturated blue used for accents and selections (e.g. primary action button, selected dropdown items) -->
+         <Color x:Key="AccentColor">#FF2E7DD6</Color>
         <!-- ControlBackgroundColor: background used for editable controls like TextBox/ComboBox -->
         <Color x:Key="ControlBackgroundColor">#FF123A6A</Color>
         <!-- ControlBorderColor: border color for inputs and panels -->
