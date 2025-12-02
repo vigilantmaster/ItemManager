@@ -42,6 +42,8 @@ namespace ItemManager
                 bmp.CacheOption = BitmapCacheOption.OnLoad; // release file handle after load
                 bmp.DecodePixelWidth = DecodePixel;
                 bmp.UriSource = new Uri(path, UriKind.Absolute);
+                // Force cache refresh by setting CreateOptions to IgnoreImageCache
+                bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
                 bmp.EndInit();
                 bmp.Freeze();
                 
