@@ -707,6 +707,17 @@ namespace ItemManager
  if (result == MessageBoxResult.Yes) ResetForm();
  }
 
+ private void BtnResetFields_Click(object sender, RoutedEventArgs e)
+ {
+ // Clear all text fields but keep image/webcam state
+ CmbCategory.Text = string.Empty;
+ TxtName.Text = string.Empty;
+ TxtCompany.Text = string.Empty;
+ TxtLocation.Text = string.Empty;
+ TxtDescription.Text = string.Empty;
+ TxtValue.Text = string.Empty;
+ }
+
  private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
  {
  var filter = TxtSearch.Text?.Trim();
