@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Windows;
 using ItemManager.Views;
@@ -77,12 +79,82 @@ namespace ItemManager
             }
             InitializeCropOverlay();
             
+            // Initialize autocomplete for form fields
+            InitializeAutocomplete();
+            
             // Gemini removed - not needed for offline environment
             // UpdateGeminiStatus();
             
             // OCR disabled – skip provider initialization and notifications
             
             // Migration check removed - user can run Smart Migration manually from Tools tab
+        }
+
+        private void InitializeAutocomplete()
+        {
+            // Setup autocomplete for Name field
+            AutocompleteHelper.Attach(TxtName, (input) => GetNameSuggestions(input));
+            
+            // Setup autocomplete for Company field
+            AutocompleteHelper.Attach(TxtCompany, (input) => GetCompanySuggestions(input));
+            
+            // Setup autocomplete for Location field
+            AutocompleteHelper.Attach(TxtLocation, (input) => GetLocationSuggestions(input));
+            
+            // Setup autocomplete for Category ComboBox
+            AutocompleteHelper.AttachToComboBox(CmbCategory, (input) => GetCategorySuggestions(input));
+        }
+
+        private IEnumerable<string> GetNameSuggestions(string input)
+        {
+            if (string.IsNullOrWhiteSpace(input)) return Enumerable.Empty<string>();
+            
+            return ItemsCollection
+                .Where(item => !string.IsNullOrWhiteSpace(item.Name) && 
+                              item.Name.StartsWith(input, StringComparison.OrdinalIgnoreCase))
+                .Select(item => item.Name)
+                .Distinct()
+                .OrderBy(name => name)
+                .Take(10);
+        }
+
+        private IEnumerable<string> GetCompanySuggestions(string input)
+        {
+            if (string.IsNullOrWhiteSpace(input)) return Enumerable.Empty<string>();
+            
+            return ItemsCollection
+                .Where(item => !string.IsNullOrWhiteSpace(item.Company) && 
+                              item.Company.StartsWith(input, StringComparison.OrdinalIgnoreCase))
+                .Select(item => item.Company)
+                .Distinct()
+                .OrderBy(company => company)
+                .Take(10);
+        }
+
+        private IEnumerable<string> GetLocationSuggestions(string input)
+        {
+            if (string.IsNullOrWhiteSpace(input)) return Enumerable.Empty<string>();
+            
+            return ItemsCollection
+                .Where(item => !string.IsNullOrWhiteSpace(item.Location) && 
+                              item.Location.StartsWith(input, StringComparison.OrdinalIgnoreCase))
+                .Select(item => item.Location)
+                .Distinct()
+                .OrderBy(location => location)
+                .Take(10);
+        }
+
+        private IEnumerable<string> GetCategorySuggestions(string input)
+        {
+            if (string.IsNullOrWhiteSpace(input)) return Enumerable.Empty<string>();
+            
+            return ItemsCollection
+                .Where(item => !string.IsNullOrWhiteSpace(item.Category) && 
+                              item.Category.StartsWith(input, StringComparison.OrdinalIgnoreCase))
+                .Select(item => item.Category)
+                .Distinct()
+                .OrderBy(category => category)
+                .Take(10);
         }
 
     }
