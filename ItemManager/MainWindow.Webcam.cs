@@ -169,6 +169,10 @@ namespace ItemManager
  //4. Clear the file path (we are using webcam)
  _selectedImagePath = null;
 
+ // Remember that webcam was active before freezing
+ _wasWebcamRunning = true;
+ _lastUsedCameraIndex = CboCameras.SelectedIndex;
+
  //5. Stop the webcam stream
  StopWebcam();
  
