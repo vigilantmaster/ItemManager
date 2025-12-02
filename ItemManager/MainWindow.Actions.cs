@@ -300,8 +300,13 @@ namespace ItemManager
  if (!_isEditMode)
  {
  _lastUsedCategory = CmbCategory.Text.Trim();
+ // Don't overwrite camera/webcam state if already set (e.g., from freeze capture)
+ // Only update if we haven't captured from webcam
+ if (_frozenImage == null)
+ {
  _lastUsedCameraIndex = CboCameras.SelectedIndex;
  _wasWebcamRunning = _isWebcamRunning;
+ }
  }
 
  string message = _isEditMode ? "Item successfully updated!" : $"Item successfully saved with ID: {itemId}";
@@ -334,15 +339,27 @@ namespace ItemManager
  BtnCancelEdit.Visibility = Visibility.Collapsed;
 
  StopWebcam();
+ 
+ System.Diagnostics.Debug.WriteLine($"[ResetForm] wasInEditMode={wasInEditMode}, _wasWebcamRunning={_wasWebcamRunning}, _lastUsedCameraIndex={_lastUsedCameraIndex}, CameraCount={CboCameras.Items.Count}");
+ 
  if (!wasInEditMode && _wasWebcamRunning && _lastUsedCameraIndex >=0 && _lastUsedCameraIndex < CboCameras.Items.Count)
  {
+ System.Diagnostics.Debug.WriteLine($"[ResetForm] Restarting webcam with camera index {_lastUsedCameraIndex}");
  CboCameras.SelectedIndex = _lastUsedCameraIndex;
  Dispatcher.BeginInvoke(new Action(() => StartWebcam()), System.Windows.Threading.DispatcherPriority.Background);
  }
  else if (!wasInEditMode && _lastUsedCameraIndex >=0 && _lastUsedCameraIndex < CboCameras.Items.Count)
  {
+ System.Diagnostics.Debug.WriteLine($"[ResetForm] Restoring camera selection to index {_lastUsedCameraIndex} (not starting)");
  CboCameras.SelectedIndex = _lastUsedCameraIndex;
  }
+ else
+ {
+ System.Diagnostics.Debug.WriteLine("[ResetForm] Not restoring webcam - conditions not met");
+ }
+ 
+ // Reset webcam tracking flags for next use
+ _wasWebcamRunning = false;
  }
 
  // Edit / Delete / Preview handlers
