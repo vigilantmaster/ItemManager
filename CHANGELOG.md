@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.1] - 2025-01-XX
+
+### Fixed
+- **Image Update File Locking** - Fixed "file in use" error when updating item images with webcam
+  - Images are now properly released before saving new ones
+  - Added garbage collection to ensure file handles are freed
+  - Improved error handling with user feedback
+- **Thumbnail Refresh** - DataGrid thumbnails now update immediately after saving
+  - Force refresh of DataGrid items after image updates
+  - Ensures users see the latest image without manual refresh
+- **Image Loading** - Improved bitmap loading to prevent file locks
+  - All images now use BitmapCacheOption.OnLoad
+  - Bitmaps are frozen to ensure thread-safety
+  - Proper cleanup of image sources before loading new ones
+
+### Improved
+- **Memory Management** - Better cleanup of image resources prevents memory leaks
+- **Error Handling** - Clear user feedback when image saving fails
+
+---
+
 ## [1.4.0] - 2025-01-XX
 
 ### Added

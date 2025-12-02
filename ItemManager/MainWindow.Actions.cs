@@ -179,8 +179,19 @@ namespace ItemManager
  var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Image files (*.png;*.jpeg;*.jpg)|*.png;*.jpeg;*.jpg|All files (*.*)|*.*" };
  if (dlg.ShowDialog() == true)
  {
+ // Clear any existing image source first
+ ImgPreview.Source = null;
+ _originalImage = null;
+ 
  _selectedImagePath = dlg.FileName;
- var bitmap = new BitmapImage(new Uri(_selectedImagePath));
+ 
+ var bitmap = new BitmapImage();
+ bitmap.BeginInit();
+ bitmap.CacheOption = BitmapCacheOption.OnLoad; // Release file handle after loading
+ bitmap.UriSource = new Uri(_selectedImagePath);
+ bitmap.EndInit();
+ bitmap.Freeze(); // Prevent file locks
+ 
  ImgPreview.Source = bitmap;
  _originalImage = bitmap;
  
@@ -249,9 +260,31 @@ namespace ItemManager
  BitmapSource imageToSave = ImgPreview.Source as BitmapSource ?? _frozenImage!;
  if (imageToSave != null)
  {
+ // Release the image source to unlock the file before saving
+ var tempImageSource = ImgPreview.Source as BitmapSource;
+ ImgPreview.Source = null;
+ _originalImage = null;
+ 
+ // Force garbage collection to release file handles
+ GC.Collect();
+ GC.WaitForPendingFinalizers();
+ GC.Collect();
+ 
+ try
+ {
  BitmapEncoder encoder = fileExtension.ToLower() == ".png" ? (BitmapEncoder)new PngBitmapEncoder() : new JpegBitmapEncoder();
  encoder.Frames.Add(BitmapFrame.Create(imageToSave));
  using (FileStream fs = new FileStream(destinationPath, FileMode.Create)) encoder.Save(fs);
+ }
+ catch (Exception ex)
+ {
+ LogError($"Failed to save image to {destinationPath}", ex);
+ MessageBox.Show($"Error saving image: {ex.Message}\n\nPlease try again.", "Image Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+ // Restore the image source
+ ImgPreview.Source = tempImageSource;
+ _originalImage = tempImageSource;
+ return;
+ }
  }
  }
 
@@ -309,12 +342,38 @@ namespace ItemManager
  }
  }
 
- string message = _isEditMode ? "Item successfully updated!" : $"Item successfully saved with ID: {itemId}";
- MessageBox.Show(message, "Success", MessageBoxButton.OK, MessageBoxImage.Information);
-
- ResetForm();
- LoadCategories();
- LoadItemsToGrid();
+  string message = _isEditMode ? "Item successfully updated!" : $"Item successfully saved with ID: {itemId}";
+  
+  // Reset form and reload categories first
+  ResetForm();
+  LoadCategories();
+  
+  // Force a complete reload to update thumbnails with delay to ensure file is fully written
+  Dispatcher.BeginInvoke(new Action(() =>
+  {
+  // Clear any WPF image cache for the updated image
+  if (_isEditMode)
+  {
+  // Force garbage collection to release any cached image references
+  GC.Collect();
+  GC.WaitForPendingFinalizers();
+  System.Diagnostics.Debug.WriteLine("[Submit] Cleared image cache for updated item");
+  }
+  
+  // Reload the grid data
+  LoadItemsToGrid();
+  
+  // Force DataGrid to refresh its items and regenerate thumbnails
+  if (ItemsDataGrid != null)
+  {
+  ItemsDataGrid.Items.Refresh();
+  ItemsDataGrid.UpdateLayout();
+  System.Diagnostics.Debug.WriteLine("[Submit] DataGrid refreshed to update thumbnails");
+  }
+  
+  // Show success message after refresh is complete
+  MessageBox.Show(message, "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+  }), System.Windows.Threading.DispatcherPriority.Background);
  }
 
  // Reset form, restore camera if needed
@@ -589,11 +648,21 @@ namespace ItemManager
  {
  try
  {
+ // Clear any existing image source first
+ ImgPreview.Source = null;
+ _originalImage = null;
+ 
+ // Force cleanup of old image references
+ GC.Collect();
+ GC.WaitForPendingFinalizers();
+ 
  BitmapImage bitmap = new BitmapImage();
  bitmap.BeginInit();
- bitmap.CacheOption = BitmapCacheOption.OnLoad;
+ bitmap.CacheOption = BitmapCacheOption.OnLoad; // Release file handle after loading
  bitmap.UriSource = new Uri(imagePath, UriKind.Absolute);
  bitmap.EndInit();
+ bitmap.Freeze(); // Make thread-safe and ensure no file locks
+ 
  ImgPreview.Source = bitmap;
  _originalImage = bitmap;
  _selectedImagePath = imagePath;
