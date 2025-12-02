@@ -754,89 +754,106 @@ namespace ItemManager
  else PreviewPanel.Visibility = Visibility.Collapsed;
  }
 
- private void ImgPreview_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
- {
- if (ImgPreview.Source == null) return;
- 
- Point position = e.GetPosition(ImageCanvas);
- 
- // Handle crop mode
- if (_isCropModeActive)
- {
-     // If there's already a selection, clear it automatically to allow redrawing
-     if (_cropRect.Width > 0 || _cropRect.Height > 0 || CropRectangle.Visibility == Visibility.Visible)
-     {
-         _cropRect = Rect.Empty;
-         
-         // Hide Clear Selection button if it was showing
-         if (BtnClearSelection != null)
-         {
-             BtnClearSelection.Visibility = Visibility.Collapsed;
-         }
-         
-         System.Diagnostics.Debug.WriteLine("[Crop] Previous selection cleared, starting new selection");
-     }
-     
-     _isCropping = true; 
-     _cropStartPoint = position;
-     Canvas.SetLeft(CropRectangle, _cropStartPoint.X); 
-     Canvas.SetTop(CropRectangle, _cropStartPoint.Y); 
-     CropRectangle.Width = 0; 
-     CropRectangle.Height = 0;
-     CropRectangle.Visibility = Visibility.Visible;
-     ImgPreview.CaptureMouse();
-     StatusHint.Text = LocalizedStrings.CropHintStart;
-     
-     // Disable Crop button while drawing
-     BtnCropImage.IsEnabled = false;
-     
-     EnterCropMode();
-     return;
- }
- 
- // Handle scan mode
- if (_isScanModeActive)
- {
-     HandleScanMouseDown(position);
-     ImgPreview.CaptureMouse();
- }
- }
+  private void ImgPreview_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+  {
+  if (ImgPreview.Source == null) return;
+  
+  // Get position relative to ImgPreview for accurate coordinate mapping
+  Point position = e.GetPosition(ImgPreview);
+  
+  // Handle crop mode
+  if (_isCropModeActive)
+  {
+      // If there's already a selection, clear it automatically to allow redrawing
+      if (_cropRect.Width > 0 || _cropRect.Height > 0 || CropRectangle.Visibility == Visibility.Visible)
+      {
+          _cropRect = Rect.Empty;
+          
+          // Hide Clear Selection button if it was showing
+          if (BtnClearSelection != null)
+          {
+              BtnClearSelection.Visibility = Visibility.Collapsed;
+          }
+          
+          System.Diagnostics.Debug.WriteLine("[Crop] Previous selection cleared, starting new selection");
+      }
+      
+      _isCropping = true; 
+      _cropStartPoint = position;
+      
+      // Position crop rectangle relative to ImgPreview within the canvas
+      Point canvasPosition = ImgPreview.TranslatePoint(position, ImageCanvas);
+      Canvas.SetLeft(CropRectangle, canvasPosition.X); 
+      Canvas.SetTop(CropRectangle, canvasPosition.Y); 
+      CropRectangle.Width = 0; 
+      CropRectangle.Height = 0;
+      CropRectangle.Visibility = Visibility.Visible;
+      ImgPreview.CaptureMouse();
+      StatusHint.Text = LocalizedStrings.CropHintStart;
+      
+      // Disable Crop button while drawing
+      BtnCropImage.IsEnabled = false;
+      
+      EnterCropMode();
+      return;
+  }
+  
+  // Handle scan mode
+  if (_isScanModeActive)
+  {
+      // Get position relative to ImageCanvas for scan mode
+      Point canvasPos = e.GetPosition(ImageCanvas);
+      HandleScanMouseDown(canvasPos);
+      ImgPreview.CaptureMouse();
+  }
+  }
 
- private void ImgPreview_MouseMove(object sender, MouseEventArgs e)
- {
- Point currentPoint = e.GetPosition(ImageCanvas);
- 
- // Handle crop mode
- if (_isCropping)
- {
-     double x = Math.Min(_cropStartPoint.X, currentPoint.X); 
-     double y = Math.Min(_cropStartPoint.Y, currentPoint.Y);
-     double width = Math.Abs(currentPoint.X - _cropStartPoint.X); 
-     double height = Math.Abs(currentPoint.Y - _cropStartPoint.Y);
-     Canvas.SetLeft(CropRectangle, x); 
-     Canvas.SetTop(CropRectangle, y); 
-     CropRectangle.Width = width; 
-     CropRectangle.Height = height;
-     StatusHint.Text = LocalizedStrings.CropHintDragging;
-     return;
- }
- 
- // Handle scan mode
- if (_isScanModeActive)
- {
-     HandleScanMouseMove(currentPoint);
- }
- }
+  private void ImgPreview_MouseMove(object sender, MouseEventArgs e)
+  {
+  // Get position relative to ImgPreview for accurate coordinate mapping
+  Point currentPoint = e.GetPosition(ImgPreview);
+  
+  // Handle crop mode
+  if (_isCropping)
+  {
+      double x = Math.Min(_cropStartPoint.X, currentPoint.X); 
+      double y = Math.Min(_cropStartPoint.Y, currentPoint.Y);
+      double width = Math.Abs(currentPoint.X - _cropStartPoint.X); 
+      double height = Math.Abs(currentPoint.Y - _cropStartPoint.Y);
+      
+      // Translate to canvas coordinates for rectangle positioning
+      Point canvasStart = ImgPreview.TranslatePoint(new Point(x, y), ImageCanvas);
+      Canvas.SetLeft(CropRectangle, canvasStart.X); 
+      Canvas.SetTop(CropRectangle, canvasStart.Y); 
+      CropRectangle.Width = width; 
+      CropRectangle.Height = height;
+      StatusHint.Text = LocalizedStrings.CropHintDragging;
+      return;
+  }
+  
+  // Handle scan mode
+  if (_isScanModeActive)
+  {
+      // Get position relative to ImageCanvas for scan mode
+      Point canvasPoint = e.GetPosition(ImageCanvas);
+      HandleScanMouseMove(canvasPoint);
+  }
+  }
 
- private void ImgPreview_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
- {
- // Handle crop mode
- if (_isCropping)
- {
-     _isCropping = false; 
-     ImgPreview.ReleaseMouseCapture(); 
-     
-     _cropRect = new Rect(Canvas.GetLeft(CropRectangle), Canvas.GetTop(CropRectangle), CropRectangle.Width, CropRectangle.Height);
+  private void ImgPreview_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+  {
+  // Handle crop mode
+  if (_isCropping)
+  {
+      _isCropping = false; 
+      ImgPreview.ReleaseMouseCapture(); 
+      
+      // Store crop rectangle in ImgPreview coordinates (not canvas coordinates)
+      _cropRect = new Rect(
+          Math.Min(_cropStartPoint.X, e.GetPosition(ImgPreview).X),
+          Math.Min(_cropStartPoint.Y, e.GetPosition(ImgPreview).Y),
+          CropRectangle.Width,
+          CropRectangle.Height);
      
      // Show Clear Selection button and enable Crop button if crop area is valid
      if (_cropRect.Width > 5 && _cropRect.Height > 5)

@@ -1,0 +1,24 @@
+Fix crop coordinate misalignment in maximized window
+
+Fixed issue where crop selection was not cropping at the correct location.
+The crop was being applied below where the selection box was drawn,
+especially noticeable when the window was maximized.
+
+Root cause: Coordinate system mismatch between mouse event capture
+(ImageCanvas coordinates) and crop calculation (ImgPreview dimensions).
+When ImgPreview has Stretch="Uniform", it doesn't fill the entire canvas,
+causing an offset.
+
+Changes:
+- Mouse events now capture coordinates relative to ImgPreview instead of ImageCanvas
+- Visual crop rectangle positioning uses TranslatePoint() to convert from ImgPreview to canvas coordinates
+- Crop rectangle storage maintains ImgPreview coordinate space to match scale calculation
+- Scan mode coordinates remain in ImageCanvas space (unaffected)
+
+This ensures the selection coordinates and crop calculation are in the same
+coordinate system, so the crop applies exactly where the selection box is drawn.
+
+Files modified:
+- ItemManager/MainWindow.Actions.cs (ImgPreview_MouseLeftButtonDown, ImgPreview_MouseMove, ImgPreview_MouseLeftButtonUp)
+
+Tested: Build successful, crop selection now correctly maps to crop area
