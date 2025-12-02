@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.0] - 2025-01-XX
+
+### Added
+- **Autocomplete Search Feature** - Smart suggestions for Name, Company, Location, and Category fields
+  - Suggestions appear as you type (after 1 character)
+  - Press Tab to complete with highlighted suggestion
+  - Navigate with Up/Down arrow keys
+  - Press Enter or click to select
+  - Shows up to 10 relevant suggestions from existing inventory
+- **No-OCR Installer Option** - New lightweight installer without OCR functionality
+  - CreateInstallerWithoutOCR.ps1 script
+  - Significantly smaller installer size (~3.78 MB vs ~150-250 MB)
+  - Faster installation with no OCR setup required
+  - Perfect for users who don't need text scanning
+- **Installer Documentation** - Comprehensive README.md in Installers/App folder
+  - Comparison of both installer options
+  - Feature comparison table
+  - Installation instructions
+  - Troubleshooting guide
+
+### Changed
+- **Version Number** - Updated from 1.3.1 to 1.4.0
+- **Installer Filenames** - Updated to reflect new version
+  - ItemManager_App_v1.4.0.exe (Standard with OCR)
+  - ItemManager_NoOCR_v1.4.0.exe (Lightweight without OCR)
+
+### Improved
+- **User Experience** - Autocomplete reduces typing and ensures consistency
+- **Data Entry Speed** - Quick completion of common values
+- **Deployment Options** - Two installer variants for different user needs
+
+---
+
 ## [1.1.0] - 2025-11-26
 
 ### Added

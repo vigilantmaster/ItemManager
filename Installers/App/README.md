@@ -5,10 +5,10 @@
 ItemManager provides two installer options to meet different user needs:
 
 ### 1. Standard Installer (CreateAppInstaller.ps1)
-**File Output:** `ItemManager_App_v1.3.1.exe`
+**File Output:** `ItemManager_App_v1.4.0.exe`
 
 **Includes:**
-- ? ItemManager v1.3.1 application
+- ? ItemManager v1.4.0 application
 - ? .NET 8 Desktop Runtime
 - ? OCR dependency checker (CheckAndInstallOcrDependencies.ps1)
 - ? Optional: EasyOCR models (~100 MB if downloaded)
@@ -30,10 +30,10 @@ ItemManager provides two installer options to meet different user needs:
 ---
 
 ### 2. No-OCR Installer (CreateInstallerWithoutOCR.ps1) ? NEW
-**File Output:** `ItemManager_NoOCR_v1.3.1.exe`
+**File Output:** `ItemManager_NoOCR_v1.4.0.exe`
 
 **Includes:**
-- ? ItemManager v1.3.1 application (core features)
+- ? ItemManager v1.4.0 application (core features)
 - ? .NET 8 Desktop Runtime
 - ? No OCR dependency checker
 - ? No EasyOCR models
@@ -86,12 +86,12 @@ ItemManager provides two installer options to meet different user needs:
 ### Building Standard Installer
 1. Open PowerShell in the project root
 2. Run: `.\Installers\App\CreateAppInstaller.ps1`
-3. Installer will be created: `.\Installers\App\ItemManager_App_v1.3.1.exe`
+3. Installer will be created: `.\Installers\App\ItemManager_App_v1.4.0.exe`
 
 ### Building No-OCR Installer
 1. Open PowerShell in the project root
 2. Run: `.\Installers\App\CreateInstallerWithoutOCR.ps1`
-3. Installer will be created: `.\Installers\App\ItemManager_NoOCR_v1.3.1.exe`
+3. Installer will be created: `.\Installers\App\ItemManager_NoOCR_v1.4.0.exe`
 
 ---
 
@@ -181,7 +181,7 @@ If application build fails:
 
 ## Version Information
 
-- **Application Version:** 1.3.1
+- **Application Version:** 1.4.0
 - **Target Framework:** .NET 8
 - **Installer Technology:** NSIS
 - **Created:** January 2025
