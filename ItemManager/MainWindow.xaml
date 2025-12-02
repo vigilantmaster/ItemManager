@@ -91,7 +91,10 @@
  Grid.Column="2"
     Focusable="false"
     IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-     ClickMode="Press">
+     ClickMode="Press"
+     Background="{TemplateBinding Background}"
+     BorderBrush="{TemplateBinding BorderBrush}"
+     BorderThickness="{TemplateBinding BorderThickness}">
  <ToggleButton.Template>
             <ControlTemplate TargetType="ToggleButton">
        <Border Background="{TemplateBinding Background}"
