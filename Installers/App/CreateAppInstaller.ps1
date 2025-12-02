@@ -1,8 +1,19 @@
 # CreateAppInstaller.ps1
 # Creates app-only installer using NSIS (no model)
 
+# Read version from Directory.Build.props
+$buildPropsPath = ".\Directory.Build.props"
+if (Test-Path $buildPropsPath) {
+    [xml]$buildProps = Get-Content $buildPropsPath
+    $appVersion = $buildProps.Project.PropertyGroup.AppVersion
+    Write-Host "`nDetected version from Directory.Build.props: $appVersion" -ForegroundColor Green
+} else {
+    Write-Host "`nWarning: Directory.Build.props not found. Using default version." -ForegroundColor Yellow
+    $appVersion = "1.0.0"
+}
+
 Write-Host "`n========================================" -ForegroundColor Cyan
-Write-Host "  Build App-Only Installer v1.4.0" -ForegroundColor Cyan
+Write-Host "  Build App-Only Installer v$appVersion" -ForegroundColor Cyan
 Write-Host "  NSIS - YOLO OCR Only (Offline)" -ForegroundColor Cyan
 Write-Host "========================================`n" -ForegroundColor Cyan
 
@@ -150,7 +161,7 @@ $nsisScript = @"
 !include "MUI2.nsh"
 
 Name "ItemManager"
-OutFile "$outPath\ItemManager_App_v1.4.0.exe"
+OutFile "$outPath\ItemManager_App_v$appVersion.exe"
 InstallDir "`$LOCALAPPDATA\ItemManager"
 RequestExecutionLevel user
 
@@ -192,7 +203,7 @@ WriteUninstaller "`$INSTDIR\Uninstall.exe"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayName" "ItemManager"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "UninstallString" "`$INSTDIR\Uninstall.exe"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayIcon" "`$INSTDIR\ItemManager.exe"
-WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.4.0"
+WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "$appVersion"
 
 ; Installation complete - show simple message
 MessageBox MB_OK "ItemManager installed successfully!`$\r`$\n`$\r`$\n?? Start Menu: ItemManager`$\r`$\n?? Desktop: ItemManager shortcut`$\r`$\n`$\r`$\n?? OCR Text Recognition:`$\r`$\nGo to Tools tab in the app to set up OCR if you want to scan product labels.`$\r`$\n`$\r`$\nThe app is ready to use!"
@@ -223,20 +234,20 @@ if (-not (Test-Path $nsis)) {
 & $nsis "$tempPath\installer.nsi"
 
 if ($LASTEXITCODE -eq 0) {
-    # Cleanup
-    Remove-Item $tempPath -Recurse -Force
+# Cleanup
+Remove-Item $tempPath -Recurse -Force
     
-    $installer = "$outputPath\ItemManager_App_v1.4.0.exe"
-    $size = [math]::Round((Get-Item $installer).Length / 1MB, 2)
+$installer = "$outputPath\ItemManager_App_v$appVersion.exe"
+$size = [math]::Round((Get-Item $installer).Length / 1MB, 2)
     
-    Write-Host "`n========================================" -ForegroundColor Green
-    Write-Host "  ? App Installer Created!" -ForegroundColor Green
-    Write-Host "========================================" -ForegroundColor Green
-    Write-Host "`nFile: ItemManager_App_v1.4.0.exe" -ForegroundColor Cyan
-    Write-Host "Size: $size MB" -ForegroundColor Cyan
-    Write-Host "Location: $outputPath" -ForegroundColor Cyan
-    Write-Host "`nContents:" -ForegroundColor Yellow
-    Write-Host "  • ItemManager v1.4.0 (YOLO-Only Offline OCR)" -ForegroundColor Green
+Write-Host "`n========================================" -ForegroundColor Green
+Write-Host "  ? App Installer Created!" -ForegroundColor Green
+Write-Host "========================================" -ForegroundColor Green
+Write-Host "`nFile: ItemManager_App_v$appVersion.exe" -ForegroundColor Cyan
+Write-Host "Size: $size MB" -ForegroundColor Cyan
+Write-Host "Location: $outputPath" -ForegroundColor Cyan
+Write-Host "`nContents:" -ForegroundColor Yellow
+Write-Host "  • ItemManager v$appVersion (YOLO-Only Offline OCR)" -ForegroundColor Green
     Write-Host "  • .NET 8 Runtime" -ForegroundColor Green
     Write-Host "  • OCR dependency checker (interactive)" -ForegroundColor Green
     if ($includeEasyOcrModels) {

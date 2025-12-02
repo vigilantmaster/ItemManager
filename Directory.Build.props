@@ -1,0 +1,22 @@
+<Project>
+  <PropertyGroup>
+    <!-- Centralized Version Management -->
+    <!-- Update this version number to update the entire application -->
+    <AppVersion>1.4.1</AppVersion>
+    <AppVersionMajor>1</AppVersionMajor>
+    <AppVersionMinor>4</AppVersionMinor>
+    <AppVersionPatch>1</AppVersionPatch>
+    
+    <!-- Assembly Version (format: Major.Minor.Patch.0) -->
+    <Version>$(AppVersion)</Version>
+    <AssemblyVersion>$(AppVersion).0</AssemblyVersion>
+    <FileVersion>$(AppVersion).0</FileVersion>
+    
+    <!-- Product Information -->
+    <Company>Your Name</Company>
+    <Authors>Your Name</Authors>
+    <Product>ItemManager</Product>
+    <Description>Inventory Management System with Webcam Integration</Description>
+    <Copyright>Copyright © 2025 Your Name. All rights reserved.</Copyright>
+  </PropertyGroup>
+</Project>

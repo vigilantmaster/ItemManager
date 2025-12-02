@@ -9,15 +9,7 @@
     <ApplicationIcon>Resources\museum.ico</ApplicationIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     
-    <!-- Version and Product Information -->
-    <Version>1.4.1</Version>
-    <AssemblyVersion>1.4.1.0</AssemblyVersion>
-    <FileVersion>1.4.1.0</FileVersion>
-    <Company>Your Name</Company>
-    <Authors>Your Name</Authors>
-    <Product>ItemManager</Product>
-    <Description>Inventory Management System with OCR and Webcam Integration</Description>
-    <Copyright>Copyright © 2025 Your Name. All rights reserved.</Copyright>
+    <!-- Version and Product Information inherited from Directory.Build.props -->
     
     <!-- Suppress warnings for legacy package compatibility -->
     <NoWarn>$(NoWarn);NU1701</NoWarn>

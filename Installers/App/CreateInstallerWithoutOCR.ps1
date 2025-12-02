@@ -2,8 +2,19 @@
 # Creates app-only installer using NSIS (NO OCR functionality)
 # This version excludes all OCR-related packages, models, and dependency checks
 
+# Read version from Directory.Build.props
+$buildPropsPath = ".\Directory.Build.props"
+if (Test-Path $buildPropsPath) {
+    [xml]$buildProps = Get-Content $buildPropsPath
+    $appVersion = $buildProps.Project.PropertyGroup.AppVersion
+    Write-Host "`nDetected version from Directory.Build.props: $appVersion" -ForegroundColor Green
+} else {
+    Write-Host "`nWarning: Directory.Build.props not found. Using default version." -ForegroundColor Yellow
+    $appVersion = "1.0.0"
+}
+
 Write-Host "`n========================================" -ForegroundColor Cyan
-Write-Host "  Build App-Only Installer v1.4.1" -ForegroundColor Cyan
+Write-Host "  Build App-Only Installer v$appVersion" -ForegroundColor Cyan
 Write-Host "  NSIS - No OCR (Lightweight)" -ForegroundColor Cyan
 Write-Host "========================================`n" -ForegroundColor Cyan
 
@@ -92,7 +103,7 @@ $nsisScript = @"
 !include "MUI2.nsh"
 
 Name "ItemManager"
-OutFile "$outPath\ItemManager_NoOCR_v1.4.1.exe"
+OutFile "$outPath\ItemManager_NoOCR_v$appVersion.exe"
 InstallDir "`$LOCALAPPDATA\ItemManager"
 RequestExecutionLevel user
 
@@ -134,7 +145,7 @@ WriteUninstaller "`$INSTDIR\Uninstall.exe"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayName" "ItemManager (No OCR)"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "UninstallString" "`$INSTDIR\Uninstall.exe"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayIcon" "`$INSTDIR\ItemManager.exe"
-WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.4.1"
+WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "$appVersion"
 
 ; Installation complete - simple message WITHOUT OCR references
 MessageBox MB_OK "ItemManager installed successfully!`$\r`$\n`$\r`$\n?? Start Menu: ItemManager`$\r`$\n?? Desktop: ItemManager shortcut`$\r`$\n`$\r`$\nThe app is ready to use!`$\r`$\n`$\r`$\nNote: This version does NOT include OCR text recognition features."
@@ -168,17 +179,17 @@ if ($LASTEXITCODE -eq 0) {
 # Cleanup
 Remove-Item $tempPath -Recurse -Force
     
-$installer = "$outPath\ItemManager_NoOCR_v1.4.1.exe"
+$installer = "$outPath\ItemManager_NoOCR_v$appVersion.exe"
 $size = [math]::Round((Get-Item $installer).Length / 1MB, 2)
     
     Write-Host "`n========================================" -ForegroundColor Green
     Write-Host "  ? No-OCR Installer Created!" -ForegroundColor Green
     Write-Host "========================================" -ForegroundColor Green
-    Write-Host "`nFile: ItemManager_NoOCR_v1.4.1.exe" -ForegroundColor Cyan
+    Write-Host "`nFile: ItemManager_NoOCR_v$appVersion.exe" -ForegroundColor Cyan
     Write-Host "Size: $size MB" -ForegroundColor Cyan
     Write-Host "Location: $outputPath" -ForegroundColor Cyan
     Write-Host "`nContents:" -ForegroundColor Yellow
-    Write-Host "  ? ItemManager v1.4.1 (Core functionality only)" -ForegroundColor Green
+    Write-Host "  ? ItemManager v$appVersion (Core functionality only)" -ForegroundColor Green
     Write-Host "  ? .NET 8 Runtime" -ForegroundColor Green
     Write-Host "  ? No OCR functionality" -ForegroundColor Gray
     Write-Host "  ? No Python packages" -ForegroundColor Gray
