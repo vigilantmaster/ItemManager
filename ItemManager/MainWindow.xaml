@@ -197,15 +197,18 @@ ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
      Padding="{TemplateBinding Padding}">
    <ContentPresenter />
  </Border>
-        <ControlTemplate.Triggers>
-    <Trigger Property="IsHighlighted" Value="True">
-    <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentBrush}"/>
-  <Setter Property="Foreground" Value="#FFFFFFFF"/>
-           </Trigger>
-   <Trigger Property="IsSelected" Value="True">
-         <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentBrush}"/>
+         <ControlTemplate.Triggers>
+     <Trigger Property="IsHighlighted" Value="True">
+     <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentBrush}"/>
    <Setter Property="Foreground" Value="#FFFFFFFF"/>
-       </Trigger>
+            </Trigger>
+    <Trigger Property="IsSelected" Value="True">
+          <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentBrush}"/>
+    <Setter Property="Foreground" Value="#FFFFFFFF"/>
+        </Trigger>
+    <Trigger Property="IsEnabled" Value="False">
+     <Setter Property="Foreground" Value="#FF888888"/>
+        </Trigger>
      </ControlTemplate.Triggers>
         </ControlTemplate>
                 </Setter.Value>
