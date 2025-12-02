@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <Resource Include="Resources\museum.ico" />
+    <Resource Include="Resources\ItemIventoryFancyImage.png" />
   </ItemGroup>
 
   <ItemGroup>
