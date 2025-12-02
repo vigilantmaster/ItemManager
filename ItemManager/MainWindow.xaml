@@ -74,11 +74,11 @@
  </Setter>
  </Style>
 
- <!-- ComboBox style with tooltip timing (rich tooltip content provided per-control via ToolTip resource) -->
- <Style TargetType="ComboBox">
- <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
- <Setter Property="Foreground" Value="#FF000000"/>
- <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+  <!-- ComboBox style with tooltip timing (rich tooltip content provided per-control via ToolTip resource) -->
+  <Style TargetType="ComboBox">
+  <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+  <Setter Property="Foreground" Value="#FF87CEEB"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
  <Setter Property="BorderThickness" Value="1"/>
  <Setter Property="Padding" Value="5"/>
  <Setter Property="ToolTipService.InitialShowDelay" Value="1200"/>
@@ -104,12 +104,12 @@
         <ColumnDefinition Width="20"/>
    </Grid.ColumnDefinitions>
 <Border Grid.Column="1" Margin="0,0,5,0">
-<Path x:Name="Arrow"
- Grid.Column="1"
-      Fill="#FF000000"
-  HorizontalAlignment="Center"
-       VerticalAlignment="Center"
-        Data="M 0 0 L 4 4 L 8 0 Z"/>
+ <Path x:Name="Arrow"
+  Grid.Column="1"
+       Fill="#FF87CEEB"
+   HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+         Data="M 0 0 L 4 4 L 8 0 Z"/>
   </Border>
       </Grid>
  </Border>
@@ -124,22 +124,22 @@ ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
   Margin="5,3,23,3"
          VerticalAlignment="Center"
       HorizontalAlignment="Left">
- <ContentPresenter.Resources>
-   <Style TargetType="TextBlock">
- <Setter Property="Foreground" Value="#FF000000"/>
-  </Style>
-            </ContentPresenter.Resources>
+  <ContentPresenter.Resources>
+    <Style TargetType="TextBlock">
+  <Setter Property="Foreground" Value="#FF87CEEB"/>
+   </Style>
+             </ContentPresenter.Resources>
      </ContentPresenter>
-        <TextBox x:Name="PART_EditableTextBox"
-  Style="{x:Null}"
- HorizontalAlignment="Left"
-  VerticalAlignment="Center"
- Margin="5,3,23,3"
-    Focusable="True"
-    Background="Transparent"
-     Foreground="#FF000000"
-       Visibility="Hidden"
-         IsReadOnly="{TemplateBinding IsReadOnly}"/>
+         <TextBox x:Name="PART_EditableTextBox"
+   Style="{x:Null}"
+  HorizontalAlignment="Left"
+   VerticalAlignment="Center"
+  Margin="5,3,23,3"
+     Focusable="True"
+     Background="Transparent"
+      Foreground="#FF87CEEB"
+        Visibility="Hidden"
+          IsReadOnly="{TemplateBinding IsReadOnly}"/>
     <Popup Name="Popup"
     Placement="Bottom"
         IsOpen="{TemplateBinding IsDropDownOpen}"
@@ -183,10 +183,10 @@ ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
  </Setter>
         </Style>
 
-      <!-- ComboBoxItem style for dropdown items with dark text -->
-        <Style TargetType="ComboBoxItem">
-        <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
-          <Setter Property="Foreground" Value="#FF000000"/>
+       <!-- ComboBoxItem style for dropdown items with light blue text -->
+         <Style TargetType="ComboBoxItem">
+         <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+           <Setter Property="Foreground" Value="#FF87CEEB"/>
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="Template">
        <Setter.Value>
@@ -239,10 +239,10 @@ VerticalAlignment="Center"
       </Border>
      <ControlTemplate.Triggers>
       <Trigger Property="IsSelected" Value="True">
-      <Setter TargetName="Border" Property="Background" Value="{DynamicResource PanelBackgroundBrush}"/>
-        <Setter TargetName="Border" Property="BorderThickness" Value="1,1,1,0"/>
-       <Setter Property="Foreground" Value="#FF000000"/>
-   <Setter Property="FontWeight" Value="Bold"/>
+       <Setter TargetName="Border" Property="Background" Value="{DynamicResource PanelBackgroundBrush}"/>
+         <Setter TargetName="Border" Property="BorderThickness" Value="1,1,1,0"/>
+        <Setter Property="Foreground" Value="#FF87CEEB"/>
+    <Setter Property="FontWeight" Value="Bold"/>
       </Trigger>
      <Trigger Property="IsSelected" Value="False">
      <Setter TargetName="Border" Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
@@ -258,10 +258,10 @@ VerticalAlignment="Center"
          </Setter>
     </Style>
     
-    <!-- DataGrid ColumnHeader style for better visibility -->
-    <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
-        <Setter Property="Foreground" Value="#FF000000"/>
+     <!-- DataGrid ColumnHeader style for better visibility -->
+     <Style TargetType="DataGridColumnHeader">
+         <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}"/>
+         <Setter Property="Foreground" Value="#FFFFFFFF"/>
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Padding" Value="8,5"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
