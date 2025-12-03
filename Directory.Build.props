@@ -2,10 +2,10 @@
   <PropertyGroup>
     <!-- Centralized Version Management -->
     <!-- Update this version number to update the entire application -->
-    <AppVersion>1.4.1</AppVersion>
+    <AppVersion>1.5.0</AppVersion>
     <AppVersionMajor>1</AppVersionMajor>
-    <AppVersionMinor>4</AppVersionMinor>
-    <AppVersionPatch>1</AppVersionPatch>
+    <AppVersionMinor>5</AppVersionMinor>
+    <AppVersionPatch>0</AppVersionPatch>
     
     <!-- Assembly Version (format: Major.Minor.Patch.0) -->
     <Version>$(AppVersion)</Version>
