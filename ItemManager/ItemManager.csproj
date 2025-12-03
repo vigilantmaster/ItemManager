@@ -9,7 +9,10 @@
     <ApplicationIcon>Resources\museum.ico</ApplicationIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     
-    <!-- Version and Product Information inherited from Directory.Build.props -->
+    <!-- Version and Product Information -->
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     
     <!-- Suppress warnings for legacy package compatibility -->
     <NoWarn>$(NoWarn);NU1701</NoWarn>
@@ -26,6 +29,7 @@
 
   <ItemGroup>
     <Resource Include="Resources\museum.ico" />
+    <Resource Include="Resources\ItemIventoryFancyImage.png" />
   </ItemGroup>
 
   <ItemGroup>

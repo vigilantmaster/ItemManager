@@ -157,5 +157,55 @@ namespace ItemManager
                 .Take(10);
         }
 
+        /// <summary>
+        /// Tracks mouse movement over the Submit tab to detect hover over decorative image.
+        /// Changes image opacity based on mouse position to reveal buttons underneath.
+        /// </summary>
+        private void SubmitTabGrid_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (DecorativeImage == null || SubmitTabGrid == null) return;
+
+            // Get mouse position relative to the grid
+            var mousePos = e.GetPosition(SubmitTabGrid);
+            
+            // Get the decorative image's position and size
+            var imagePos = DecorativeImage.TransformToAncestor(SubmitTabGrid).Transform(new Point(0, 0));
+            var imageWidth = DecorativeImage.ActualWidth;
+            var imageHeight = DecorativeImage.ActualHeight;
+            
+            // Check if mouse is over the image area
+            bool isOverImage = mousePos.X >= imagePos.X && 
+                              mousePos.X <= imagePos.X + imageWidth &&
+                              mousePos.Y >= imagePos.Y && 
+                              mousePos.Y <= imagePos.Y + imageHeight;
+            
+            // Update opacity based on hover state
+            DecorativeImage.Opacity = isOverImage ? 0.15 : 0.85;
+        }
+
+        /// <summary>
+        /// Handles mouse entering the decorative image area (not used with IsHitTestVisible=False).
+        /// Kept for potential future use.
+        /// </summary>
+        private void DecorativeImage_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (DecorativeImage != null)
+            {
+                DecorativeImage.Opacity = 0.15;
+            }
+        }
+
+        /// <summary>
+        /// Handles mouse leaving the decorative image area (not used with IsHitTestVisible=False).
+        /// Kept for potential future use.
+        /// </summary>
+        private void DecorativeImage_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (DecorativeImage != null)
+            {
+                DecorativeImage.Opacity = 0.85;
+            }
+        }
+
     }
 }
