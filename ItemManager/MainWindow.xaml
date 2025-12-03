@@ -402,6 +402,14 @@ VerticalAlignment="Center"
                                 Margin="0,0,0,10" 
                                 Height="36"/>
                         
+                        <!-- Keep Crop Selection checkbox -->
+                        <CheckBox x:Name="ChkKeepCropSelection" 
+                                  Content="Keep crop selection" 
+                                  IsChecked="True" 
+                                  Margin="0,0,0,10" 
+                                  Foreground="{DynamicResource ForegroundBrush}"
+                                  ToolTip="When checked, the crop box will stay visible after cropping so you can crop the same area again without redrawing."/>
+                        
                         <!-- Crop action buttons -->
                         <Grid>
                             <Grid.RowDefinitions>

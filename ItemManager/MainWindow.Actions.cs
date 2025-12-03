@@ -861,18 +861,32 @@ namespace ItemManager
   // Handle crop mode
   if (_isCropModeActive)
   {
-      // If there's already a selection, clear it automatically to allow redrawing
+      // Check if we should keep the crop selection
+      bool keepSelection = ChkKeepCropSelection?.IsChecked == true;
+      
+      // If there's already a selection, only clear it if keep selection is disabled
+      // or if user explicitly wants to redraw
       if (_cropRect.Width > 0 || _cropRect.Height > 0 || CropRectangle.Visibility == Visibility.Visible)
       {
-          _cropRect = Rect.Empty;
-          
-          // Hide Clear Selection button if it was showing
-          if (BtnClearSelection != null)
+          if (!keepSelection)
           {
-              BtnClearSelection.Visibility = Visibility.Collapsed;
+              _cropRect = Rect.Empty;
+              
+              // Hide Clear Selection button if it was showing
+              if (BtnClearSelection != null)
+              {
+                  BtnClearSelection.Visibility = Visibility.Collapsed;
+              }
+              
+              System.Diagnostics.Debug.WriteLine("[Crop] Previous selection cleared (keep selection OFF), starting new selection");
           }
-          
-          System.Diagnostics.Debug.WriteLine("[Crop] Previous selection cleared, starting new selection");
+          else
+          {
+              // With keep selection enabled, user needs to clear selection explicitly before redrawing
+              // Don't start a new crop, just ignore the click
+              System.Diagnostics.Debug.WriteLine("[Crop] Selection kept, click ignored. User must clear selection to redraw.");
+              return;
+          }
       }
       
       _isCropping = true; 
@@ -1033,16 +1047,42 @@ namespace ItemManager
          _frozenImage = cropped;
      }
 
-     // Update UI state
-     CropRectangle.Visibility = Visibility.Collapsed;
-     BtnCropImage.Visibility = Visibility.Collapsed;
-     BtnClearSelection.Visibility = Visibility.Collapsed;
-     BtnResetCrop.Visibility = Visibility.Visible;
-     StatusHint.Text = "Image cropped. Click 'Reset Crop' to restore original.";
+     // Check if we should keep the crop selection
+     bool keepSelection = ChkKeepCropSelection?.IsChecked == true;
      
-     ExitCropMode();
-     
-     System.Diagnostics.Debug.WriteLine($"[Crop] Image cropped to {cropArea.Width}x{cropArea.Height}");
+     if (keepSelection)
+     {
+         // Keep the crop rectangle visible and in crop mode
+         // Crop button stays enabled so user can crop again
+         BtnCropImage.Visibility = Visibility.Visible;
+         BtnCropImage.IsEnabled = true;
+         BtnResetCrop.Visibility = Visibility.Visible;
+         BtnClearSelection.Visibility = Visibility.Visible;
+         CropRectangle.Visibility = Visibility.Visible;
+         
+         // Stay in crop mode
+         if (!_isCropModeActive)
+         {
+             EnterCropMode();
+         }
+         
+         StatusHint.Text = "Image cropped. Selection kept - you can crop again or click 'Clear Selection' to redraw.";
+         
+         System.Diagnostics.Debug.WriteLine($"[Crop] Image cropped to {cropArea.Width}x{cropArea.Height}, selection kept");
+     }
+     else
+     {
+         // Original behavior - hide crop selection and exit crop mode
+         CropRectangle.Visibility = Visibility.Collapsed;
+         BtnCropImage.Visibility = Visibility.Collapsed;
+         BtnClearSelection.Visibility = Visibility.Collapsed;
+         BtnResetCrop.Visibility = Visibility.Visible;
+         StatusHint.Text = "Image cropped. Click 'Reset Crop' to restore original.";
+         
+         ExitCropMode();
+         
+         System.Diagnostics.Debug.WriteLine($"[Crop] Image cropped to {cropArea.Width}x{cropArea.Height}");
+     }
  }
 
  private void BtnResetCrop_Click(object sender, RoutedEventArgs e)
@@ -1053,25 +1093,50 @@ namespace ItemManager
          _frozenImage = _originalImage;
      }
      
-     // Reset crop state
-     CropRectangle.Visibility = Visibility.Collapsed;
-     BtnCropImage.Visibility = Visibility.Visible;
-     BtnCropImage.IsEnabled = false;  // Disabled until new selection
-     BtnResetCrop.Visibility = Visibility.Collapsed;
+     // Check if we should keep the crop selection
+     bool keepSelection = ChkKeepCropSelection?.IsChecked == true;
      
-     if (BtnClearSelection != null)
+     if (keepSelection && _cropRect.Width > 0 && _cropRect.Height > 0)
      {
-         BtnClearSelection.Visibility = Visibility.Collapsed;
+         // Keep the existing crop selection visible
+         CropRectangle.Visibility = Visibility.Visible;
+         BtnCropImage.Visibility = Visibility.Visible;
+         BtnCropImage.IsEnabled = true;
+         BtnResetCrop.Visibility = Visibility.Collapsed;
+         BtnClearSelection.Visibility = Visibility.Visible;
+         
+         // Stay in crop mode
+         if (!_isCropModeActive)
+         {
+             EnterCropMode();
+         }
+         
+         StatusHint.Text = "Original image restored. Previous selection kept - you can crop again or clear selection.";
+         
+         System.Diagnostics.Debug.WriteLine("[Crop] Reset to original image, selection kept");
      }
-     
-     _cropRect = Rect.Empty;
-     
-     // Re-enter crop mode so user can draw new selection
-     EnterCropMode();
-     
-     StatusHint.Text = "Original image restored. Click and drag to draw a crop area.";
-     
-     System.Diagnostics.Debug.WriteLine("[Crop] Reset to original image, Crop mode active");
+     else
+     {
+         // Original behavior - clear selection
+         CropRectangle.Visibility = Visibility.Collapsed;
+         BtnCropImage.Visibility = Visibility.Visible;
+         BtnCropImage.IsEnabled = false;  // Disabled until new selection
+         BtnResetCrop.Visibility = Visibility.Collapsed;
+         
+         if (BtnClearSelection != null)
+         {
+             BtnClearSelection.Visibility = Visibility.Collapsed;
+         }
+         
+         _cropRect = Rect.Empty;
+         
+         // Re-enter crop mode so user can draw new selection
+         EnterCropMode();
+         
+         StatusHint.Text = "Original image restored. Click and drag to draw a crop area.";
+         
+         System.Diagnostics.Debug.WriteLine("[Crop] Reset to original image, Crop mode active");
+     }
  }
 
  private void BtnClearSelection_Click(object sender, RoutedEventArgs e)
