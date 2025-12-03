@@ -188,6 +188,7 @@ namespace ItemManager
   
   // Clear any existing crop rectangle from previous image
   _cropRect = Rect.Empty;
+  _justResetCrop = false;
   CropRectangle.Visibility = Visibility.Collapsed;
   
   // Enter crop mode automatically so user can start drawing
@@ -238,6 +239,8 @@ namespace ItemManager
  BtnCropImage.Visibility = Visibility.Collapsed;
  BtnResetCrop.Visibility = Visibility.Collapsed;
  CropRectangle.Visibility = Visibility.Collapsed;
+ _cropRect = Rect.Empty;
+ _justResetCrop = false;
 
  // Size Canvas and Image for webcam display
  double maxWidth = 800;
