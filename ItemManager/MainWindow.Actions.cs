@@ -225,6 +225,10 @@ namespace ItemManager
       BtnClearSelection.Visibility = Visibility.Collapsed;
   }
   
+  // Clear any existing crop rectangle from previous image
+  _cropRect = Rect.Empty;
+  CropRectangle.Visibility = Visibility.Collapsed;
+  
   // Enter crop mode automatically so user can start drawing
   EnterCropMode();
   
@@ -864,12 +868,15 @@ namespace ItemManager
       // Check if we should keep the crop selection
       bool keepSelection = ChkKeepCropSelection?.IsChecked == true;
       
-      // If there's already a selection, only clear it if keep selection is disabled
-      // or if user explicitly wants to redraw
-      if (_cropRect.Width > 0 || _cropRect.Height > 0 || CropRectangle.Visibility == Visibility.Visible)
+      // If there's already a VALID selection (width/height > 5), only clear it if keep selection is disabled
+      // A valid selection means the user has drawn a crop box that's big enough
+      bool hasValidSelection = _cropRect.Width > 5 && _cropRect.Height > 5;
+      
+      if (hasValidSelection)
       {
           if (!keepSelection)
           {
+              // Keep selection is OFF - clear the selection and allow redrawing
               _cropRect = Rect.Empty;
               
               // Hide Clear Selection button if it was showing
@@ -882,13 +889,14 @@ namespace ItemManager
           }
           else
           {
-              // With keep selection enabled, user needs to clear selection explicitly before redrawing
-              // Don't start a new crop, just ignore the click
-              System.Diagnostics.Debug.WriteLine("[Crop] Selection kept, click ignored. User must clear selection to redraw.");
+              // Keep selection is ON and there's a valid selection
+              // Don't allow redrawing - user must clear selection explicitly
+              System.Diagnostics.Debug.WriteLine("[Crop] Valid selection exists and keep selection is ON. User must clear selection to redraw.");
               return;
           }
       }
       
+      // No valid selection exists, or it was just cleared - allow drawing
       _isCropping = true; 
       _cropStartPoint = position;
       

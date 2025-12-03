@@ -176,18 +176,22 @@ namespace ItemManager
  //5. Stop the webcam stream
  StopWebcam();
  
- //6. Show crop button (disabled until selection is made)
- BtnCropImage.Visibility = Visibility.Visible;
- BtnCropImage.IsEnabled = false;  // Disabled until selection
- BtnResetCrop.Visibility = Visibility.Collapsed;
- 
- if (BtnClearSelection != null)
- {
-     BtnClearSelection.Visibility = Visibility.Collapsed;
- }
- 
- // Enter crop mode automatically so user can start drawing
- EnterCropMode();
+  //6. Show crop button (disabled until selection is made)
+  BtnCropImage.Visibility = Visibility.Visible;
+  BtnCropImage.IsEnabled = false;  // Disabled until selection
+  BtnResetCrop.Visibility = Visibility.Collapsed;
+  
+  if (BtnClearSelection != null)
+  {
+      BtnClearSelection.Visibility = Visibility.Collapsed;
+  }
+  
+  // Clear any existing crop rectangle from previous image
+  _cropRect = Rect.Empty;
+  CropRectangle.Visibility = Visibility.Collapsed;
+  
+  // Enter crop mode automatically so user can start drawing
+  EnterCropMode();
  
  System.Diagnostics.Debug.WriteLine("[Webcam] Image frozen, Crop mode active, ready to draw");
 

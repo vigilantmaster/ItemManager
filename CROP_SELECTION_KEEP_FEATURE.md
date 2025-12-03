@@ -87,3 +87,15 @@ Implemented a "Keep crop selection" checkbox feature that allows users to keep t
 - The checkbox state is checked before modifying UI elements after crop operations
 - Crop mode state is properly managed to ensure the UI stays consistent
 - Debug logging included for troubleshooting
+
+## Bug Fixes Applied
+### Issue: Crop box not showing up for initial crop
+**Root Cause**: The logic was checking for any visible crop rectangle, not validating if there was an actual valid selection (width/height > 5). When "Keep crop selection" was checked by default, it would block initial drawing if the rectangle had any visibility or dimensions.
+
+**Solution**: 
+1. Changed the mouse down handler to only block redrawing when there's a **valid** selection (width > 5 AND height > 5)
+2. Added explicit clearing of `_cropRect` and hiding of `CropRectangle` when loading new images (both from file and webcam)
+3. This ensures:
+   - Initial crop drawing always works
+   - Valid selections are protected when "Keep crop selection" is enabled
+   - New images start with a clean slate
