@@ -8,11 +8,64 @@
 
 ## ?? What's New in Version 1.5.0
 
-### Major Feature: Enhanced Crop Selection System
+### Major Features
 
-This release focuses on significant improvements to the image cropping workflow, making it more flexible, intuitive, and powerful.
+#### ?? **NEW: Google Gemini AI Value Search**
 
-#### ?? Key Improvements
+The biggest feature in this release! Use AI-powered image analysis to automatically estimate item values.
+
+**Key Capabilities:**
+- ?? **AI-Powered Valuation:** Send item photos to Google Gemini for instant value estimation
+- ?? **Smart Value Extraction:** Automatically extracts and calculates median values from price ranges
+- ?? **Follow-up Questions:** Ask Gemini additional questions about items for more context
+- ?? **Seamless Integration:** New "Find Value" tab with shared image state between Submit and Find Value tabs
+- ?? **One-Click Transfer:** Found values transfer directly to Submit tab with one click
+- ?? **First-Run Setup:** Guided setup dialog helps users get their free Google Gemini API key
+- ?? **Secure Storage:** API keys stored safely in user settings (not in the application)
+- ? **Connection Testing:** Test API key before saving to ensure it works
+
+**New UI Elements:**
+- "?? Find Value" button next to Value field in Submit New Item tab
+- Complete Find Value tab with image preview and search controls
+- Setup dialog with direct link to Google AI Studio
+- Internet connectivity detection and status messages
+
+**How It Works:**
+1. Capture or select item image
+2. Click "?? Find Value" button
+3. First-time users are guided to get free API key from Google
+4. AI analyzes image and provides estimated value
+5. Value transfers back to Submit tab automatically
+
+**Documentation Added:**
+- `GEMINI_VALUE_SEARCH_FEATURE.md` - Complete technical documentation
+- `QUICK_START_VALUE_SEARCH.md` - User-friendly setup guide
+- `GEMINI_API_KEY_MANAGEMENT.md` - Security and deployment options
+
+---
+
+#### ? **Category Persistence**
+
+Never re-type categories again!
+
+**What's New:**
+- ?? Remembers the last category you used
+- ?? Persists across application restarts
+- ?? Works for both dropdown selections and custom entries
+- ? Automatically pre-fills on next item submission
+
+**Settings Storage:**
+- Stored in `Properties.Settings.Default.LastCategory`
+- Saved automatically when submitting items
+- User-specific (works correctly on shared computers)
+
+---
+
+#### ??? Enhanced Crop Selection System
+
+Significant improvements to image cropping workflow.
+
+**Key Improvements:**
 
 1. **Flexible Selection Behavior**
    - Users can now BOTH click "Crop" to use existing selection OR click and drag to draw new one

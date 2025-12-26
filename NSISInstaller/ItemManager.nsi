@@ -12,17 +12,17 @@
 ; GENERAL CONFIGURATION
 ; ========================================
 Name "ItemManager"
-OutFile "ItemManager_Setup_v1.0.0.exe"
+OutFile "ItemManager_Setup_v1.5.0.exe"
 InstallDir "$LOCALAPPDATA\ItemManager"
 RequestExecutionLevel user
 
 ; Version information
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.5.0.0"
 VIAddVersionKey "ProductName" "ItemManager"
-VIAddVersionKey "FileVersion" "1.0.0"
-VIAddVersionKey "ProductVersion" "1.0.0"
+VIAddVersionKey "FileVersion" "1.5.0"
+VIAddVersionKey "ProductVersion" "1.5.0"
 VIAddVersionKey "FileDescription" "ItemManager Setup"
-VIAddVersionKey "LegalCopyright" "© 2024 Your Name"
+VIAddVersionKey "LegalCopyright" "© 2025 Your Name"
 
 ; ========================================
 ; MODERN UI CONFIGURATION
@@ -30,7 +30,7 @@ VIAddVersionKey "LegalCopyright" "© 2024 Your Name"
 !define MUI_ICON "museum.ico"
 !define MUI_UNICON "museum.ico"
 !define MUI_HEADERIMAGE
-!define MUI_WELCOMEPAGE_TITLE "Welcome to ItemManager v1.0.0 Setup"
+!define MUI_WELCOMEPAGE_TITLE "Welcome to ItemManager v1.5.0 Setup"
 !define MUI_WELCOMEPAGE_TEXT "This wizard will guide you through the installation of ItemManager.$\r$\n$\r$\nItemManager is an inventory management system with OCR and webcam integration.$\r$\n$\r$\nClick Next to continue."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\ItemManager.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch ItemManager now"
