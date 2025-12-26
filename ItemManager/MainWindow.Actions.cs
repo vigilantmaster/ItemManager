@@ -339,6 +339,7 @@ namespace ItemManager
  if (!_isEditMode)
  {
  _lastUsedCategory = CmbCategory.Text.Trim();
+ SaveLastCategory(_lastUsedCategory);
  // Don't overwrite camera/webcam state if already set (e.g., from freeze capture)
  // Only update if we haven't captured from webcam
  if (_frozenImage == null)
@@ -347,6 +348,7 @@ namespace ItemManager
  _wasWebcamRunning = _isWebcamRunning;
  }
  }
+
 
   string message = _isEditMode ? "Item successfully updated!" : $"Item successfully saved with ID: {itemId}";
   

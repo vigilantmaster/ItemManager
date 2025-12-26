@@ -19,6 +19,7 @@
     <PackageReference Include="AForge.Video" Version="2.2.5" />
     <PackageReference Include="AForge.Video.DirectShow" Version="2.2.5" />
     <PackageReference Include="ClosedXML" Version="0.105.0" />
+    <PackageReference Include="Mscc.GenerativeAI" Version="3.0.0" />
     <PackageReference Include="System.Drawing.Common" Version="9.0.10" />
     <!-- Tesseract removed - YOLO + EasyOCR used instead -->
   </ItemGroup>

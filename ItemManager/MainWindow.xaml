@@ -298,7 +298,7 @@ VerticalAlignment="Center"
     
     <Grid>
         <!-- TabControl uses the PanelBackgroundBrush for panel areas -->
-      <TabControl Background="{DynamicResource PanelBackgroundBrush}" Foreground="{DynamicResource ForegroundBrush}">
+      <TabControl x:Name="MainTabControl" Background="{DynamicResource PanelBackgroundBrush}" Foreground="{DynamicResource ForegroundBrush}">
             <TabItem Header="Submit New Item">
                 <Grid x:Name="SubmitTabGrid" Margin="10" MouseMove="SubmitTabGrid_MouseMove">
                     <Grid.ColumnDefinitions>
@@ -519,10 +519,27 @@ VerticalAlignment="Center"
                         <Label Content="Description" FontWeight="Bold"/>
                         <TextBox x:Name="TxtDescription" Height="80" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10" TabIndex="4" ToolTip="{StaticResource TipDescription}"/>
 
+
                         <Label Content="Value (Price)" FontWeight="Bold"/>
-                        <Border CornerRadius="6" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Background="{DynamicResource ControlBackgroundBrush}" Margin="0,0,0,20">
-                            <TextBox x:Name="TxtValue" Height="36" Padding="6,6,6,6" BorderThickness="0" Background="Transparent" TabIndex="5" ToolTip="{StaticResource TipValue}"/>
-                        </Border>
+                        <Grid Margin="0,0,0,20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <Border Grid.Column="0" CornerRadius="6" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Background="{DynamicResource ControlBackgroundBrush}" Margin="0,0,5,0">
+                                <TextBox x:Name="TxtValue" Height="36" Padding="6,6,6,6" BorderThickness="0" Background="Transparent" TabIndex="5" ToolTip="{StaticResource TipValue}"/>
+                            </Border>
+                            
+                            <Button x:Name="BtnGoToFindValue" 
+                                    Grid.Column="1" 
+                                    Content="🔍 Find Value" 
+                                    Height="36" 
+                                    Width="120"
+                                    Click="BtnGoToFindValue_Click"
+                                    ToolTip="Use Google Gemini to search for the value of this item online"/>
+                        </Grid>
+
 
                         <!-- Submit/Update button uses AccentBrush for prominence -->
                         <Button x:Name="BtnSubmit" Content="Submit Item" FontWeight="Bold" Height="40" Click="BtnSubmit_Click" Background="{DynamicResource AccentBrush}" TabIndex="6" ToolTip="{StaticResource TipSubmit}"/>
@@ -549,6 +566,217 @@ VerticalAlignment="Center"
                            MouseEnter="DecorativeImage_MouseEnter"
                            MouseLeave="DecorativeImage_MouseLeave"
                            ToolTip="Inventory reference"/>
+                </Grid>
+            </TabItem>
+
+            <!-- Find Value Tab -->
+            <TabItem Header="Find Value" Name="FindValueTab" GotFocus="FindValueTab_GotFocus">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left Column: Image and Controls (mirroring Submit tab) -->
+                    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,10,0">
+                            <!-- Status hint -->
+                            <TextBlock x:Name="StatusHintFindValue" 
+                                      Foreground="{DynamicResource ForegroundBrush}" 
+                                      Margin="0,0,0,8" 
+                                      FontSize="13" 
+                                      TextWrapping="Wrap"
+                                      Background="{DynamicResource ControlBackgroundBrush}"
+                                      Padding="8,6"
+                                      LineHeight="20"
+                                      MaxWidth="800"
+                                      MinHeight="24"
+                                      Text="This image will be used to search for value online"
+                                      VerticalAlignment="Center"/>
+                            
+                            <!-- Image preview -->
+                            <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                    BorderThickness="1" 
+                                    MinHeight="300"
+                                    MaxHeight="600"
+                                    Background="{DynamicResource ControlBackgroundBrush}">
+                                <Canvas x:Name="ImageCanvasFindValue" ClipToBounds="True">
+                                    <Image x:Name="ImgPreviewFindValue" 
+                                           Stretch="Uniform"/>
+                                </Canvas>
+                            </Border>
+
+                            <!-- Camera controls (same as Submit tab) -->
+                            <Grid Margin="0,10,0,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                            
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Label Content="Select Camera:" Grid.Row="0" Grid.Column="0" VerticalAlignment="Bottom"/>
+                                <ComboBox x:Name="CboCamerasFindValue" Grid.Row="0" Grid.Column="1" Margin="5,0,0,0"/>
+
+                                <Button x:Name="BtnCaptureWebcamFindValue" Grid.Row="1" Grid.Column="0" Content="Start Webcam" Margin="0,10,5,0" Height="30"/>
+                                <Button x:Name="BtnChooseFileFindValue" Grid.Row="1" Grid.Column="1" Content="Choose Image File" Margin="5,10,0,0" Height="30"/>
+
+                                <Button x:Name="BtnFreezeCaptureFindValue" 
+                                        Grid.Row="2" 
+                                        Grid.Column="0"
+                                        Grid.ColumnSpan="2"
+                                        Content="Take Picture" 
+                                        Margin="0,10,0,0" 
+                                        Height="32"
+                                        Visibility="Collapsed"/>
+                            </Grid>
+
+                            <!-- Image Editing section -->
+                            <Label Content="Image Editing" FontWeight="Bold" Margin="0,20,0,5"/>
+                            
+                            <Button x:Name="BtnEnterCropModeFindValue" 
+                                    Content="Enable Crop Mode" 
+                                    Margin="0,0,0,10" 
+                                    Height="36"/>
+                            
+                            <CheckBox x:Name="ChkKeepCropSelectionFindValue" 
+                                      Content="Keep crop selection" 
+                                      IsChecked="True" 
+                                      Margin="0,0,0,10" 
+                                      Foreground="{DynamicResource ForegroundBrush}"/>
+                            
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                            
+                                <Button x:Name="BtnClearSelectionFindValue" 
+                                        Grid.Row="0"
+                                        Grid.Column="0"
+                                        Grid.ColumnSpan="2"
+                                        Content="🗙 Clear Selection" 
+                                        Margin="0,0,0,5" 
+                                        Height="36"
+                                        Visibility="Collapsed"/>
+                            
+                                <Button x:Name="BtnCropImageFindValue" 
+                                        Grid.Row="1"
+                                        Grid.Column="0"
+                                        Content="✂️ Crop" 
+                                        Margin="0,0,5,0" 
+                                        Height="36"
+                                        Visibility="Collapsed"/>
+                            
+                                <Button x:Name="BtnResetCropFindValue" 
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        Content="🔄 Reset Crop" 
+                                        Margin="5,0,0,0" 
+                                        Height="36"
+                                        Visibility="Collapsed"/>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Right Column: Value Search Results -->
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <TextBlock Text="🔍 Find Item Value with Google Gemini" 
+                                       FontSize="18" 
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Margin="0,0,0,15"
+                                       TextWrapping="Wrap"/>
+
+                            <!-- Search button -->
+                            <Button x:Name="BtnSearchValue" 
+                                    Content="Search for Value" 
+                                    FontWeight="Bold"
+                                    Height="50" 
+                                    Margin="0,0,0,15"
+                                    Click="BtnSearchValue_Click"
+                                    Background="{DynamicResource AccentBrush}"
+                                    ToolTip="Use Google Gemini AI to search for the market value of this item"/>
+
+                            <!-- Search results -->
+                            <Label Content="Search Results:" FontWeight="Bold"/>
+                            <Border BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                    BorderThickness="1" 
+                                    Background="{DynamicResource ControlBackgroundBrush}"
+                                    Margin="0,0,0,15">
+                                <TextBox x:Name="TxtGeminiResponse" 
+                                         Height="200" 
+                                         TextWrapping="Wrap" 
+                                         AcceptsReturn="True" 
+                                         VerticalScrollBarVisibility="Auto"
+                                         IsReadOnly="True"
+                                         Padding="8"/>
+                            </Border>
+
+                            <!-- Found value input -->
+                            <Label Content="Estimated Value:" FontWeight="Bold"/>
+                            <Border CornerRadius="6" 
+                                    BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                    BorderThickness="1" 
+                                    Background="{DynamicResource ControlBackgroundBrush}" 
+                                    Margin="0,0,0,15">
+                                <TextBox x:Name="TxtFoundValue" 
+                                         Height="40" 
+                                         Padding="8" 
+                                         BorderThickness="0" 
+                                         Background="Transparent"
+                                         FontSize="16"
+                                         FontWeight="Bold"
+                                         TextChanged="TxtFoundValue_TextChanged"
+                                         ToolTip="You can modify this value before transferring it"/>
+                            </Border>
+
+                            <!-- Follow-up question section -->
+                            <Label Content="Ask Follow-up Question:" FontWeight="Bold"/>
+                            <Border CornerRadius="6" 
+                                    BorderBrush="{DynamicResource ControlBorderBrush}" 
+                                    BorderThickness="1" 
+                                    Background="{DynamicResource ControlBackgroundBrush}" 
+                                    Margin="0,0,0,10">
+                                <TextBox x:Name="TxtFollowUpQuestion" 
+                                         Height="60" 
+                                         TextWrapping="Wrap"
+                                         AcceptsReturn="True"
+                                         Padding="8" 
+                                         BorderThickness="0" 
+                                         Background="Transparent"
+                                         ToolTip="Ask Gemini additional questions about this item"/>
+                            </Border>
+
+                            <Button x:Name="BtnAskQuestion" 
+                                    Content="Ask Question" 
+                                    Height="40" 
+                                    Margin="0,0,0,20"
+                                    Click="BtnAskQuestion_Click"
+                                    IsEnabled="False"
+                                    ToolTip="Get more information from Gemini about this item"/>
+
+                            <!-- Transfer value button -->
+                            <Button x:Name="BtnTransferValue" 
+                                    Content="✓ Transfer Value to Submit Tab" 
+                                    FontWeight="Bold"
+                                    Height="50" 
+                                    Click="BtnTransferValue_Click"
+                                    Background="#4CAF50"
+                                    Foreground="White"
+                                    IsEnabled="False"
+                                    ToolTip="Copy this value and return to the Submit New Item tab"/>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </TabItem>
 

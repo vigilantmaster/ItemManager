@@ -22,5 +22,29 @@ namespace ItemManager.Properties {
                 return defaultInstance;
             }
         }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string LastCategory {
+            get {
+                return ((string)(this["LastCategory"]));
+            }
+            set {
+                this["LastCategory"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string GeminiApiKey {
+            get {
+                return ((string)(this["GeminiApiKey"]));
+            }
+            set {
+                this["GeminiApiKey"] = value;
+            }
+        }
     }
 }

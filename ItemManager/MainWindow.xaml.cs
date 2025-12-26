@@ -47,12 +47,44 @@ namespace ItemManager
             // Load existing data
             LoadCategories();
             LoadItemsToGrid();
+            
+            // Load last used category from settings
+            LoadLastCategory();
 
             // Ensure any running webcam is stopped when the window closes
             this.Closing += MainWindow_Closing;
         }
 
         // Events are wired in XAML; no additional bindings required
+        
+        private void LoadLastCategory()
+        {
+            try
+            {
+                string? lastCategory = Properties.Settings.Default.LastCategory;
+                if (!string.IsNullOrWhiteSpace(lastCategory))
+                {
+                    _lastUsedCategory = lastCategory;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to load last category: {ex.Message}");
+            }
+        }
+        
+        private void SaveLastCategory(string category)
+        {
+            try
+            {
+                Properties.Settings.Default.LastCategory = category;
+                Properties.Settings.Default.Save();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to save last category: {ex.Message}");
+            }
+        }
 
         private void LoadVersionInfo()
         {
@@ -81,6 +113,9 @@ namespace ItemManager
             
             // Initialize autocomplete for form fields
             InitializeAutocomplete();
+            
+            // Initialize Gemini for value search
+            InitializeGemini();
             
             // Gemini removed - not needed for offline environment
             // UpdateGeminiStatus();
