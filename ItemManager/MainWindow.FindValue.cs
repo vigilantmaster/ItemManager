@@ -44,6 +44,37 @@ namespace ItemManager
             }
         }
 
+        private bool EnsureGeminiConfigured()
+        {
+            // Check if we already have a valid API key
+            string apiKey = Properties.Settings.Default.GeminiApiKey ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(apiKey))
+            {
+                if (_geminiHelper == null)
+                {
+                    _geminiHelper = new GeminiHelper(apiKey);
+                }
+                return true;
+            }
+
+            // Show setup dialog
+            var setupDialog = new Views.GeminiSetupDialog
+            {
+                Owner = this
+            };
+
+            bool? result = setupDialog.ShowDialog();
+
+            if (result == true && setupDialog.KeyWasSaved)
+            {
+                // Reinitialize with new key
+                InitializeGemini();
+                return _geminiHelper != null;
+            }
+
+            return false;
+        }
+
         private void BtnGoToFindValue_Click(object sender, RoutedEventArgs e)
         {
             // Save current state from Submit New Item tab
@@ -119,8 +150,8 @@ namespace ItemManager
             else if (_geminiHelper == null)
             {
                 TxtGeminiResponse.Text = "Gemini is not configured.\n\n" +
-                                        "Please set up your Google Gemini API key in the application settings.";
-                BtnSearchValue.IsEnabled = false;
+                                        "Click 'Search for Value' to set up your Google Gemini API key.";
+                BtnSearchValue.IsEnabled = true; // Enable so user can trigger setup
                 BtnAskQuestion.IsEnabled = false;
             }
             else
@@ -170,9 +201,12 @@ namespace ItemManager
                     return;
                 }
 
-                if (_geminiHelper == null)
+                // Ensure Gemini is configured (this will show setup dialog if needed)
+                if (!EnsureGeminiConfigured())
                 {
-                    InitializeGemini();
+                    TxtGeminiResponse.Text = "Gemini API setup was cancelled.\n\n" +
+                                           "You need to configure your API key to use this feature.";
+                    return;
                 }
 
                 if (_geminiHelper == null)
