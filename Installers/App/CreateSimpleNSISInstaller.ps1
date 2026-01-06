@@ -91,7 +91,7 @@ $nsisScript = @"
 !include "MUI2.nsh"
 
 Name "ItemManager"
-OutFile "ItemManager_Setup_v1.6.2.exe"
+OutFile "ItemManager_Setup_v1.6.3.exe"
 InstallDir "`$LOCALAPPDATA\ItemManager"
 RequestExecutionLevel user
 
@@ -231,7 +231,7 @@ File /r "Files\ItemManager\*.*"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayName" "ItemManager"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "UninstallString" "`$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayIcon" "`$INSTDIR\ItemManager.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.6.2"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.6.3"
   
   DetailPrint "Installation complete!"
 SectionEnd
@@ -257,15 +257,15 @@ Push-Location $outputPath
 & "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
 Pop-Location
 
-if (Test-Path "$outputPath\ItemManager_Setup_v1.6.2.exe") {
-$size = (Get-Item "$outputPath\ItemManager_Setup_v1.6.2.exe").Length / 1MB
+if (Test-Path "$outputPath\ItemManager_Setup_v1.6.3.exe") {
+$size = (Get-Item "$outputPath\ItemManager_Setup_v1.6.3.exe").Length / 1MB
 Write-Host ""
 Write-Host "SUCCESS! Installer created:" -ForegroundColor Green
-Write-Host "  File: ItemManager_Setup_v1.6.2.exe" -ForegroundColor Cyan
+Write-Host "  File: ItemManager_Setup_v1.6.3.exe" -ForegroundColor Cyan
 Write-Host "  Size: $([math]::Round($size, 2)) MB" -ForegroundColor Yellow
-Write-Host "  Location: $outputPath\ItemManager_Setup_v1.6.2.exe" -ForegroundColor Gray
+Write-Host "  Location: $outputPath\ItemManager_Setup_v1.6.3.exe" -ForegroundColor Gray
 Write-Host ""
-Start-Process explorer.exe -ArgumentList "/select,`"$((Resolve-Path $outputPath).Path)\ItemManager_Setup_v1.6.2.exe`""
+Start-Process explorer.exe -ArgumentList "/select,`"$((Resolve-Path $outputPath).Path)\ItemManager_Setup_v1.6.3.exe`""
     Write-Host "Press any key to exit..."
     $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
 } else {
