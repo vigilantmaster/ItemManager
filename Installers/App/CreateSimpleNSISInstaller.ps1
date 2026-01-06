@@ -24,13 +24,6 @@ New-Item -Path "$outputPath\Files\Prerequisites" -ItemType Directory -Force | Ou
 # Copy application files
 Copy-Item -Path "ItemManager\bin\Release\net8.0-windows\*" -Destination "$outputPath\Files\ItemManager\" -Recurse -Force
 
-# Note: Llama Model NOT included due to NSIS 4GB file size limit
-# Model files are ~5GB each which exceeds NSIS maximum
-# Users must copy model separately to: C:\llama\LlamaModel\
-Write-Host "  ? Llama Model NOT included in installer (NSIS 4GB limit)" -ForegroundColor Yellow
-Write-Host "    Model must be copied separately to target machine" -ForegroundColor Gray
-Write-Host "    See: docs\NSIS_4GB_LIMIT_MODEL_DEPLOYMENT.md" -ForegroundColor Gray
-
 # Copy .NET installer from Resources or current directory
 $dotnetInstaller = $null
 $resourcesPath = "ItemManager\Resources\Prerequisites"
@@ -98,16 +91,13 @@ $nsisScript = @"
 !include "MUI2.nsh"
 
 Name "ItemManager"
-OutFile "ItemManager_Setup_v1.6.1.exe"
+OutFile "ItemManager_Setup_v1.6.2.exe"
 InstallDir "`$LOCALAPPDATA\ItemManager"
 RequestExecutionLevel user
 
 !define MUI_ICON "museum.ico"
 !define MUI_WELCOMEPAGE_TITLE "Welcome to ItemManager Setup"
 !define MUI_FINISHPAGE_RUN "`$INSTDIR\ItemManager.exe"
-!define MUI_FINISHPAGE_SHOWREADME ""
-!define MUI_FINISHPAGE_SHOWREADME_TEXT "Note: First OCR scan downloads AI model (8GB, 10-20 min)"
-!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -241,7 +231,7 @@ File /r "Files\ItemManager\*.*"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayName" "ItemManager"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "UninstallString" "`$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayIcon" "`$INSTDIR\ItemManager.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.6.1"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.6.2"
   
   DetailPrint "Installation complete!"
 SectionEnd
@@ -267,15 +257,15 @@ Push-Location $outputPath
 & "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
 Pop-Location
 
-if (Test-Path "$outputPath\ItemManager_Setup_v1.6.1.exe") {
-$size = (Get-Item "$outputPath\ItemManager_Setup_v1.6.1.exe").Length / 1MB
+if (Test-Path "$outputPath\ItemManager_Setup_v1.6.2.exe") {
+$size = (Get-Item "$outputPath\ItemManager_Setup_v1.6.2.exe").Length / 1MB
 Write-Host ""
 Write-Host "SUCCESS! Installer created:" -ForegroundColor Green
-Write-Host "  File: ItemManager_Setup_v1.6.1.exe" -ForegroundColor Cyan
+Write-Host "  File: ItemManager_Setup_v1.6.2.exe" -ForegroundColor Cyan
 Write-Host "  Size: $([math]::Round($size, 2)) MB" -ForegroundColor Yellow
-Write-Host "  Location: $outputPath\ItemManager_Setup_v1.6.1.exe" -ForegroundColor Gray
+Write-Host "  Location: $outputPath\ItemManager_Setup_v1.6.2.exe" -ForegroundColor Gray
 Write-Host ""
-Start-Process explorer.exe -ArgumentList "/select,`"$((Resolve-Path $outputPath).Path)\ItemManager_Setup_v1.6.1.exe`""
+Start-Process explorer.exe -ArgumentList "/select,`"$((Resolve-Path $outputPath).Path)\ItemManager_Setup_v1.6.2.exe`""
     Write-Host "Press any key to exit..."
     $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
 } else {
