@@ -1,9 +1,0 @@
-Remove Tesseract, auto-enter scan mode with animated green box
-
-- Removed Tesseract OCR provider (not working reliably)
-- Keep only Llama OCR provider  
-- Scan button now automatically enters selection mode (no popup)
-- Added animated dashed line to green scan rectangle
-- User can now draw green box immediately like crop mode
-- Simplified workflow: Click Scan, Draw green box, Click Scan Selected Area
-- Mouse handlers updated to support both crop (red) and scan (green) modes

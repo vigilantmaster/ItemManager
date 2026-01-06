@@ -1,7 +1,0 @@
-Fix installer finish page checkbox text overflow
-
-- Shortened AI model download message to fit checkbox label
-- Before: "Important: First OCR scan will download AI model (~8GB, one-time, 10-20 min)"
-- After: "Note: First OCR scan downloads AI model (8GB, 10-20 min)"
-- Prevents text from being cut off at top and bottom
-- More concise and fits NSIS checkbox control properly

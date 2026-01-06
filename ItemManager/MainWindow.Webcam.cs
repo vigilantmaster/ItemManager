@@ -242,7 +242,7 @@ namespace ItemManager
  _cropRect = Rect.Empty;
  _justResetCrop = false;
 
- // Size Canvas and Image for webcam display
+ // Size Canvas and Image for webcam display (Submit tab)
  double maxWidth = 800;
  double maxHeight = 550;
  double scale = Math.Min(maxWidth / 640, maxHeight / 480);
@@ -253,6 +253,12 @@ namespace ItemManager
  ImageCanvas.Height = displayHeight;
  ImgPreview.Width = displayWidth;
  ImgPreview.Height = displayHeight;
+ 
+ // Also size Find Value tab Canvas and Image
+ ImageCanvasFindValue.Width = displayWidth;
+ ImageCanvasFindValue.Height = displayHeight;
+ ImgPreviewFindValue.Width = displayWidth;
+ ImgPreviewFindValue.Height = displayHeight;
  
  System.Diagnostics.Debug.WriteLine($"[Webcam] Canvas sized to: {displayWidth:F0}x{displayHeight:F0}");
  
@@ -303,21 +309,32 @@ namespace ItemManager
  //5. Initialize WriteableBitmap
  _writableBitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgr24, null);
  
- // Set the Image source
+ // Set the Image source for both tabs
  ImgPreview.Source = _writableBitmap;
  ImgPreview.Stretch = Stretch.Uniform;
+ 
+ ImgPreviewFindValue.Source = _writableBitmap;
+ ImgPreviewFindValue.Stretch = Stretch.Uniform;
 
  // Attach event handler with safe wrapper
  _videoSource.NewFrame += VideoSource_NewFrame_Safe;
  
  System.Diagnostics.Debug.WriteLine("[Webcam] Starting video source...");
+ 
+ // Set the flag before starting so frames will be processed
+ _isWebcamRunning = true;
+ _isImageFrozen = false; // Make absolutely sure we're not frozen
+ 
  _videoSource.Start();
 
- _isWebcamRunning = true;
+ // Give camera a moment to initialize
+ System.Threading.Thread.Sleep(100);
+ 
  BtnCaptureWebcam.Content = "Stop Webcam";
  BtnFreezeCapture.Visibility = Visibility.Visible;
  
- System.Diagnostics.Debug.WriteLine("[Webcam] Webcam started successfully");
+ System.Diagnostics.Debug.WriteLine("[Webcam] Webcam started successfully - displaying in both tabs");
+ System.Diagnostics.Debug.WriteLine($"[Webcam] Flags: _isWebcamRunning={_isWebcamRunning}, _isImageFrozen={_isImageFrozen}");
  }
  catch (Exception ex)
  {
@@ -502,9 +519,9 @@ namespace ItemManager
  int width = bitmap.Width;
  int height = bitmap.Height;
  
- if (_frameCount == 1)
+ if (_frameCount == 1 || _frameCount % 30 == 0)
  {
- System.Diagnostics.Debug.WriteLine($"[Webcam] First frame: {width}x{height}, Format: {bitmap.PixelFormat}");
+ System.Diagnostics.Debug.WriteLine($"[Webcam] Frame {_frameCount}: {width}x{height}, Format: {bitmap.PixelFormat}, IsWebcamRunning: {_isWebcamRunning}, IsFrozen: {_isImageFrozen}");
  }
  
  // Ensure bitmap is in the correct format (24bppRgb)

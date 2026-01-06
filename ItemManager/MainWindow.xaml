@@ -299,7 +299,7 @@ VerticalAlignment="Center"
     <Grid>
         <!-- TabControl uses the PanelBackgroundBrush for panel areas -->
       <TabControl x:Name="MainTabControl" Background="{DynamicResource PanelBackgroundBrush}" Foreground="{DynamicResource ForegroundBrush}">
-            <TabItem Header="Submit New Item">
+            <TabItem Header="Submit New Item" GotFocus="SubmitTab_GotFocus">
                 <Grid x:Name="SubmitTabGrid" Margin="10" MouseMove="SubmitTabGrid_MouseMove">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -599,10 +599,20 @@ VerticalAlignment="Center"
                                     BorderThickness="1" 
                                     MinHeight="300"
                                     MaxHeight="600"
-                                    Background="{DynamicResource ControlBackgroundBrush}">
+                                    Background="{DynamicResource ControlBackgroundBrush}"
+                                    SizeChanged="BorderFindValue_SizeChanged">
                                 <Canvas x:Name="ImageCanvasFindValue" ClipToBounds="True">
                                     <Image x:Name="ImgPreviewFindValue" 
-                                           Stretch="Uniform"/>
+                                           Stretch="Uniform"
+                                           MouseLeftButtonDown="ImgPreviewFindValue_MouseLeftButtonDown"
+                                           MouseMove="ImgPreviewFindValue_MouseMove"
+                                           MouseLeftButtonUp="ImgPreviewFindValue_MouseLeftButtonUp"/>
+                                    <!-- Cropping rectangle overlay for Find Value tab -->
+                                    <Rectangle x:Name="CropRectangleFindValue" 
+                                               Stroke="Red" 
+                                               StrokeThickness="2" 
+                                               StrokeDashArray="4 2"
+                                               Visibility="Collapsed"/>
                                 </Canvas>
                             </Border>
 
@@ -620,10 +630,10 @@ VerticalAlignment="Center"
                                 </Grid.ColumnDefinitions>
 
                                 <Label Content="Select Camera:" Grid.Row="0" Grid.Column="0" VerticalAlignment="Bottom"/>
-                                <ComboBox x:Name="CboCamerasFindValue" Grid.Row="0" Grid.Column="1" Margin="5,0,0,0"/>
+                                <ComboBox x:Name="CboCamerasFindValue" Grid.Row="0" Grid.Column="1" Margin="5,0,0,0" SelectionChanged="CboCamerasFindValue_SelectionChanged"/>
 
-                                <Button x:Name="BtnCaptureWebcamFindValue" Grid.Row="1" Grid.Column="0" Content="Start Webcam" Margin="0,10,5,0" Height="30"/>
-                                <Button x:Name="BtnChooseFileFindValue" Grid.Row="1" Grid.Column="1" Content="Choose Image File" Margin="5,10,0,0" Height="30"/>
+                                <Button x:Name="BtnCaptureWebcamFindValue" Grid.Row="1" Grid.Column="0" Content="Start Webcam" Margin="0,10,5,0" Height="30" Click="BtnCaptureWebcamFindValue_Click"/>
+                                <Button x:Name="BtnChooseFileFindValue" Grid.Row="1" Grid.Column="1" Content="Choose Image File" Margin="5,10,0,0" Height="30" Click="BtnChooseFileFindValue_Click"/>
 
                                 <Button x:Name="BtnFreezeCaptureFindValue" 
                                         Grid.Row="2" 
@@ -632,7 +642,8 @@ VerticalAlignment="Center"
                                         Content="Take Picture" 
                                         Margin="0,10,0,0" 
                                         Height="32"
-                                        Visibility="Collapsed"/>
+                                        Visibility="Collapsed"
+                                        Click="BtnFreezeCaptureFindValue_Click"/>
                             </Grid>
 
                             <!-- Image Editing section -->
@@ -641,7 +652,8 @@ VerticalAlignment="Center"
                             <Button x:Name="BtnEnterCropModeFindValue" 
                                     Content="Enable Crop Mode" 
                                     Margin="0,0,0,10" 
-                                    Height="36"/>
+                                    Height="36"
+                                    Click="BtnEnterCropModeFindValue_Click"/>
                             
                             <CheckBox x:Name="ChkKeepCropSelectionFindValue" 
                                       Content="Keep crop selection" 
@@ -666,7 +678,8 @@ VerticalAlignment="Center"
                                         Content="🗙 Clear Selection" 
                                         Margin="0,0,0,5" 
                                         Height="36"
-                                        Visibility="Collapsed"/>
+                                        Visibility="Collapsed"
+                                        Click="BtnClearSelectionFindValue_Click"/>
                             
                                 <Button x:Name="BtnCropImageFindValue" 
                                         Grid.Row="1"
@@ -674,7 +687,8 @@ VerticalAlignment="Center"
                                         Content="✂️ Crop" 
                                         Margin="0,0,5,0" 
                                         Height="36"
-                                        Visibility="Collapsed"/>
+                                        Visibility="Collapsed"
+                                        Click="BtnCropImageFindValue_Click"/>
                             
                                 <Button x:Name="BtnResetCropFindValue" 
                                         Grid.Row="1"
@@ -682,7 +696,8 @@ VerticalAlignment="Center"
                                         Content="🔄 Reset Crop" 
                                         Margin="5,0,0,0" 
                                         Height="36"
-                                        Visibility="Collapsed"/>
+                                        Visibility="Collapsed"
+                                        Click="BtnResetCropFindValue_Click"/>
                             </Grid>
                         </StackPanel>
                     </ScrollViewer>
@@ -1716,10 +1731,10 @@ VerticalAlignment="Center"
                                            Foreground="{DynamicResource ForegroundBrush}"
                                            LineHeight="20"
                                            Margin="0,15,0,0">
-                                    <Run FontWeight="Bold">Copyright:</Run> © 2024 Tanel Helmik. All rights reserved.
+                                    <Run FontWeight="Bold">Copyright:</Run> © 2025 Tanel Helmik. All rights reserved.
                                     <LineBreak/>
                                     <LineBreak/>
-                                    Made with ❤️ for easy inventory management
+                                    Made with love for easy inventory management
                                 </TextBlock>
                             </StackPanel>
                         </Border>

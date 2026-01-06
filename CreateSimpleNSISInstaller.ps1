@@ -1,5 +1,12 @@
 # Simple NSIS Installer Creator
 # Uses basic .NET detection without complex string functions
+#
+# NOTE: This script has been COPIED to .\Installers\App\ for better organization
+#       Please use: .\Installers\App\CreateSimpleNSISInstaller.ps1
+#       See: INSTALLER_DOCUMENTATION.md for complete documentation
+#
+# This copy is kept in root for backwards compatibility
+#
 
 Write-Host "Building Simple NSIS Installer..." -ForegroundColor Cyan
 
@@ -98,7 +105,7 @@ $nsisScript = @"
 !include "MUI2.nsh"
 
 Name "ItemManager"
-OutFile "ItemManager_Setup_v1.1.0.exe"
+OutFile "ItemManager_Setup_v1.6.1.exe"
 InstallDir "`$LOCALAPPDATA\ItemManager"
 RequestExecutionLevel user
 
@@ -241,7 +248,7 @@ File /r "Files\ItemManager\*.*"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayName" "ItemManager"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "UninstallString" "`$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayIcon" "`$INSTDIR\ItemManager.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.1.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ItemManager" "DisplayVersion" "1.6.1"
   
   DetailPrint "Installation complete!"
 SectionEnd
@@ -267,15 +274,15 @@ Push-Location $outputPath
 & "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
 Pop-Location
 
-if (Test-Path "$outputPath\ItemManager_Setup_v1.1.0.exe") {
-    $size = (Get-Item "$outputPath\ItemManager_Setup_v1.1.0.exe").Length / 1MB
-    Write-Host ""
-    Write-Host "SUCCESS! Installer created:" -ForegroundColor Green
-    Write-Host "  File: ItemManager_Setup_v1.1.0.exe" -ForegroundColor Cyan
-    Write-Host "  Size: $([math]::Round($size, 2)) MB" -ForegroundColor Yellow
-    Write-Host "  Location: $outputPath\ItemManager_Setup_v1.1.0.exe" -ForegroundColor Gray
-    Write-Host ""
-    Start-Process explorer.exe -ArgumentList "/select,`"$((Resolve-Path $outputPath).Path)\ItemManager_Setup_v1.1.0.exe`""
+if (Test-Path "$outputPath\ItemManager_Setup_v1.6.1.exe") {
+$size = (Get-Item "$outputPath\ItemManager_Setup_v1.6.1.exe").Length / 1MB
+Write-Host ""
+Write-Host "SUCCESS! Installer created:" -ForegroundColor Green
+Write-Host "  File: ItemManager_Setup_v1.6.1.exe" -ForegroundColor Cyan
+Write-Host "  Size: $([math]::Round($size, 2)) MB" -ForegroundColor Yellow
+Write-Host "  Location: $outputPath\ItemManager_Setup_v1.6.1.exe" -ForegroundColor Gray
+Write-Host ""
+Start-Process explorer.exe -ArgumentList "/select,`"$((Resolve-Path $outputPath).Path)\ItemManager_Setup_v1.6.1.exe`""
     Write-Host "Press any key to exit..."
     $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
 } else {

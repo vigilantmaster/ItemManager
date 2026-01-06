@@ -1,8 +1,0 @@
-Add HuggingFace authentication helper and completion guide
-
-- Created HuggingFaceLogin.py for easy token setup
-- User successfully authenticated with HuggingFace
-- Ready to download Llama 11B Vision model
-- Model will auto-download on first scan (8GB, 10-20 min)
-- After download, scans are fast (30sec load, 5-10sec scan)
-- Complete setup guide created

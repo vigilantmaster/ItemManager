@@ -18,7 +18,7 @@ namespace ItemManager
     {
         private readonly string _apiKey;
         private readonly HttpClient _httpClient;
-        private const string API_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent";
+        private const string API_ENDPOINT = "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
 
         public GeminiHelper(string apiKey)
         {

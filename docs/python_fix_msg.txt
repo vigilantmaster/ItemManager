@@ -1,5 +1,0 @@
-Fix Python Llama OCR: Define print_err before use
-
-- Moved print_err function definition before it's called
-- Fixed NameError: name print_err is not defined
-- Function was being called on line 13 but defined on line 17

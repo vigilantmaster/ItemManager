@@ -1,7 +1,0 @@
-Configure Git line endings to eliminate warnings
-
-- Added explicit rules for Python files (LF)
-- Added explicit rules for PowerShell and batch files (CRLF)  
-- Configured binary file handling
-- Set core.autocrlf to true for Windows
-- This eliminates the LF will be replaced by CRLF warnings

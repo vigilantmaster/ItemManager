@@ -1,6 +1,0 @@
-Fix missing sys import and add HuggingFace license info
-
-- Added missing sys import (was causing NameError)
-- Added license requirement notes  
-- Created guide for accepting Llama license
-- Alternative: Can switch to Florence-2 (no license needed)

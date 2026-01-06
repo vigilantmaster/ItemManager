@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows;
 using ItemManager.Views;
 
@@ -123,6 +124,12 @@ namespace ItemManager
             // OCR disabled – skip provider initialization and notifications
             
             // Migration check removed - user can run Smart Migration manually from Tools tab
+            
+            // Check for updates on startup (silent - only shows if update available)
+            if (Properties.Settings.Default.CheckForUpdatesOnStartup)
+            {
+                _ = CheckForUpdatesAsync(silent: true);
+            }
         }
 
         private void InitializeAutocomplete()
@@ -242,5 +249,86 @@ namespace ItemManager
             }
         }
 
+        /// <summary>
+        /// Check for application updates from GitHub Releases
+        /// </summary>
+        private async Task CheckForUpdatesAsync(bool silent)
+        {
+            try
+            {
+                string currentVersion = Assembly.GetExecutingAssembly()
+                    .GetName().Version?.ToString(3) ?? "1.6.1";
+                
+                var checker = new UpdateChecker(currentVersion);
+                var updateInfo = await checker.CheckForUpdatesAsync();
+
+                if (updateInfo == null)
+                {
+                    if (!silent)
+                    {
+                        MessageBox.Show("Unable to check for updates.\n\nPlease check your internet connection.", 
+                            "Update Check Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                    return;
+                }
+
+                if (!updateInfo.IsUpdateAvailable)
+                {
+                    if (!silent)
+                    {
+                        MessageBox.Show($"You have the latest version ({updateInfo.CurrentVersion})!", 
+                            "No Updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                    return;
+                }
+
+                // Show update notification
+                var releaseNotes = updateInfo.ReleaseNotes.Length > 300 
+                    ? updateInfo.ReleaseNotes.Substring(0, 300) + "..." 
+                    : updateInfo.ReleaseNotes;
+
+                var result = MessageBox.Show(
+                    $"A new version is available!\n\n" +
+                    $"Current version: {updateInfo.CurrentVersion}\n" +
+                    $"Latest version: {updateInfo.LatestVersion}\n\n" +
+                    $"Release Notes:\n{releaseNotes}\n\n" +
+                    $"Would you like to download and install this update?",
+                    "Update Available",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Information);
+
+                if (result == MessageBoxResult.Yes)
+                {
+                    // Download and install
+                    var progress = new Progress<int>();
+                    bool success = await checker.DownloadAndInstallUpdateAsync(updateInfo, progress);
+                    
+                    if (!success)
+                    {
+                        MessageBox.Show("Update download was cancelled or failed.", 
+                            "Update", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!silent)
+                {
+                    MessageBox.Show($"Error checking for updates: {ex.Message}", 
+                        "Update Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+                System.Diagnostics.Debug.WriteLine($"[Update] Error: {ex}");
+            }
+        }
+
+        /// <summary>
+        /// Manual update check triggered by user (from Help menu)
+        /// </summary>
+        private async void BtnCheckForUpdates_Click(object sender, RoutedEventArgs e)
+        {
+            await CheckForUpdatesAsync(silent: false);
+        }
+
     }
 }
+

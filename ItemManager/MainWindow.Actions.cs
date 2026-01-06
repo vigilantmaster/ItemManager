@@ -984,12 +984,19 @@ namespace ItemManager
       _isCropping = false; 
       ImgPreview.ReleaseMouseCapture(); 
       
-      // Store crop rectangle in ImgPreview coordinates (not canvas coordinates)
-      _cropRect = new Rect(
-          Math.Min(_cropStartPoint.X, e.GetPosition(ImgPreview).X),
-          Math.Min(_cropStartPoint.Y, e.GetPosition(ImgPreview).Y),
-          CropRectangle.Width,
-          CropRectangle.Height);
+      // Get end point
+      Point endPoint = e.GetPosition(ImgPreview);
+      
+      // Calculate crop rectangle from start and end points
+      double x = Math.Min(_cropStartPoint.X, endPoint.X);
+      double y = Math.Min(_cropStartPoint.Y, endPoint.Y);
+      double width = Math.Abs(endPoint.X - _cropStartPoint.X);
+      double height = Math.Abs(endPoint.Y - _cropStartPoint.Y);
+      
+      // Store crop rectangle in ImgPreview coordinates
+      _cropRect = new Rect(x, y, width, height);
+     
+      System.Diagnostics.Debug.WriteLine($"[Crop] Mouse up - Rectangle: {_cropRect}, Start: {_cropStartPoint}, End: {endPoint}");
      
      // Show Clear Selection button and enable Crop button if crop area is valid
      if (_cropRect.Width > 5 && _cropRect.Height > 5)
@@ -1177,73 +1184,46 @@ namespace ItemManager
          }), System.Windows.Threading.DispatcherPriority.Loaded);
      }
      
-     // Check if we should keep the crop selection
-     bool keepSelection = ChkKeepCropSelection?.IsChecked == true;
+     // IMPORTANT: Fully reset crop rectangle state
+     CropRectangle.Visibility = Visibility.Collapsed;
+     Canvas.SetLeft(CropRectangle, 0);
+     Canvas.SetTop(CropRectangle, 0);
+     CropRectangle.Width = 0;
+     CropRectangle.Height = 0;
      
-     if (keepSelection && _cropRect.Width > 0 && _cropRect.Height > 0)
+     _cropRect = Rect.Empty;
+     _isCropping = false;
+     _justResetCrop = true;
+     
+     // Reset buttons
+     BtnCropImage.Visibility = Visibility.Visible;
+     BtnCropImage.IsEnabled = false;  // Disabled until new selection
+     BtnResetCrop.Visibility = Visibility.Collapsed;
+     
+     if (BtnClearSelection != null)
      {
-         // Keep the existing crop selection visible
-         // The crop rectangle position and size in _cropRect are in display coordinates
-         // and should still be valid for the restored original image since the display size hasn't changed
-         
-         // Set flag to allow immediate redrawing on next click
-         _justResetCrop = true;
-         
-         CropRectangle.Visibility = Visibility.Visible;
-         BtnCropImage.Visibility = Visibility.Visible;
-         BtnCropImage.IsEnabled = true;
-         BtnResetCrop.Visibility = Visibility.Collapsed;
-         BtnClearSelection.Visibility = Visibility.Visible;
-         
-         // Ensure crop rectangle is properly positioned on the canvas
-         // The rectangle should already be positioned correctly from the original draw,
-         // but let's make sure it's visible and at the right location
-         Point canvasPosition = ImgPreview.TranslatePoint(new Point(_cropRect.X, _cropRect.Y), ImageCanvas);
-         Canvas.SetLeft(CropRectangle, canvasPosition.X);
-         Canvas.SetTop(CropRectangle, canvasPosition.Y);
-         CropRectangle.Width = _cropRect.Width;
-         CropRectangle.Height = _cropRect.Height;
-         
-         // Stay in crop mode
-         if (!_isCropModeActive)
-         {
-             EnterCropMode();
-         }
-         
-         StatusHint.Text = "Original image restored. Previous selection kept - click 'Crop' to crop again or 'Clear Selection' to redraw.";
-         
-         System.Diagnostics.Debug.WriteLine($"[Reset] Original image restored, selection kept: {_cropRect}");
+         BtnClearSelection.Visibility = Visibility.Collapsed;
      }
-     else
-     {
-         // Original behavior - clear selection
-         CropRectangle.Visibility = Visibility.Collapsed;
-         BtnCropImage.Visibility = Visibility.Visible;
-         BtnCropImage.IsEnabled = false;  // Disabled until new selection
-         BtnResetCrop.Visibility = Visibility.Collapsed;
-         
-         if (BtnClearSelection != null)
-         {
-             BtnClearSelection.Visibility = Visibility.Collapsed;
-         }
-         
-         _cropRect = Rect.Empty;
-         _justResetCrop = false;
-         
-         // Re-enter crop mode so user can draw new selection
-         EnterCropMode();
-         
-         StatusHint.Text = "Original image restored. Click and drag to draw a crop area.";
-         
-         System.Diagnostics.Debug.WriteLine("[Crop] Reset to original image, Crop mode active");
-     }
+     
+     // Re-enter crop mode so user can draw new selection
+     EnterCropMode();
+     
+     StatusHint.Text = "Original restored. Draw new crop area.";
+     
+     System.Diagnostics.Debug.WriteLine("[Submit] Reset crop - rectangle state cleared");
  }
 
  private void BtnClearSelection_Click(object sender, RoutedEventArgs e)
  {
-     // Clear the crop selection rectangle
+     // Clear the crop selection rectangle completely
      CropRectangle.Visibility = Visibility.Collapsed;
+     Canvas.SetLeft(CropRectangle, 0);
+     Canvas.SetTop(CropRectangle, 0);
+     CropRectangle.Width = 0;
+     CropRectangle.Height = 0;
+     
      _cropRect = Rect.Empty;
+     _isCropping = false;
      _justResetCrop = false;
      
      if (BtnClearSelection != null)
@@ -1260,9 +1240,9 @@ namespace ItemManager
          EnterCropMode();
      }
      
-     StatusHint.Text = "Selection cleared. Click and drag on the image to draw a new crop area.";
+     StatusHint.Text = "Selection cleared. Draw new crop area.";
      
-     System.Diagnostics.Debug.WriteLine("[Crop] Selection cleared, ready to draw new selection");
+     System.Diagnostics.Debug.WriteLine("[Submit] Clear selection - rectangle state cleared");
  }
 
  private async void BtnScanName_Click(object sender, RoutedEventArgs e)

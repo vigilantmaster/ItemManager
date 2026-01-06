@@ -1,15 +1,27 @@
 # ??? Old Installer Scripts
 
-This folder contains deprecated installer scripts that are no longer actively used.
+# ?? ARCHIVED INSTALLERS - DO NOT USE
 
-## ?? These scripts are archived for reference only
+## ? These scripts are deprecated and archived for reference only
 
-### Why These Were Deprecated:
+---
 
-**Current Active Scripts (in root):**
-- `CreateSimpleNSISInstaller.ps1` - ? **USE THIS ONE** - Simple, reliable NSIS installer
+## ?? Current Active Installer Location
 
-**Archived Scripts:**
+**Please use:** `.\Installers\App\` ?
+
+All current, maintained installers are located there:
+- `CreateAppInstaller.ps1` - Standard installer with OCR
+- `CreateInstallerWithoutOCR.ps1` - Lightweight without OCR  
+- `CreateSimpleNSISInstaller.ps1` - Professional NSIS installer
+
+**See:** [INSTALLER_DOCUMENTATION.md](../INSTALLER_DOCUMENTATION.md) for complete details
+
+---
+
+## Why These Were Deprecated:
+
+**Archived Scripts in this directory:**
 - `CreateCompleteSingleFile.ps1` - Complex, difficult to maintain
 - `CreateIExpressInstaller.ps1` - Windows IExpress limitations
 - `CreateSelfExtractingInstaller.ps1` - Overly complicated
@@ -29,26 +41,49 @@ This folder contains deprecated installer scripts that are no longer actively us
 - `DeployOcrFix.bat` - OCR fixes integrated
 - `Install.bat` - Replaced by NSIS installer
 
+---
+
 ## ?? Lessons Learned:
 
 1. **Simple is Better** - Complex installers are hard to maintain
 2. **Use Established Tools** - NSIS is industry standard for a reason
 3. **Avoid IExpress** - Windows built-in tool has too many limitations
 4. **Don't Reinvent the Wheel** - Use proven solutions
+5. **Centralize Installer Scripts** - Keep all active installers in one location
 
-## ?? Current Recommendation:
+---
 
-**Always use `CreateSimpleNSISInstaller.ps1` for building installers.**
+## ? Current Recommendation:
 
-It provides:
+**Always use installers from `.\Installers\App\`**
+
+### Standard Installation
+```powershell
+.\Installers\App\CreateAppInstaller.ps1
+```
+
+### Lightweight (No OCR)
+```powershell
+.\Installers\App\CreateInstallerWithoutOCR.ps1
+```
+
+### Professional NSIS
+```powershell
+.\Installers\App\CreateSimpleNSISInstaller.ps1
+```
+
+These provide:
 - ? Professional installer
-- ? .NET 8 auto-download
+- ? .NET 8 auto-download/bundled
 - ? Clean uninstall
 - ? Registry integration
 - ? Desktop shortcuts
 - ? Easy to maintain
+- ? Version managed from Directory.Build.props
 
-## ??? Can These Be Deleted?
+---
+
+## ? Can These Be Deleted?
 
 **Yes, eventually.** They're kept for now in case we need to reference the approaches tried.
 
