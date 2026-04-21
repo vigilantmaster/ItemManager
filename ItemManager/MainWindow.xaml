@@ -1211,6 +1211,99 @@ VerticalAlignment="Center"
                             </StackPanel>
                         </Border>
                         
+                        <!-- ID Management Tool -->
+                        <Border BorderBrush="#FF6B5B" 
+                                BorderThickness="2" 
+                                Background="{DynamicResource ControlBackgroundBrush}"
+                                Padding="15"
+                                Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="🔢 ID Management" 
+                                           FontSize="18" 
+                                           FontWeight="Bold"
+                                           Foreground="#FF6B5B"
+                                           Margin="0,0,0,10"/>
+                        
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10">
+                                    <Run FontWeight="Bold">When to use:</Run>
+                                    <LineBreak/>
+                                    • After deleting items to fill gaps in ID sequence
+                                    <LineBreak/>
+                                    • To reorganize IDs to be sequential (1, 2, 3, 4...)
+                                    <LineBreak/>
+                                    • To manually change a specific item's ID
+                                    <LineBreak/>
+                                    • To maintain proper inventory count organization
+                                </TextBlock>
+                        
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,15">
+                                    <Run FontWeight="Bold">What it does:</Run>
+                                    <LineBreak/>
+                                    ✅ Creates a complete backup before making changes
+                                    <LineBreak/>
+                                    ✅ Reorganizes all IDs to be sequential
+                                    <LineBreak/>
+                                    ✅ Renames image files to match new IDs
+                                    <LineBreak/>
+                                    ✅ Updates Excel with new IDs and paths
+                                    <LineBreak/>
+                                    ✅ Shows preview before confirming changes
+                                    <LineBreak/>
+                                    ⚠️ <Run FontWeight="Bold">Warning:</Run> This renumbers ALL items based on current order
+                                </TextBlock>
+                        
+                                <Button x:Name="BtnReorganizeIds"
+                                        Content="🔢 Reorganize All IDs Sequentially"
+                                        Click="BtnReorganizeIds_Click"
+                                        Height="40"
+                                        Background="#FF6B5B"
+                                        Foreground="White"
+                                        FontWeight="Bold"
+                                        Margin="0,0,0,10"/>
+                                
+                                <Separator Margin="0,10,0,10" Background="{DynamicResource ControlBorderBrush}"/>
+                                
+                                <TextBlock Text="Manual ID Change" 
+                                           FontWeight="Bold" 
+                                           FontSize="14"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10"/>
+                                
+                                <TextBlock TextWrapping="Wrap" 
+                                           FontSize="11"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,10">
+                                    Change a specific item's ID. Enter the current ID and the new ID, then click Change ID.
+                                </TextBlock>
+                                
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    
+                                    <Label Content="Current ID:" Grid.Column="0" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="TxtCurrentId" Grid.Column="1" Margin="5,0,10,0" Height="30" VerticalContentAlignment="Center"/>
+                                    
+                                    <Label Content="New ID:" Grid.Column="2" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="TxtNewId" Grid.Column="3" Margin="5,0,0,0" Height="30" VerticalContentAlignment="Center"/>
+                                </Grid>
+                                
+                                <Button x:Name="BtnChangeId"
+                                        Content="Change Item ID"
+                                        Click="BtnChangeId_Click"
+                                        Height="35"/>
+                            </StackPanel>
+                        </Border>
+                        
                         <!-- Warning Note -->
                         <Border BorderBrush="#FFA500" 
                                 BorderThickness="2" 
@@ -1231,6 +1324,8 @@ VerticalAlignment="Center"
                                     • <Run FontWeight="Bold">Smart Migration</Run> creates automatic backups before making changes
                                     <LineBreak/>
                                     • <Run FontWeight="Bold">Fix Paths</Run> only updates the Excel file, doesn't modify images
+                                    <LineBreak/>
+                                    • <Run FontWeight="Bold">ID Management</Run> creates backups and renames both files and Excel entries
                                     <LineBreak/>
                                     • <Run FontWeight="Bold">Diagnostic tools</Run> are read-only and safe to run anytime
                                     <LineBreak/>
